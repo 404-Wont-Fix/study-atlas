@@ -39,11 +39,11 @@ let cfg={url,token:key};await remember(cfg);activate(cfg);ls.removeItem('api');a
 }catch(e){if($('#hint'))$('#hint').textContent=e.message;else throw e}finally{b.disabled=false}})}
 function run(fn){Promise.resolve().then(fn).catch(e=>{toast(e.message);if($('#view .inline-wait'))$('#view').innerHTML=card(E(e.message)+btn('重新加载','refresh'))})}
 function local(op,key='',val){return new Promise((resolve,reject)=>{let tx=db.transaction('data','readwrite'),st=tx.objectStore('data'),r=op==='put'?st.put(val,prefix+key):op==='getAll'?st.getAll(IDBKeyRange.bound(prefix+key,prefix+key+'\uffff')):st[op](prefix+key);tx.oncomplete=()=>resolve(r.result);tx.onabort=()=>reject(Error('本机存储失败，请检查可用空间'))})}
-async function home(initial){
+async function home(initial,resume=false){
 cache={};H=initial||await api('home')
 if(H.meta[0]?.version!=='1.0')throw Error('协议版本不兼容')
 while(H.papers.length>100&&H.papers.length%100===1){H.papers.pop();let next=await api('home?offset='+H.papers.length);H.papers.push(...next.papers);if(next.papers.length<101)break}
-stamp=Date.now();await go(page===8?1:page)
+stamp=Date.now();if(resume&&await resumeDesk())return;await go(page===8?1:page)
 }
 async function list(key,size=50){if(cache[key])return cache[key];let all=key==='history'?[...H.history]:await api(key);while(all.length%size===1&&all.length>size){all.pop();let next=await api(key+'?offset='+all.length);all.push(...next);if(next.length<=size)break}return cache[key]=all}
 const selected=a=>a.filter(x=>!sub||x.s===sub),subject=s=>H.subjects.find(x=>x.s===s)?.name||s,ds=p=>drafts.find(x=>x.p===p.p&&x.v===p.v),count=p=>H.counts.find(x=>x.p===p.p&&x.v===p.v),complete=r=>r.x.length||r.c==='unknown',progress=d=>d.answers.filter(complete).length
@@ -81,7 +81,7 @@ function paperCard(p){
 let d=ds(p),c=count(p),i=H.subjects.findIndex(x=>x.s===p.s)
 return '<article class="paper f'+i%4+'">'+split('<b>'+E(subject(p.s))+'</b><small>'+E(p.p)+'　v'+p.v+'</small>')+'<h3>'+E(p.title)+'</h3><small>'+E(p.type)+'　/　'+p.n+' 题　/　'+p.total+' 分<br>'+date(p.created)+'</small>'+rich(p.note)+(d?bar(progress(d)*100/p.n):'')+'<div class=tear>'+split('<small>'+(d?(d.pending?'等待重试':'已答 '+progress(d)+' / '+p.n):c?'已完成 · '+c.times+' 次':'待完成')+'</small>'+row((c?btn('历史','past:'+p.p,'link'):'')+btn(d?'继续答题':c?'再做一次':'开始答题','start:'+p.p,'primary')))+'</div></article>'}
 
-async function go(n){if(n!==8)stop();page=n;let seq=++epoch;drafts=(await local('getAll','d:')).sort((a,b)=>b.updated-a.updated);shell();scrollTo(0,0);let view=$('#view'),html=await [dashboard,papers,historyView,errors,mastery,stats,teaching,settings,exam,result][n]();if(seq!==epoch)return;view.innerHTML=html;renderRich();if(n===8){tick();if(D.mode==='all'&&D.index)seek('q',D.index)}}
+async function go(n){if(n!==8)stop();page=n;let seq=++epoch;drafts=(await local('getAll','d:')).sort((a,b)=>b.updated-a.updated);shell();scrollTo(0,0);let view=$('#view'),html=await [dashboard,papers,historyView,errors,mastery,stats,teaching,settings,exam,result][n]();if(seq!==epoch)return;view.innerHTML=html;renderRich();if(n===8){tick();if(!restoring&&D.mode==='all'&&D.index)seek('q',D.index)}}
 function metric(t,n,i,b){return card(row('<div class=tile style="background:var(--'+b+')">'+icon(i)+'</div><div><small>'+t+'</small><strong>'+n+'</strong></div>'),'metric')}
 function record(a){return '<div class="split line"><div><b>'+E(a.title)+'</b><br><small>'+E(a.p)+' · v'+a.v+' · '+date(a.created)+' · '+time(a.seconds)+'</small></div>'+row('<b>'+a.score+' / '+a.total+'</b>'+btn('查看结果','result:'+a.id))+'</div>'}
 function search(hint){return '<input id=query placeholder="'+hint+'" value="'+E(query)+'">'}
@@ -107,20 +107,27 @@ if(!silent){let token=s.push('math','',0);token.content=s.src.slice(i,end);token
 s.pos=end+del.length;return true})
 md.renderer.rules.math=(ts,i)=>{try{return katex.renderToString(ts[i].content,{displayMode:ts[i].block,trust:false,maxExpand:200,maxSize:12,throwOnError:true})}catch{return '<code>'+E(ts[i].content)+'</code>'}}
 }
-async function renderRich(scope=document){if(scope===document){setupSlip();watchGroups()}if(!scope.querySelector('[data-md]'))return;try{await(loading??=libs());scope.querySelectorAll('[data-md]').forEach(el=>{el.innerHTML=md.render(el.dataset.md);el.removeAttribute('data-md')})}catch(e){toast(e.message)}}
+async function renderRich(scope=document){if(scope===document){setupSlip();setupNumberScroll();watchGroups()}if(!scope.querySelector('[data-md]'))return;try{await(loading??=libs());scope.querySelectorAll('[data-md]').forEach(el=>{el.innerHTML=md.render(el.dataset.md);el.removeAttribute('data-md')})}catch(e){toast(e.message)}}
 let startAt,elapsed
 function stop(){clearInterval(timer);if(release){release();release=null}}
 function seconds(){return elapsed+Math.floor((Date.now()-startAt)/1000)}
 function tick(){clearInterval(timer);timer=setInterval(()=>{if(!$('#clock')||D.pending)return;$('#clock').textContent=time(seconds());if(seconds()-D.seconds>=10)run(save)},1000)}
 async function save(){if(!D.pending)D.seconds=seconds();D.updated=Date.now();let badge=$('#saved');if(badge)badge.textContent='保存中…';await local('put','d:'+D.p+':'+D.v+':'+D.id,D);if(badge)badge.textContent='✓ 已存本机'}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&page===8&&release&&!D.pending)run(save)})
-async function start(p){
+async function start(p,previous=null){
 let a=H.papers.find(x=>x.p===p),key='p:'+p+':'+a.v
 if(release)stop()
 await new Promise((ok,no)=>navigator.locks.request(prefix+key,{ifAvailable:true},lock=>{if(!lock)return no(Error('此试卷正在另一标签页作答'));return new Promise(r=>{release=r;ok()})}).catch(no))
 try{
 P=await local('get',key);if(!P){P=await api('paper?p='+p+'&v='+a.v);await local('put',key,P)}
-drafts=await local('getAll','d:');D=ds(a)||{schema:'1.0',p,s:a.s,v:a.v,id:crypto.randomUUID(),seconds:0,index:0,mode:ls.mode||'one',answers:P.q.map(q=>({id:q.id,x:[],c:'unmarked',flag:false}))}
+drafts=await local('getAll','d:')
+if(previous){
+ const draft=drafts.find(d=>d.id===previous.id&&d.p===p&&d.v===a.v)
+ if(!draft)throw Error('未找到原草稿')
+ if(Number.isInteger(previous.index)&&previous.index>=0&&previous.index<P.q.length)draft.index=previous.index
+ if(['one','all'].includes(previous.mode))draft.mode=previous.mode
+ D=draft
+}else D=ds(a)||{schema:'1.0',p,s:a.s,v:a.v,id:crypto.randomUUID(),seconds:0,index:0,mode:ls.mode||'one',answers:P.q.map(q=>({id:q.id,x:[],c:'unmarked',flag:false}))}
 elapsed=D.seconds;startAt=Date.now();await save();await go(8)
 }catch(e){stop();throw e}}
 const types={single:'单选题',multi:'多选题',tf:'判断题'}
@@ -212,7 +219,7 @@ if(a==='retry')return home()
 if(a==='rotate')return modal('<h2>更新应用 Token？</h2><p>新 Token 会保存在本机，旧 Token 立即失效，其他设备需重新绑定。</p>'+split(btn('取消','close')+btn('确认更新','newkey','primary')))
 if(a==='newkey'){b.disabled=true;let res=await api('rotate',{});token=res.key;let ok=true;try{await remember({url:base,token})}catch{ok=false}$('dialog').innerHTML='<h2>'+(ok?'已更新本机连接':'保存失败，请复制并重新绑定')+'</h2><p>请复制到密码管理器，勿将 Token 发给 AI。</p><pre style="white-space:pre-wrap;word-break:break-all"><code>'+E(token)+'</code></pre>'+btn('复制 Token','copyToken')+btn('关闭','close');return}
 if(a==='logout')return modal('<h2>清除本机连接？</h2><p>请先确认你已保存 Token。下次需要重新填写连接信息，草稿和云端记录会保留。</p>'+split(btn('取消','close')+btn('确认清除','disconnect','primary')))
-if(a==='disconnect'){await remember(null);noteText='';token='';base=standard;ls.removeItem('api');return connect('已清除本机连接，草稿仍保留')}
+if(a==='disconnect'){forgetDesk();await remember(null);noteText='';token='';base=standard;ls.removeItem('api');return connect('已清除本机连接，草稿仍保留')}
 if(a==='refresh'){await home();return toast('已更新')}
 if(a==='nav'){if(page===8&&!D.pending)await save();reset();return go(i)}
 if(a==='past'){reset();query=v;return go(2)}
@@ -235,7 +242,7 @@ if(a==='clear'){r.c='unmarked';r.x=[]}
 repaint(i)})}
 addEventListener('click',e=>{if(e.target.closest('[data-a^="result:"]'))$('dialog').close()},true)
 ononline=onoffline=()=>{if($('#net'))$('#net').textContent=navigator.onLine?'网络可用':'离线'}
-let openDB=indexedDB.open('study-atlas',1);openDB.onupgradeneeded=()=>openDB.result.createObjectStore('data');openDB.onsuccess=()=>{db=openDB.result;remember().then(async cfg=>{if(!cfg)return connect();activate(cfg);await home()}).catch(e=>connect(e.message)).then(()=>window.atlasStart.ready())};openDB.onerror=()=>window.atlasStart.fail('无法打开本机草稿，请启用浏览器存储后重试。');openDB.onblocked=()=>window.atlasStart.fail('请关闭其他拾页标签页后重试。')
+let openDB=indexedDB.open('study-atlas',1);openDB.onupgradeneeded=()=>openDB.result.createObjectStore('data');openDB.onsuccess=()=>{db=openDB.result;remember().then(async cfg=>{if(!cfg)return connect();activate(cfg);await home(null,true)}).catch(e=>connect(e.message)).then(()=>window.atlasStart.ready())};openDB.onerror=()=>window.atlasStart.fail('无法打开本机草稿，请启用浏览器存储后重试。');openDB.onblocked=()=>window.atlasStart.fail('请关闭其他拾页标签页后重试。')
 
 
 // Render nearby groups only. Each frame mounts at most four questions.
@@ -289,7 +296,7 @@ function refreshNumber(i){
  old?.classList.remove('now')
  const current=box.children[i]
  if(current)current.outerHTML=numberButton(D.answers[i],i)
- box.children[D.index]?.classList.add('now')
+ box.children[D.index]?.classList.add('now');revealNumber(box)
 }
 function setupSlip(){
  const labels={reqKind:'训练方向',reqCount:'每套题量',reqSub:'学科',reqNum:'套数'}
@@ -375,4 +382,145 @@ function setupSlip(){
    window.addEventListener('scroll',()=>close(false),opts)
   }
  })
+}
+
+let numberResize,numberPosition={id:null,top:0}
+function revealNumber(box){
+ const item=box.querySelector('.now')
+ if(!item)return
+ const top=item.offsetTop-5,bottom=item.offsetTop+item.offsetHeight+5
+ if(top<box.scrollTop)box.scrollTop=top
+ else if(bottom>box.scrollTop+box.clientHeight)box.scrollTop=bottom-box.clientHeight
+}
+function setupNumberScroll(){
+ numberResize?.disconnect()
+ const box=document.querySelector('.exam .side .numbers,.receipt .numbers')
+ if(!box)return
+ if(box.parentElement.classList.contains('numberPane'))return
+ const pane=document.createElement('div'),rail=document.createElement('div'),thumb=document.createElement('i')
+ pane.className='numberPane'
+ rail.className='numberRail'
+ rail.setAttribute('aria-hidden','true')
+ box.before(pane)
+ pane.append(box,rail)
+ rail.append(thumb)
+ const id=box.closest('.exam')?D.id:null
+ if(id&&numberPosition.id===id)box.scrollTop=numberPosition.top
+ let range=0,travel=0,size=0,grab=0
+ function sync(){
+  if(id)numberPosition={id,top:box.scrollTop}
+  thumb.style.transform='translateY('+(range?Math.round(box.scrollTop/range*travel):0)+'px)'
+ }
+ function resize(){
+  range=Math.max(0,box.scrollHeight-box.clientHeight)
+  rail.hidden=!range
+  const h=rail.clientHeight
+  size=Math.min(h,Math.max(24,Math.round(h*box.clientHeight/Math.max(1,box.scrollHeight))))
+  travel=h-size
+  thumb.style.height=size+'px'
+  sync()
+ }
+ function drag(e){
+  if(travel>0)box.scrollTop=(e.clientY-rail.getBoundingClientRect().top-grab)*range/travel
+ }
+ rail.onpointerdown=e=>{
+  e.preventDefault()
+  rail.setPointerCapture(e.pointerId)
+  const delta=e.clientY-thumb.getBoundingClientRect().top
+  grab=delta>=0&&delta<=size?delta:size/2
+  drag(e)
+ }
+ rail.onpointermove=e=>{if(rail.hasPointerCapture(e.pointerId))drag(e)}
+ rail.onwheel=e=>{e.preventDefault();box.scrollTop+=e.deltaY*(e.deltaMode===1?18:1)}
+ box.addEventListener('scroll',sync,{passive:true})
+ numberResize=new ResizeObserver(resize)
+ numberResize.observe(box)
+ revealNumber(box)
+ resize()
+}
+
+// A tab owns its reading position. Answers stay in the original IndexedDB draft.
+const deskKey='atlas.desk.v1'
+let restoring=false
+if('scrollRestoration' in history)history.scrollRestoration='manual'
+function forgetDesk(){try{sessionStorage.removeItem(deskKey)}catch{}}
+function bookmarkDesk(){
+ if(restoring||!H||!$('#view'))return
+ try{
+  const state={base,page,sub,query,filter,kind,day,y:scrollY,nav:$('.mast nav')?.scrollLeft||0,
+   numbers:$('#view .numbers')?.scrollTop||0}
+  if(page===8&&D)Object.assign(state,{p:D.p,v:D.v,id:D.id,index:D.index,mode:D.mode})
+  if(page===9)state.result=currentId
+  if(page===0)Object.assign(state,{reqKind,reqCount,reqSub,reqNum,noteText})
+  if(page===8||page===9){
+   const nodes=document.querySelectorAll('#view .question[id],#view .resultitem[id]')
+   for(const node of nodes){
+    const r=node.getBoundingClientRect()
+    if(r.bottom>Math.min(110,innerHeight/4)&&r.top<innerHeight){
+     state.anchor=node.id;state.offset=r.top;break
+    }
+   }
+  }
+  sessionStorage.setItem(deskKey,JSON.stringify(state))
+ }catch{}
+}
+addEventListener('pagehide',bookmarkDesk)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)bookmarkDesk()})
+function restorePosition(s){
+ const seq=epoch
+ const match=/^([qr])(\d+)$/.exec(s.anchor||'')
+ if(match&&((page===8&&D.mode==='all')||page===9)){
+  const i=Number(match[2])
+  mountGroup(document.querySelector('.paperChunk[data-start="'+(i-i%4)+'"]'))
+ }
+ const node=match&&document.getElementById(s.anchor)
+ const box=$('#view .numbers'),nav=$('.mast nav')
+ if(box)box.scrollTop=s.numbers||0
+ if(nav)nav.scrollLeft=s.nav||0
+ const ctrl=new AbortController()
+ const stop=()=>ctrl.abort()
+ const opts={signal:ctrl.signal,capture:true,passive:true}
+ for(const ev of ['pointerdown','touchstart','keydown','wheel'])addEventListener(ev,stop,opts)
+ function align(){
+  if(seq!==epoch||ctrl.signal.aborted)return
+  const y=node?.isConnected?scrollY+node.getBoundingClientRect().top-s.offset:s.y
+  if(Number.isFinite(y))scrollTo({top:Math.max(0,y),behavior:'instant'})
+ }
+ align()
+ requestAnimationFrame(()=>{align();requestAnimationFrame(align)})
+ const observer=new ResizeObserver(align)
+ observer.observe($('#view'))
+ ctrl.signal.addEventListener('abort',()=>observer.disconnect(),{once:true})
+ if(loading)loading.then(align,()=>{})
+ setTimeout(stop,3500)
+}
+async function resumeDesk(){
+ let s
+ try{s=JSON.parse(sessionStorage.getItem(deskKey))}catch{return false}
+ if(!s||s.base!==base||!Number.isInteger(s.page)||s.page<0||s.page>9)return false
+ if(performance.getEntriesByType('navigation')[0]?.type==='navigate')return false
+ restoring=true
+ try{
+  sub=H.subjects.some(a=>a.s===s.sub)?s.sub:''
+  query=s.query||'';filter=s.filter||'';kind=s.kind||'';day=s.day||''
+  if(s.page===0){reqKind=s.reqKind||reqKind;reqCount=s.reqCount||reqCount;reqNum=s.reqNum||reqNum;reqSub=s.reqSub||'';noteText=s.noteText||''}
+  if(s.page===8){
+   if(!H.papers.some(x=>x.p===s.p&&x.v===s.v))throw Error('原试卷版本已变更')
+   await start(s.p,s)
+  }else{
+   if(s.page===9){
+    if(!/^[a-f0-9-]{36}$/.test(s.result))throw Error('记录编号无效')
+    currentId=s.result
+   }
+   await go(s.page)
+  }
+  restorePosition(s)
+  return true
+ }catch(e){
+  if(!H)throw e
+  reset();sub='';forgetDesk()
+  await go(s.page===8?1:s.page===9?2:0)
+  toast('未能恢复上次位置 · '+e.message)
+  return true
+ }finally{restoring=false}
 }

@@ -79,3 +79,23 @@ article,.card,dialog{border-radius:12px}.paper{border-top:9px solid var(--folder
 .paperRail:is(:hover,:active)::before{opacity:1;width:4px}
 .paperRail:active{cursor:grabbing}
 @media(forced-colors:active){.paperRail::before{background:ButtonText}}
+
+/* Keep the current question ring inside its own grid cell. */
+.numberPane{position:relative;min-width:0;margin:13px 0;padding-right:13px}
+.exam .side .numberPane .numbers,.receipt .numberPane .numbers{
+ position:relative;margin:0;padding:5px 3px;gap:7px;overflow-x:hidden;overflow-y:auto;
+ scrollbar-width:none;scroll-padding-block:5px;overscroll-behavior:contain
+}
+.exam .side .numberPane .numbers{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));align-items:stretch}
+.numberPane .numbers::-webkit-scrollbar{display:none;width:0;height:0}
+.exam .side .numbers button{min-width:0;min-height:36px;white-space:normal;line-height:1.25;font-variant-numeric:tabular-nums;transform:none;border-radius:7px}
+.exam .side .numbers button.now{outline:0;border-color:transparent;box-shadow:inset 0 0 0 2px #d95720;background:#ee74251c;color:#963613;font-weight:750}
+.dark .exam .side .numbers button.now{box-shadow:inset 0 0 0 2px #ffa268;background:#ff91421a;color:#ffbf91}
+.exam .side .numbers button:focus-visible{outline:1px dashed currentColor;outline-offset:1px}
+.numberRail{position:absolute;inset:6px 0 6px auto;width:13px;touch-action:none;cursor:grab;user-select:none;color:#a2683e}
+.dark .numberRail{color:#e1ba79}
+.numberRail i{position:absolute;top:0;left:5px;width:3px;border-radius:8px;background:currentColor;opacity:.65;transition:opacity .15s}
+.numberRail:is(:hover,:active) i{width:4px;opacity:1}
+.numberRail:active{cursor:grabbing}
+@media(max-width:850px){.numberPane{margin:8px 0}.exam .side .numberPane .numbers{max-height:30svh}}
+@media(forced-colors:active){.numberRail i{background:ButtonText}.exam .side .numbers button.now{outline:2px solid Highlight;outline-offset:-3px}}
