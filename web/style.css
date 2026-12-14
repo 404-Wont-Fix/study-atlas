@@ -53,3 +53,29 @@ article,.card,dialog{border-radius:12px}.paper{border-top:9px solid var(--folder
 @media(max-width:855px){.prefs{grid-template-columns:1fr}.p-body{display:grid;grid-template-columns:1fr 1fr;gap:14px}.p-live{grid-column:1/-1}.p-field{align-content:start}.p-mini strong{font-size:32px}.p-title small{font-size:12px}}
 @media(max-width:570px){.p-panel:not(.p-ticket){padding:17px}.p-panel h2{font-size:19px}.p-preferences:before,.p-storage:before,.p-links:before{top:21px}.p-preview{height:76px}.p-preview .p-mini strong{font-size:22px}.p-mini em{display:none}.p-mini b{height:3px}.p-swatches,.p-layouts{gap:8px}.p-panel .p-choice{padding:3px}.p-pick{font-size:12px;gap:4px;padding:7px 0 4px}.p-pick i,.p-dot{width:14px;height:14px}.p-panel .p-layout{flex-wrap:wrap;padding:10px;gap:6px;position:relative}.p-layout .p-dot{position:absolute;top:12px;right:10px}.p-sheets{width:29px;height:39px}.p-sheets+.p-dot,.p-sheets+span{width:100%}.p-preferences>small,.p-storage>small{font-size:12px}.p-title small{font-size:11px;gap:2px}.p-panel h3{margin:14px 0 8px;font-size:14px}.p-body{display:flex;gap:12px;padding:15px 17px}.p-ticket-top,.p-stub{padding:12px 17px}.p-export{font-size:12px!important;padding:7px}.p-tip{font-size:12px}.p-field code{font-size:12px}.p-ticket-top h2{font-size:20px}.p-plug{height:46px}}
 
+
+.slip select[hidden]{display:none!important}
+.slip button.paperPicker{margin:0;padding:6px 4px;display:inline-flex;align-items:center;gap:9px;background:transparent;color:inherit;border:0;box-shadow:none;font-size:14px;line-height:1.5;font-family:inherit;font-weight:650;min-height:32px;border-radius:5px}
+.paperPicker:after{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg)}
+.slip .paperPicker:is(:hover,[aria-expanded=true]){background:#b8944c30}
+.paperMenu{position:fixed;z-index:9999;display:grid;gap:2px;min-width:156px;max-width:min(90vw,340px);max-height:330px;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;padding:6px;background:#fff9e9;color:#302b21;border:1px solid #ad915566;border-radius:10px;box-shadow:0 12px 30px #16120b30,0 2px 5px #16120b17}
+.dark .paperMenu{background:#373428;color:#f8f2df;border-color:#766e52;box-shadow:0 12px 32px #0007}
+.paperMenu button{display:flex;align-items:center;justify-content:space-between;gap:18px;background:transparent;border:none;border-radius:6px;padding:9px 12px;font-size:14px;color:inherit;box-shadow:none;text-align:left}
+.paperMenu button:is(:hover,:focus-visible){background:#b69e6533;outline:1px dashed #ad915588;outline-offset:-2px}
+.paperMenu button[aria-checked=true]{background:#dd65221d;color:#a13814;font-weight:700}
+.dark .paperMenu button[aria-checked=true]{color:#ffc196;background:#ffb56d22}
+.paperMenu button[aria-checked=true]:after{content:'✓'}
+.paperStream,.paperChunk{display:grid;gap:16px;min-width:0;align-content:start}
+.paperChunk[data-ready]{content-visibility:auto;contain-intrinsic-size:auto 1540px}
+.paperChunk>*{scroll-margin-top:86px}
+.exam .side .numbers,.receipt .numbers{max-height:36vh;overflow:auto;overscroll-behavior:contain}
+
+/* Inset, trackless scroll marker for long stationery menus. */
+.paperMenu::-webkit-scrollbar{display:none;width:0;height:0}
+.paperMenu.scrollable{padding-right:14px}
+.paperRail{position:fixed;z-index:10000;width:13px;touch-action:none;cursor:grab;color:#a26436;user-select:none}
+.dark .paperRail{color:#e1ba79}
+.paperRail::before{content:"";position:absolute;top:0;left:5px;width:3px;height:var(--length);border-radius:10px;transform:translateY(var(--offset));background:currentColor;opacity:.62;transition:opacity .15s}
+.paperRail:is(:hover,:active)::before{opacity:1;width:4px}
+.paperRail:active{cursor:grabbing}
+@media(forced-colors:active){.paperRail::before{background:ButtonText}}

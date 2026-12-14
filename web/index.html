@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fiDwZQgaL6rJ/X68yOtHcT3xguJBIPS32Lf0ERoJXTY=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'"><title>拾页 · 学习空间</title><style>body{margin:0}#splash{--paper:#f3f1e9;--type:#222521;--dot:#60573219;--caption:#68675f;position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:radial-gradient(var(--dot) .9px,transparent 1px) center/15px 15px,var(--paper);color:var(--type);font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif;text-align:center;transition:opacity .25s ease;overflow:auto}
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'"><title>拾页 · 学习空间</title><style>body{margin:0}#splash{--paper:#f3f1e9;--type:#222521;--dot:#60573219;--caption:#68675f;position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:radial-gradient(var(--dot) .9px,transparent 1px) center/15px 15px,var(--paper);color:var(--type);font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif;text-align:center;transition:opacity .25s ease;overflow:auto}
 .dark #splash{--paper:#191b1c;--type:#f6f1e7;--dot:#dee6ff10;--caption:#b9bab3}
 #splash.leave{opacity:0;pointer-events:none}
 .opening{width:min(88vw,330px);padding:26px 0;transform:translateY(-3vh)}
@@ -17,21 +17,7 @@
 #splash.failed .opening-track{visibility:hidden}#splash.failed .leaf,#splash.failed .spark{animation:none;opacity:0}
 .inline-wait{display:grid;justify-items:center;gap:12px;color:var(--soft);font-size:14px;padding:12vh 0;opacity:0;animation:slownote .16s .12s forwards}.inline-wait i{margin:0;background:var(--line)}
 @media(max-height:450px){.opening{transform:none;padding:8px 0}.flipbook{width:96px}.opening-title{font-size:23px}.opening-track{margin-top:12px}}
-@media(prefers-reduced-motion:reduce){#splash{transition:none}.leaf,.spark,.opening-track i,.inline-wait i:before{animation:none}.leaf{opacity:0}.opening-track i,.inline-wait i:before{width:100%}}</style><link rel="preload" href="/style.css?v=12" as="style"><script>(()=>{
-const el=id=>document.getElementById(id)
-try{let t=localStorage.theme;document.documentElement.classList.toggle('dark',t==='dark'||(!t||t==='auto')&&matchMedia('(prefers-color-scheme: dark)').matches)}catch{}
-let rendered=false,styled=false,done=false,failMessage=''
-const setNote=msg=>{if(el('opening-note'))el('opening-note').textContent=msg}
-const finish=()=>{if(!rendered||!styled||done)return;done=true;clearTimeout(slow);clearTimeout(timeout);const s=el('splash');el('root').removeAttribute('inert');el('root').removeAttribute('aria-busy');s.setAttribute('aria-hidden','true');s.classList.add('leave');setTimeout(()=>s.remove(),280)}
-const slow=setTimeout(()=>setNote('连接稍慢，正在等待学习桌…'),4800)
-const timeout=setTimeout(()=>fail('加载时间过长，请检查网络后重试。'),24000)
-function fail(msg){if(done)return;clearTimeout(slow);clearTimeout(timeout);failMessage=msg;if(el('splash')){el('splash').classList.add('failed');setNote(msg)}}
-window.atlasStart={ready(){rendered=true;finish()},fail}
-addEventListener('error',e=>{if(!done&&(e.target?.id==='atlas-app'||e.target?.id==='atlas-style'||e.filename?.includes('/app.js')))fail('学习桌没有加载成功，请刷新重试。')},true)
-addEventListener('unhandledrejection',()=>{if(!done)fail('学习桌暂时无法打开，请重试。')})
-document.addEventListener('DOMContentLoaded',()=>{if(failMessage)fail(failMessage)})
-let style=document.createElement('link');style.id='atlas-style';style.rel='stylesheet';style.media='print';style.href='/style.css?v=12';style.onload=()=>{style.media='all';styled=true;finish()};document.head.append(style)
-})()</script><script id="atlas-app" defer src="/app.js?v=17"></script></head><body><div id="splash" role="status" aria-live="polite">
+@media(prefers-reduced-motion:reduce){#splash{transition:none}.leaf,.spark,.opening-track i,.inline-wait i:before{animation:none}.leaf{opacity:0}.opening-track i,.inline-wait i:before{width:100%}}</style><link rel="preload" href="/style.css?v=20" as="style"><script src="/boot.js?v=20"></script><script id="atlas-app" defer src="/app.js?v=20"></script></head><body><div id="splash" role="status" aria-live="polite">
 <div class="opening">
 <svg class="flipbook" viewBox="0 0 210 146" fill="none" aria-hidden="true">
 <ellipse cx="105" cy="128" rx="81" ry="6" fill="#37220f" opacity=".1"/>
