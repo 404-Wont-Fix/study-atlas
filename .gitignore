@@ -1,0 +1,6 @@
+PRIVATE*
+.env*
+.dev.vars*
+.wrangler/
+node_modules/
+*.sqlite*

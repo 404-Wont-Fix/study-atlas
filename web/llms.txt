@@ -1,0 +1,4 @@
+# 拾页 Study Atlas
+
+- [study-atlas](https://study.tianjiaji.top/ai/study-atlas/SKILL.md) — 操作拾页学习平台。当用户要查询学习进度、批量发卷、分析正式作答、安排错题复测或修订答案时使用。
+

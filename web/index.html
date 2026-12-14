@@ -1,0 +1,58 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fiDwZQgaL6rJ/X68yOtHcT3xguJBIPS32Lf0ERoJXTY=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'"><title>拾页 · 学习空间</title><style>body{margin:0}#splash{--paper:#f3f1e9;--type:#222521;--dot:#60573219;--caption:#68675f;position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:radial-gradient(var(--dot) .9px,transparent 1px) center/15px 15px,var(--paper);color:var(--type);font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif;text-align:center;transition:opacity .25s ease;overflow:auto}
+.dark #splash{--paper:#191b1c;--type:#f6f1e7;--dot:#dee6ff10;--caption:#b9bab3}
+#splash.leave{opacity:0;pointer-events:none}
+.opening{width:min(88vw,330px);padding:26px 0;transform:translateY(-3vh)}
+.flipbook{width:clamp(132px,21vh,174px);display:block;margin:0 auto 11px;overflow:visible}
+.leaf{transform-origin:105px 82px;animation:turnLeaf 2.3s cubic-bezier(.48,.04,.46,.96) infinite}
+.leaf-back{animation-delay:-.23s}.spark{transform-origin:105px 32px;animation:bookGlow 2.3s ease infinite}
+@keyframes turnLeaf{0%,14%{transform:perspective(380px) rotateY(0deg);opacity:0}19%{opacity:1}69%{opacity:1}78%,100%{opacity:0;transform:perspective(380px) rotateY(-180deg)}}
+@keyframes bookGlow{0%,18%,85%,100%{opacity:.3;transform:scale(.76)}45%,56%{opacity:1;transform:scale(1)}}
+.opening-title{font-size:34px;font-weight:900;letter-spacing:.14em;padding-left:.14em;line-height:1.25}.opening-en{font:700 11px/1.5 ui-monospace,monospace;letter-spacing:.25em;padding-left:.25em;margin-top:6px;color:var(--caption)}
+.opening-track,.inline-wait i{display:block;width:132px;height:3px;overflow:hidden;background:var(--dot);border-radius:9px;margin:26px auto 0}
+.opening-track i,.inline-wait i:before{display:block;content:"";height:100%;width:44%;border-radius:8px;background:#fc5a30;animation:pageLine 1.45s ease-in-out alternate infinite}
+@keyframes pageLine{from{transform:translateX(-10%)}to{transform:translateX(139%)}}
+#opening-note{margin-top:16px;font-size:13px;color:var(--caption);opacity:0;animation:slownote .4s 1.5s forwards}#opening-retry{display:inline-block;margin-top:15px;color:var(--type);border:1px solid var(--caption);border-radius:9px;padding:7px 18px;text-decoration:none;visibility:hidden;animation:slownote 0s 10s forwards}
+@keyframes slownote{to{visibility:visible;opacity:1}}
+#splash.failed #opening-retry,#splash.failed #opening-note{animation:none;opacity:1;visibility:visible}
+#splash.failed .opening-track{visibility:hidden}#splash.failed .leaf,#splash.failed .spark{animation:none;opacity:0}
+.inline-wait{display:grid;justify-items:center;gap:12px;color:var(--soft);font-size:14px;padding:12vh 0;opacity:0;animation:slownote .16s .12s forwards}.inline-wait i{margin:0;background:var(--line)}
+@media(max-height:450px){.opening{transform:none;padding:8px 0}.flipbook{width:96px}.opening-title{font-size:23px}.opening-track{margin-top:12px}}
+@media(prefers-reduced-motion:reduce){#splash{transition:none}.leaf,.spark,.opening-track i,.inline-wait i:before{animation:none}.leaf{opacity:0}.opening-track i,.inline-wait i:before{width:100%}}</style><link rel="preload" href="/style.css?v=12" as="style"><script>(()=>{
+const el=id=>document.getElementById(id)
+try{let t=localStorage.theme;document.documentElement.classList.toggle('dark',t==='dark'||(!t||t==='auto')&&matchMedia('(prefers-color-scheme: dark)').matches)}catch{}
+let rendered=false,styled=false,done=false,failMessage=''
+const setNote=msg=>{if(el('opening-note'))el('opening-note').textContent=msg}
+const finish=()=>{if(!rendered||!styled||done)return;done=true;clearTimeout(slow);clearTimeout(timeout);const s=el('splash');el('root').removeAttribute('inert');el('root').removeAttribute('aria-busy');s.setAttribute('aria-hidden','true');s.classList.add('leave');setTimeout(()=>s.remove(),280)}
+const slow=setTimeout(()=>setNote('连接稍慢，正在等待学习桌…'),4800)
+const timeout=setTimeout(()=>fail('加载时间过长，请检查网络后重试。'),24000)
+function fail(msg){if(done)return;clearTimeout(slow);clearTimeout(timeout);failMessage=msg;if(el('splash')){el('splash').classList.add('failed');setNote(msg)}}
+window.atlasStart={ready(){rendered=true;finish()},fail}
+addEventListener('error',e=>{if(!done&&(e.target?.id==='atlas-app'||e.target?.id==='atlas-style'||e.filename?.includes('/app.js')))fail('学习桌没有加载成功，请刷新重试。')},true)
+addEventListener('unhandledrejection',()=>{if(!done)fail('学习桌暂时无法打开，请重试。')})
+document.addEventListener('DOMContentLoaded',()=>{if(failMessage)fail(failMessage)})
+let style=document.createElement('link');style.id='atlas-style';style.rel='stylesheet';style.media='print';style.href='/style.css?v=12';style.onload=()=>{style.media='all';styled=true;finish()};document.head.append(style)
+})()</script><script id="atlas-app" defer src="/app.js?v=17"></script></head><body><div id="splash" role="status" aria-live="polite">
+<div class="opening">
+<svg class="flipbook" viewBox="0 0 210 146" fill="none" aria-hidden="true">
+<ellipse cx="105" cy="128" rx="81" ry="6" fill="#37220f" opacity=".1"/>
+<g class="spark" stroke="#ff6339" stroke-linecap="round" stroke-width="3.6"><path d="M105 21V9m-15 18-7-10m37 10 7-10"/></g>
+<path d="M15 46Q16 41 22 42l83 12 83-12q7-1 7 5v65q0 6-7 6c-33-2-58 0-74 7q-9 6-18 0c-20-8-45-9-74-7q-7 0-7-6Z" fill="#dd3c17"/>
+<path d="M16 45q0-6 7-6l82 11 82-11q7 0 7 6v63q0 6-7 6-52-3-82 9-29-12-82-9-7 0-7-6Z" fill="#ff6338"/>
+<path d="M24 43Q68 37 105 52q36-15 81-9v65q-44-4-81 11-36-14-81-11Z" fill="#efcc9e"/>
+<path d="M26 37Q70 32 105 51q36-19 79-14v66q-45-4-79 13-35-17-79-13Z" fill="#fff2d5" stroke="#dfc5a3"/>
+<path d="M31 31Q70 28 105 50v63Q72 94 31 98Z" fill="#fffcf4"/>
+<path d="M105 50q33-22 74-19v67q-42-4-74 15Z" fill="#fff9ea"/>
+<path d="M44 31V21q0-3 3-3h8q3 0 3 3v12" fill="#9bc4f5"/>
+<path d="M63 34V24q0-3 3-3h8q3 0 3 3v14" fill="#a1cd90"/>
+<path d="M147 35v34l7-6 7 4V31Z" fill="#ff7651"/>
+<path d="M45 53q22 1 43 11M45 64q22 1 43 11M45 75q17 1 31 6M121 65l15-6m-15 17 15-6m-15 17q19-9 43-10" stroke="#d8cebd" stroke-width="3.3" stroke-linecap="round"/>
+<g class="leaf leaf-back"><path d="M105 50q31-26 71-27v66q-42 3-71 24Z" fill="#f8e8cd" stroke="#ead9b9"/></g>
+<g class="leaf"><path d="M105 50q26-31 70-33v65q-44 3-70 31Z" fill="#fffdf5" stroke="#ead9bf" stroke-width="1.4"/><path d="M121 56q14-11 41-17M121 67q14-11 41-17M121 78q11-9 28-14" stroke="#e6dccc" stroke-width="3" stroke-linecap="round"/></g>
+<path d="M105 53v59" stroke="#dac8ab" stroke-width="1.6"/>
+</svg>
+<div class="opening-title">拾页</div><div class="opening-en">STUDY ATLAS</div>
+<div class="opening-track" aria-hidden="true"><i></i></div>
+<div id="opening-note">正在打开学习桌…</div>
+<a href="/" id="opening-retry">重新加载</a>
+<noscript>请启用 JavaScript 后重新打开拾页。</noscript>
+</div></div><div id="root" aria-busy="true" inert></div><dialog></dialog><div role=status id=toast></div></body></html>
