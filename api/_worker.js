@@ -16,7 +16,7 @@ async function hash(value) {
 function check(ok, msg='提交格式有误', status=400) {
   if (!ok) throw {status,msg};
 }
-const tables=['subjects','points','attempts','responses','tasks','audit','system_meta'];
+const tables=['subjects','points','attempts','responses','tasks','audit','system_meta','doubts','vocabulary'];
 export default {
  async fetch(req,env) {
   const url=new URL(req.url),origin=req.headers.get('Origin');let path=url.pathname.slice(5);
@@ -31,7 +31,7 @@ export default {
     }
     if(req.method==='OPTIONS') return reply({});
     check(allow(req.headers.get('CF-Connecting-IP')||'local'),'请求频繁，请稍后重试',429);
-    if(url.pathname==='/'||url.pathname==='/api/health') return reply({service:'study-atlas-api',version:'1.0',api:1,release:'2.2'});
+    if(url.pathname==='/'||url.pathname==='/api/health') return reply({service:'study-atlas-api',version:'1.0',api:1,release:'2.3'});
     check(url.pathname.startsWith('/api/'),'接口不存在',404);
     const post=req.method==='POST';
     check(post||req.method==='GET','方法无效',405);
@@ -42,7 +42,7 @@ export default {
       const access=await first('SELECT digest FROM atlas_ai_access WHERE singleton=1');
       check(access && await hash(auth.slice(7))===access.digest,'AI 密钥无效或已撤销',401);
       path=path.slice(3);
-      const routes=post?['publish','subject','category','regrade']:['check','subjects','context','papers','paper','attempts','answers','report','shelf','catalog','mistakes','point'];
+      const routes=post?['words','publish','subject','category','regrade']:['words','check','subjects','context','papers','paper','attempts','answers','report','shelf','catalog','mistakes','point'];
       check(routes.includes(path),'此操作不向 AI 开放',403);
     }else{
     check(/^Bearer sy1_[a-f0-9]{64}$/.test(auth),'请检查拾页 Token',401);
@@ -57,7 +57,7 @@ export default {
     let data;
     if(post){
       check(req.headers.get('content-type')?.startsWith('application/json'));
-      const max=isAI&&path==='publish'?524288:131072;check(Number(req.headers.get('content-length')??0)<=max,'请求体过大',413);
+      const max=isAI&&path==='publish'?524288:path==='attempt'?2097152:131072;check(Number(req.headers.get('content-length')??0)<=max,'请求体过大',413);
       const bytes=await req.arrayBuffer();check(bytes.byteLength<=max,'请求体过大',413);try {data=JSON.parse(new TextDecoder().decode(bytes))}catch{check(false)}
       check(data && typeof data==='object');
     }
@@ -79,6 +79,76 @@ export default {
       const value='sai_'+Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
       await stmt('INSERT INTO atlas_ai_access(singleton,digest) VALUES(1,?) ON CONFLICT(singleton) DO UPDATE SET digest=excluded.digest,created=CURRENT_TIMESTAMP',await hash(value)).run();
       return reply({key:value});
+    }
+    if(!isAI&&post&&path==='word'){
+      const {id,action,tries,confirm}=data
+      const en=await first("SELECT s FROM subjects WHERE name='英语'")
+      check(en,'请先创建英语学科',409)
+      check(['create','edit','delete'].includes(action))
+      if(action!=='create')check(typeof id==='string'&&Number.isSafeInteger(tries))
+      let r
+      if(action==='delete'){
+        check(typeof confirm==='string'&&confirm.length>0)
+        r=await stmt('DELETE FROM vocabulary WHERE s=? AND id=? AND tries=? AND word=? COLLATE BINARY',en.s,id,tries,confirm).run()
+      }else{
+        const {word,meaning,example=''}=data
+        check(typeof word==='string'&&/^[A-Za-z]{1,48}$/.test(word)&&typeof meaning==='string'&&meaning.trim()&&meaning.length<=160&&typeof example==='string'&&example.length<=240,'请检查拼写、中文释义和例句')
+        if(action==='create')r=await stmt('INSERT OR IGNORE INTO vocabulary(s,word,meaning,example) VALUES(?,?,?,?)',en.s,word,meaning.trim(),example).run()
+        else{
+          const prev=await first('SELECT word FROM vocabulary WHERE id=? AND s=?',id,en.s)
+          check(prev,'词条已变动，请刷新',409)
+          const reset=prev.word.toLowerCase()!==word.toLowerCase()
+          check(!reset||data.reset===true,'修改拼写需要确认重置')
+          r=await stmt('UPDATE OR IGNORE vocabulary SET word=?,meaning=?,example=?,id=lower(hex(randomblob(12)))'+(reset?',tries=0,streak=0,errors=0,recalls=0,due=0,level=0,lastBatch=NULL':'')+' WHERE s=? AND id=? AND tries=?',word,meaning.trim(),example,en.s,id,tries).run()
+        }
+      }
+      check(r.meta.changes===1,'单词已存在或记录已变化，请刷新核对',409)
+      return reply({ok:true})
+    }
+    if(path==='words'){
+      const en=await first("SELECT s FROM subjects WHERE name='英语'")
+      check(en,'请先创建英语学科',409)
+      if(post){
+        check(isAI&&Array.isArray(data.words)&&data.words.length>=1&&data.words.length<=50,'仅限 AI 分批加词')
+        const payload=JSON.stringify(data.words)
+        try{
+          const out=await db.batch([stmt('INSERT INTO add_words(payload) VALUES(?)',payload),stmt("SELECT word,meaning FROM vocabulary WHERE s=? AND word IN (SELECT trim(value->>'word') FROM json_each(?))",en.s,payload)])
+          return reply({rows:out[1].results})
+        }catch(e){check(false,'请核对单词、释义和例句格式',400)}
+      }
+      const now=Math.floor(Date.now()/1000)
+      const mode=param('mode')||'all'
+      const filter={all:'',due:' AND tries>0 AND due<='+now,weak:' AND errors>0',new:' AND tries=0',deck:' AND due<='+now}
+      check(Object.hasOwn(filter,mode))
+      const limit=mode==='deck'?5:20
+      const columns=isAI?'word,meaning,level,streak,tries,errors,recalls,due':'id,word,meaning,example,level,streak,tries,errors,recalls,due'
+      const order=mode==='deck'?'tries=0,due,rowid':'rowid'
+      const term=(param('q')||'').trim().toLowerCase()
+      const search=term?' AND (instr(lower(word),?) OR instr(meaning,?))':''
+      const batch=await db.batch([stmt('SELECT count(*) total,count(*) FILTER(WHERE level=4) mastered,count(*) FILTER(WHERE tries=0) fresh,count(*) FILTER(WHERE tries>0 AND due<=?) due,min(due) upcoming FROM vocabulary WHERE s=?',now,en.s),stmt('SELECT '+columns+' FROM vocabulary WHERE s=?'+filter[mode]+search+' ORDER BY '+order+' LIMIT ? OFFSET ?',en.s,...(term?[term,term]:[]),limit+1,off)])
+      const rows=batch[1].results
+      return reply({summary:batch[0].results[0],rows:rows.slice(0,limit),next:rows.length>limit?off+limit:null})
+    }
+    if(path==='practice'&&post&&!isAI){
+      const {batch,events}=data
+      check(typeof batch==='string'&&/^[a-f0-9-]{36}$/.test(batch)&&Array.isArray(events)&&events.length>0&&events.length<=40)
+      for(const e of events)check(e&&typeof e.id==='string'&&typeof e.input==='string'&&/^[A-Za-z]{0,48}$/.test(e.input)&&typeof e.blind==='boolean'&&Number.isSafeInteger(e.tries))
+      const ids=[...new Set(events.map(e=>e.id))]
+      const rows=await all("SELECT v.* FROM vocabulary v JOIN subjects u USING(s) WHERE u.name='英语' AND v.id IN(SELECT value FROM json_each(?))",JSON.stringify(ids))
+      check(rows.length===ids.length,'词库已变更，请重新开始',409)
+      if(rows.every(w=>w.lastBatch===batch))return reply({ok:true})
+      const now=Math.floor(Date.now()/1000),original=new Map(rows.map(w=>[w.id,w.tries]))
+      for(const e of events){
+        const w=rows.find(x=>x.id===e.id)
+        check(e.tries===w.tries,'其他设备已更新进度，请重新开始',409)
+        gradeWord(w,e,now)
+      }
+      const changes=rows.map(w=>[w.id,original.get(w.id),w.tries,w.errors,w.level,w.streak,w.recalls,w.due])
+      const r=await stmt(`WITH edits AS (SELECT value j FROM json_each(?))
+      UPDATE vocabulary AS v SET tries=j->>2,errors=j->>3,level=j->>4,streak=j->>5,recalls=j->>6,due=j->>7,lastBatch=?
+      FROM edits WHERE v.id=j->>0 AND NOT EXISTS(SELECT 1 FROM edits e LEFT JOIN vocabulary z ON z.id=e.j->>0 WHERE z.tries IS NOT (e.j->>1))`,JSON.stringify(changes),batch).run()
+      check(r.meta.changes===rows.length,'进度冲突，请刷新',409)
+      return reply({ok:true})
     }
     if(isAI){
       const s=param('s'),p=param('p'),id=param('id'),v=Number(param('v')||0);
@@ -122,11 +192,11 @@ export default {
         }
         if(param('weak')==='1')where.push("(earned=0 OR c='guessed')");
         const full=param('detail')==='1';
-        const fields=full?"*,json_extract(groups_md,'$.'||json_quote(json_extract(question,'$.g'))) material":"id,p,v,s,i,q,chosen,c,flag,original,earned,revision";
-        const rows=await all('SELECT '+fields.replace('*,','id,p,v,s,i,q,chosen,c,flag,original,earned,revision,question,')+' FROM '+(full?'v_ai_attempt_details':'grades')+' WHERE '+where.join(' AND ')+' ORDER BY i LIMIT ? OFFSET ?',...args,full?11:31,off);
+        const fields=full?"*,json_extract(groups_md,'$.'||json_quote(json_extract(question,'$.g'))) material":"id,p,v,s,i,q,chosen,pair,c,flag,original,earned,revision";
+        const rows=await all('SELECT '+fields.replace('*,','id,p,v,s,i,q,chosen,pair,c,flag,original,earned,revision,question,')+' FROM '+(full?'v_ai_attempt_details':'grades')+' WHERE '+where.join(' AND ')+' ORDER BY i LIMIT ? OFFSET ?',...args,full?11:31,off);
         const size=full?10:30;
         if(!rows.length&&!off)check(await first('SELECT id FROM attempts WHERE id=?',id),'提交不存在',404);
-        return reply({rows:rows.slice(0,size).map(r=>({...r,chosen:JSON.parse(r.chosen),...(full?{question:JSON.parse(r.question)}:{})})),next:rows.length>size?off+size:null});
+        return reply({rows:rows.slice(0,size).map(r=>({...r,chosen:JSON.parse(r.chosen),pair:JSON.parse(r.pair||'[]'),...(full?{question:JSON.parse(r.question)}:{})})),next:rows.length>size?off+size:null});
       }
       if(path==='publish'){
         check(data.schema==='1.0'&&Array.isArray(data.papers)&&data.papers.length>0&&data.papers.length<=20,'每批 1 至 20 卷');
@@ -163,7 +233,7 @@ export default {
       if(isAI&&data.s)check(['rules','progress','goal'].every(k=>Object.hasOwn(data,k)),'修改时需提交完整档案');
       const {name,rules='',progress='',goal=2}=data
       check(typeof name==='string'&&name.trim().length>0&&name.length<=40&&typeof rules==='string'&&typeof progress==='string'&&rules.length<=3000&&progress.length<=3000&&Number.isInteger(goal)&&goal>=1&&goal<=99,'请检查名称、范围和目标')
-      const s=data.s||'s_'+crypto.randomUUID().slice(0,12)
+      const s=data.s||(name.trim()==='英语'&&!await first("SELECT s FROM subjects WHERE s='en'")?'en':'s_'+crypto.randomUUID().slice(0,12))
       const r=await (data.s?stmt('UPDATE OR IGNORE subjects SET name=?,rules=?,progress=?,goal=?,updated=CURRENT_TIMESTAMP WHERE s=?',name.trim(),rules,progress,goal,s):stmt('INSERT OR IGNORE INTO subjects(name,rules,progress,goal,s) VALUES(?,?,?,?,?)',name.trim(),rules,progress,goal,s)).run()
       check(r.meta.changes===1,'学科重名或已变更',409)
       return reply({s})
@@ -210,7 +280,7 @@ export default {
       }else if(section==='errors'){
         check(subject)
         source='v_ai_attempt_details';order='seq DESC,i'
-        fields="id,p,s,v,i,q,c,earned,chosen,created,question,json_extract(groups_md,'$.'||json_quote(json_extract(question,'$.g'))) material"
+        fields="id,p,s,v,i,q,c,earned,chosen,pair,created,question,json_extract(groups_md,'$.'||json_quote(json_extract(question,'$.g'))) material"
         clauses.push("(earned=0 OR c='guessed')")
         if(term)where("instr(lower(json_extract(question,'$.tags')||json_extract(question,'$.stem')),lower(?))>0",term)
         if(type)where("CASE WHEN c='unknown' THEN '主动不会' WHEN c='guessed' THEN CASE WHEN earned>0 THEN '猜对' ELSE '猜错' END WHEN chosen='[]' THEN '漏答' ELSE '正常答错' END=?",type)
@@ -249,7 +319,7 @@ export default {
       const b=await first('SELECT doc FROM papers WHERE p=? AND v=?',param('p'),param('v'));
       check(b,'没有找到此版本',404);
       const {p,v,s,title,type,note,groups,q}=JSON.parse(b.doc);
-      return reply({p,v,s,title,type,note,groups,q:q.map(({id,t,stem,o,pts,g})=>({id,t,stem,o,pts,g}))});
+      return reply({p,v,s,title,type,note,groups,q:q.map(({id,t,stem,o,pts,g,a})=>({id,t,stem,o,pts,g,...(t==='fill'?{blanks:a.length}:{})}))});
     }
     if(path==='attempt'&&post){
       const {id,p,v,seconds,answers}=data;
@@ -258,18 +328,31 @@ export default {
       check(b,'无此试卷',404);
       const {q}=JSON.parse(b.doc);
       check(answers.length===q.length);
-      const normalized=q.map(({id:key,t,o,a,pts},i)=>{
+      const doubts=[];const normalized=q.map(({id:key,t,o,a,pts},i)=>{
         const r=answers[i];
         check(r&&r.id===key&&Array.isArray(r.x)&&typeof r.flag==='boolean'&&['guessed','unknown','unmarked'].includes(r.c));
         const x=r.x;
+        if(r.pair?.length){
+          check(t!=='fill'&&r.c==='guessed'&&Array.isArray(r.pair)&&r.pair.length===2&&new Set(r.pair).size===2&&r.pair.every(k=>typeof k==='string'&&Object.hasOwn(o,k)))
+          doubts.push([i,r.pair])
+        }
+        if(t==='fill'){
+          check((!x.length||x.length===a.length)&&x.every(z=>typeof z==='string'&&z.length<=120&&!z.includes('\0')))
+          const values=x.map(z=>z.trim())
+          const chosen=values.some(Boolean)?values:[]
+          check((r.c!=='unknown'||!chosen.length)&&(r.c!=='guessed'||chosen.length))
+          const norm=z=>z.replace(/^ +| +$/g,'').replace(/[A-Z]/g,c=>c.toLowerCase())
+          const ok=a.every((options,j)=>chosen[j]&&options.some(z=>norm(z)===norm(chosen[j])))
+          return [key,chosen,r.c,+r.flag,ok?pts:0]
+        }
         check(x.every(z=>typeof z==='string'&&Object.hasOwn(o,z))&&new Set(x).size===x.length&&(t==='multi'||x.length<=1)&&(r.c!=='guessed'||x.length)&&(r.c!=='unknown'||!x.length));
         return [key,x.sort(),r.c,+r.flag,JSON.stringify(x)===JSON.stringify(a.sort())?pts:0];
       });
-      const h=await hash(JSON.stringify([p,v,seconds,normalized]));
+      const h=await hash(JSON.stringify([p,v,seconds,normalized,...(doubts.length?[doubts]:[])]));
       let old=await first('SELECT h FROM attempts WHERE id=?',id);
       if(!old){
         try{
-          await db.batch([stmt('INSERT INTO attempts(id,h,p,v,seconds) SELECT ?,?,?,?,? WHERE ?=(SELECT max(v) FROM papers WHERE p=?)',id,h,p,v,seconds,v,p),stmt("INSERT INTO responses SELECT ?,key,value->>0,value->1,value->>2,value->>3,value->>4 FROM json_each(?)",id,JSON.stringify(normalized))]);
+          await db.batch([stmt('INSERT INTO attempts(id,h,p,v,seconds) SELECT ?,?,?,?,? WHERE ?=(SELECT max(v) FROM papers WHERE p=?)',id,h,p,v,seconds,v,p),stmt("INSERT INTO responses SELECT ?,key,value->>0,value->1,value->>2,value->>3,value->>4 FROM json_each(?)",id,JSON.stringify(normalized)),...(doubts.length?[stmt("INSERT INTO doubts SELECT ?,value->>0,value->1 FROM json_each(?)",id,JSON.stringify(doubts))]:[])]);
         }catch(e){
           old=await first('SELECT h FROM attempts WHERE id=?',id);
           if(!old){check((await first('SELECT max(v) v FROM papers WHERE p=?',p)).v===v,'已有新版，请保留草稿并打开新版',409);throw e}
@@ -285,7 +368,7 @@ export default {
     }
     if(path==='point')return reply(await all('SELECT * FROM evidence WHERE s=? AND k=? ORDER BY seq DESC LIMIT 40',param('s'),param('k')));
     if(path==='mastery')return reply(await all('SELECT * FROM v_ai_mastery ORDER BY s,k LIMIT 101 OFFSET ?',off));
-    if(path==='errors')return reply(await all("SELECT id,p,s,v,q,c,earned,chosen,created,question FROM v_ai_attempt_details WHERE earned=0 OR c='guessed' ORDER BY seq DESC,i LIMIT 51 OFFSET ?",off));
+    if(path==='errors')return reply(await all("SELECT id,p,s,v,q,c,earned,chosen,pair,created,question FROM v_ai_attempt_details WHERE earned=0 OR c='guessed' ORDER BY seq DESC,i LIMIT 51 OFFSET ?",off));
     if(path==='export'){
       const table=param('table');
       check(tables.includes(table));
@@ -296,3 +379,21 @@ export default {
  }
 };
 
+// Same deterministic scoring in the browser and on the server.
+function maskFor(w){
+ const n=w.word.length, count=Math.max(1,Math.ceil(n*[.2,.45,.7,1,1][w.level]))
+ return Array.from({length:count},(_,i)=>(Math.floor(i*n/count)+w.tries)%n).sort((a,b)=>a-b)
+}
+function gradeWord(w,event,now){
+ const expected=maskFor(w).map(i=>w.word[i]).join('').toLowerCase()
+ const ok=expected===event.input.toLowerCase()
+ w.tries++
+ if(!ok){w.errors++;w.streak=0;w.due=now+60;if(w.level===4)w.level=3}
+ else if(!event.blind){w.due=now+90}
+ else{
+  w.recalls++;w.streak++
+  if(w.streak>=2&&w.level<4){w.level++;w.streak=0}
+  w.due=now+[180,600,3600,86400,604800][w.level]
+ }
+ return ok
+}

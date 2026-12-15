@@ -1,9 +1,9 @@
 ---
 name: study-atlas
-description: 管理拾页学科和题库，批量发布试卷、读取真实作答、复盘和复测。支持 Cloudflare 插件或 HTTPS API。
+description: 管理拾页学科、英语词库和题库，批量发布试卷、读取真实作答、复盘和复测。支持 Cloudflare 插件或 HTTPS API。
 compatibility: 需要获授权的 Cloudflare D1 连接，或可注入 Bearer 凭证的 HTTPS 工具。阅读公开文档无需凭证。
 metadata:
-  version: "2.2"
+  version: "2.3"
   schema: "1.0"
 ---
 
@@ -18,8 +18,10 @@ metadata:
 
 ## 每次只读相关主题
 
+- [英语加词、查词与复习进度](references/words.md) · D1 主题 words。禁止代删词条或代练。
+
 - [学科进度](references/context.md) · [档案编辑](references/subjects.md)
-- [发布试卷](references/publish.md) · [按提交复盘](references/review.md)
+- [发布试卷含填空题](references/publish.md) · [按提交复盘](references/review.md)
 - [知识点和错题](references/topics.md) · [版本修订与重判](references/revise.md)
 - [网页操作](references/desk.md) · [管理员备份](references/backup.md)
 - [完整 API 参考](references/api.md)（只在需要核对字段时展开）

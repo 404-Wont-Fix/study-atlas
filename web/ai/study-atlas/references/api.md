@@ -1,4 +1,4 @@
-# 拾页 API 2.2
+# 拾页 API 2.3
 
 数据协议 1.0。一个实例共用一个 D1。AI 每次选择 **Cloudflare 插件** 或 **HTTPS 直连**。插件模式按 [SKILL.md](../SKILL.md) 使用 D1，不调用下面的教学 API。直连模式无需 Cloudflare 账户权限。
 
@@ -8,7 +8,7 @@
 
 1. 打开网页「系统设置 → AI 接入方式 → 管理 AI 密钥 → 生成 AI 密钥」。完整值只显示一次，数据库只保存摘要。重新生成或撤销会立即使旧密钥失效。网页 Token 轮换与 AI 密钥独立。
 2. 受信任客户端保存根地址 `https://api-study.tianjiaji.top/api/ai` 和密钥。自部署时替换为自己的后端。请求带 `Authorization: Bearer <AI_KEY>`，POST 再带 `Content-Type: application/json`。仅用 HTTPS，参数按 URL 编码。不要把密钥放在查询串、聊天、日志、源码或文档请求里。
-3. 直连密钥前缀为 `sai_`，可读取所有学科、原题、答案及历史，允许发卷、改档案、分类和重判。没有任意 SQL、删卷、提交作答、备份或改密钥权限。网页的 `sy1_` 与 Cloudflare API Token 均不能用作 AI 密钥。浏览器跨域还受 ORIGIN 限制，第三方集成建议通过服务端发请求。
+3. 直连密钥前缀为 `sai_`，可读取所有学科、原题、答案及历史，允许加词、发卷、改档案、分类和重判。没有任意 SQL、删卷、提交作答、备份或改密钥权限。网页的 `sy1_` 与 Cloudflare API Token 均不能用作 AI 密钥。浏览器跨域还受 ORIGIN 限制，第三方集成建议通过服务端发请求。
 
 ## 从出卷到复盘
 
@@ -50,7 +50,7 @@ atlas "$BASE/answers?id=$ID&detail=1&i=0"
 | /point?s=ds&k=栈 | 该知识点最近 40 条证据 |
 | /shelf?section=errors&s=ds | section 为 errors、mastery、history、tasks，每页分别 5、6、7、3 条。前两项必须带 s。可传 q 搜索、type 筛选状态或分类。history 的 type 为 YYYY-MM-DD，tz 为本地相对 UTC 的分钟偏移。返回 rows 与 more，下页 offset 加页长 |
 
-作答字段 i 是从 0 开始的题目序号，q 是题目 ID，chosen 是选择数组，earned 为所得分，original 为原判分。c 为 guessed 表示猜测，unknown 表示主动不会，unmarked 且空数组表示漏答。未标记不等于确认掌握。详见 [复盘](review.md)。
+作答字段 i 是从 0 开始的题目序号，q 是题目 ID，chosen 是作答数组，earned 为所得分，original 为原判分。c 为 guessed 表示猜测，unknown 表示主动不会，unmarked 且空数组表示漏答。未标记不等于确认掌握。详见 [复盘](review.md)。
 
 ## 教学写入
 
@@ -69,6 +69,14 @@ atlas "$BASE/answers?id=$ID&detail=1&i=0"
 
 - GET /health、/check、/home、/paper?p=&v=、/history、/result?id=、/errors、/mastery、/point?s=&k=、/export?table=。
 - GET /shelf、/catalog、/mistakes、/report，POST /subject、/category，供网页工作区使用。
-- POST /attempt 提交 `{schema,id,p,v,seconds,answers:[{id,x,c,flag}]}`，id 为 UUID，答案按原题顺序。POST /rotate 使用空 JSON，立即轮换网页 Token。
+- POST /attempt 提交 `{schema,id,p,v,seconds,answers:[{id,x,c,flag,pair?}]}`，id 为 UUID，答案按原题顺序。POST /rotate 使用空 JSON，立即轮换网页 Token。
 - GET /ai-key 只查看创建时间。POST /ai-key 使用 `{"action":"generate"}` 或 `{"action":"revoke"}`。
 - 网页专用 GET /subject-delete?s=学科编号 读取删除范围与 proof，POST /subject-delete 需 s、confirm（完整学科名）及 proof。POST /erase 仅删除指定试卷。删除入口分别在学科档案、试卷夹。数据变化时重新确认，禁止 AI 调用。
+
+## 2.3 增补
+
+AI 可通过 GET /words 和 POST /words 查词、批量添加，详见 [词库协议](words.md)。创建学科用 POST /subject，正文只需 name，更新则包含 s 和完整档案。GET /answers 返回 pair。题型见 [发卷说明](publish.md)。
+
+网页专用路径相对于 /api，使用用户凭证。GET /words 支持 q、mode、offset，包含词条 id 和 example。POST /word 传 action=create、word、meaning、example。edit 还须 id、tries，改拼写需 reset=true。delete 传 id、tries 和精确拼写 confirm。编辑后重新查询新 id。POST /practice 由网页批量提交 batch（UUID）和 events（id、tries、input、blind），同批重试沿用原内容，409 需重新核对。AI 不允许调用这些写操作。GET /paper 的填空题只附 blanks 数量，作答 x 填有序字符串数组；可选 pair 仅用于猜测选择题。
+
+fill 的 chosen 为按空位排序的输入数组，空串表示该空未答，[] 表示整题未答。标准答案 a 每项是该空可接受的答案列表。保留作答顺序，逐空讲解。选择题 c=guessed 时 pair 是可选的两个易混选项，与 chosen 分开。可读 grades.pair 或 v_ai_attempt_details.pair（JSON 文本），HTTP /answers 返回数组。没有 pair 时不要推断具体纠结项。猜对不记独立掌握。

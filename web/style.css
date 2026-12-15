@@ -361,3 +361,54 @@ dialog:has(.removal){width:min(552px,94vw);padding:5px;background:var(--bg);bord
 .removal .confirmRemoval{color:white;background:#bc3828;border:0;border-radius:7px;box-shadow:none;padding:10px 18px}
 .removal .confirmRemoval:disabled{opacity:.44;cursor:not-allowed}
 .removal .confirmRemoval:enabled:hover{background:#a62f1f}
+
+/* The vocabulary box and its loose index cards */
+.indexRail .mutedWord{opacity:.46;filter:grayscale(1)}
+.wordGrid,.labGrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(285px,1fr);gap:clamp(16px,2.4vw,36px);align-items:start;max-width:1180px;margin:clamp(12px,4vh,55px) auto}
+.wordCover,.wordTicket,.labNote,.wordLedger,.ladder{position:relative;border:1px solid var(--line);border-radius:12px;padding:clamp(18px,2.5vw,38px);background:var(--card);min-width:0}
+.wordCover,.wordTicket{background:repeating-linear-gradient(transparent 0 31px,var(--rule) 31px 32px),var(--card);border-top:6px solid var(--hot);box-shadow:0 6px 0 -2px var(--slip),0 7px 0 -2px var(--line),0 13px 0 -4px var(--card),0 14px 0 -4px var(--line);margin-bottom:16px}
+.wordCover h2{font-size:clamp(28px,4vw,56px);margin:32px 0 12px;display:flex;justify-content:space-between;align-items:center}
+.wordCover h2 span{font:italic 1.35em Georgia;color:var(--accent);transform:rotate(-9deg)}
+.wordCover>.row,.wordLedger .row,.labNote .row,.wordBody .row,.uncertain .row{flex-wrap:wrap}
+.wordCover>small:last-child{display:block;margin-top:18px}
+.tickets{margin:26px 0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--slip);border-block:1px dashed var(--soft);transform:rotate(-1deg)}
+.tickets div{padding:14px 6px;text-align:center}
+.tickets div+div{border-left:1px dashed var(--soft)}
+.tickets strong{display:block;font:700 32px Georgia}
+.wordLedger{max-height:calc(100dvh - 185px);overflow:auto;padding:0 20px 20px}
+.wordLedger>.split:first-child{position:sticky;top:0;background:var(--card);z-index:1;flex-wrap:wrap;padding-block:12px}
+.wordLedger h3{margin:0}.wordLedger input{flex:1;min-width:100px}
+.wordLedger details{padding:12px 0;border-bottom:1px dotted var(--soft)}
+.wordLedger summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wordLedger summary b{font:600 21px Georgia;min-width:0}
+.wordLedger .pill{flex-shrink:0}.wordLedger details .row{margin-top:10px}
+.recall{max-width:1050px;margin:0 auto}.recall .wordGrid{grid-template-columns:minmax(0,1fr) 245px;align-items:stretch}
+.wordBody{min-height:clamp(300px,43vh,480px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px}
+.wordBody p{margin:0}.gloss{font-weight:bold;font-size:1.4rem}.wordFace,.letters{font:600 clamp(28px,4vw,60px)/1.25 Georgia;max-width:100%;overflow-wrap:anywhere}
+.voice{padding:9px;border-radius:50%;color:var(--accent);vertical-align:middle}.voice svg{display:block}
+.letters{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;font-family:monospace}
+.letters{align-items:baseline;gap:.065em;font-size:clamp(24px,3.35vw,50px)}
+.letters input.gapLetter{box-sizing:border-box;width:.87em;min-width:0;height:1.25em;text-align:center;font:inherit;line-height:1;padding:0;margin:0;border:0;border-bottom:3px solid var(--accent);border-radius:5px;color:var(--accent);caret-color:var(--accent);background:var(--tint)}
+.letters input.gapLetter:focus{outline:2px solid var(--hot);outline-offset:1px;background:var(--card);box-shadow:none}
+.ladder{background:var(--slip);transform:rotate(1deg);padding:22px;align-self:center}
+.ladder div{padding:10px 6px;border-bottom:1px dashed var(--line);font-weight:600}
+.ladder .on{background:var(--ink);color:var(--card);border-radius:6px}.ladder p{font-size:13px}
+.fillSet{margin:18px 0;display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}
+.question .fillSet label{display:inline-flex;align-items:center;gap:8px;max-width:100%;min-width:0;flex:0 0 auto}
+.question .fillSet b{white-space:nowrap;writing-mode:horizontal-tb;word-break:keep-all;overflow-wrap:normal;flex:0 0 2.25rem;text-align:center;background:var(--tint);border-radius:5px;font:700 14px/28px ui-monospace,monospace}
+.fillSet b,.wrong{color:var(--accent)}
+.question .fillSet input{box-sizing:border-box;width:clamp(9rem,15vw,12rem);min-width:0;max-width:calc(100% - 2.75rem);border-width:0 0 2px;background:var(--bg);border-radius:6px 6px 0 0;padding:8px 10px}
+.question .fillSet input:focus{border-color:var(--accent)}
+.fillSet small{flex:0 0 100%;color:var(--soft)}
+.uncertain{border-left:3px solid var(--hot);padding:8px 14px;background:var(--bg);margin-top:14px}
+.uncertain button{min-width:38px}.uncertain .row{margin-top:6px}
+.labGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.labNote:first-child{border-top:6px solid var(--hot)}.labNote:last-child{background:var(--slip);transform:rotate(.5deg)}
+.labNote textarea,.labNote input{width:100%;padding:12px;margin:0 0 14px;resize:vertical}
+#labTime{font:700 clamp(26px,4vw,53px) Georgia;text-align:center;margin-bottom:16px}
+#covered>.split{padding:10px 0;border-bottom:1px dashed var(--line);overflow-wrap:anywhere}
+#covered button{max-width:60%;white-space:normal}
+#covered .hiddenInk{background:repeating-linear-gradient(125deg,#383932 0 4px,#43453c 4px 6px)}
+.hiddenInk span{visibility:hidden}
+@media(min-width:901px) and (max-height:810px){.studio .indexRail nav button:nth-child(n){margin-top:0;min-height:34px;padding-block:6px}}
+@media(max-width:820px){.recall .wordGrid,.wordGrid,.labGrid{grid-template-columns:minmax(0,1fr);margin:10px 0}.wordLedger{max-height:none}.ladder,.labNote:last-child{transform:none}.wordBody{min-height:300px}.wordLedger>.split{gap:6px}}

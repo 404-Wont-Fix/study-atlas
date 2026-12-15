@@ -8,3 +8,5 @@
 
 
 长卷先查 history，再用 SELECT i,q,c,chosen,earned FROM grades WHERE id=? AND (earned=0 OR c='guessed') ORDER BY i LIMIT 20 OFFSET ? 读取薄弱项。仅按需翻页，不把第一页当作全量。界面题号为 i+1。需核对材料时同取 v_ai_attempt_details 的 question 和 groups_md。若指定记录已删除或找不到，明确说明，不能改用另一张卷替代。
+
+fill 的 chosen 为按空位排序的输入数组，空串表示该空未答，[] 表示整题未答。标准答案 a 每项是该空可接受的答案列表。保留作答顺序，逐空讲解。选择题 c=guessed 时 pair 是可选的两个易混选项，与 chosen 分开。可读 grades.pair 或 v_ai_attempt_details.pair（JSON 文本），HTTP /answers 返回数组。没有 pair 时不要推断具体纠结项。猜对不记独立掌握。
