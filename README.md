@@ -183,7 +183,19 @@ npx wrangler d1 execute study-atlas --remote --command="SELECT s,name FROM subje
 
 ### 3. 配置后端
 
-在后端项目生产环境中，将 D1 绑定命名为 `DB`，指向刚才创建的数据库。将 `ORIGIN` 设为允许访问的前端来源，例如 `https://study.example.com,https://my-web.pages.dev`，各项以逗号分隔，末尾不加斜线。
+后端只依赖三项配置：环境变量 `TOKEN`、`ORIGIN`，以及绑定名为 `DB` 的 D1 数据库。从旧版本升级的项目可能还留有 `HASH`、`SIGN`，当前后端源码已不再读取它们，可以直接删除。
+
+| 名称 | 类型 | 作用 | 填写方式 |
+| --- | --- | --- | --- |
+| `TOKEN` | 环境变量，建议加密 | 网页身份验证的应用 Token，相当于整个系统的管理员密码；连接页填写的值要与它匹配才会放行 | `sy1_` 开头加 64 位十六进制字符 |
+| `ORIGIN` | 环境变量 | 允许跨域访问后端的前端来源白名单，来源不在列表内的浏览器请求会返回 403 | `https://study.example.com,https://my-web.pages.dev`，逗号分隔，末尾不加斜线 |
+| `DB` | D1 数据库绑定 | 保存试卷、提交、作答、错题、知识点、审计记录和 AI 密钥；绑定名必须是 `DB` | 指向 `study-atlas` 数据库 |
+| `HASH` | 环境变量，旧版遗留 | 当前源码不再引用，可删除 | — |
+| `SIGN` | 环境变量，旧版遗留 | 当前源码不再引用，可删除 | — |
+
+`TOKEN` 与 AI 密钥是两套独立凭证：网页使用 `TOKEN`（`sy1_` 前缀），AI 使用保存在 D1 中的 `sai_` 密钥。两者不能互换，AI 密钥无法登录网页，`TOKEN` 也不能当作 AI 凭证。
+
+在后端项目生产环境中，把 D1 绑定命名为 `DB` 并指向刚才创建的数据库；把 `ORIGIN` 设为允许访问的前端来源，例如 `https://study.example.com,https://my-web.pages.dev`，各项以逗号分隔，末尾不加斜线。
 
 在自己的设备上运行以下命令生成一个随机应用 Token。
 
@@ -191,7 +203,9 @@ npx wrangler d1 execute study-atlas --remote --command="SELECT s,name FROM subje
 node -e "console.log('sy1_'+require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-将完整输出保存到密码管理器，并在后端设置为 `TOKEN`，建议选择加密变量。保存后重新部署后端。不要把真实凭证提交到 GitHub，也不要把生产库或凭证绑定给预览环境。
+将完整输出保存到密码管理器，并在后端设置为 `TOKEN`，建议选择加密变量。修改环境变量或数据库绑定后，要重新部署后端才会生效。不要把真实凭证提交到 GitHub，也不要把生产库或凭证绑定给预览环境。
+
+网页「系统设置」里重新生成的 Token，其哈希只写入 D1，Cloudflare 的 `TOKEN` 环境变量不会跟着变化。反向同理：在后端更换 `TOKEN` 并重新部署后，网页轮换出来的旧密钥会立即失效，需要用新值重新连接。
 
 ### 4. 换成自己的地址并验收
 
