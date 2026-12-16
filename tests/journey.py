@@ -1,0 +1,74 @@
+from playwright.sync_api import sync_playwright
+import subprocess,pathlib
+s=subprocess.Popen(['env','FIXTURE_PORT=8732','node','tests/fixture.mjs'],stdout=subprocess.PIPE)
+assert s.stdout.readline()
+try:
+ with sync_playwright() as p:
+  b=p.chromium.launch(executable_path=__import__('os').environ.get('CHROMIUM'),args=['--no-sandbox','--disable-gpu','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])
+  t=b.new_page(viewport={'width':1320,'height':780})
+  t.set_default_timeout(3800)
+  t.on('pageerror',lambda err:print(err.stack,flush=True))
+  def route(r):
+   u=r.request.url
+   if u.startswith('https://study.test/'):r.fulfill(path='web/'+(u.split('study.test/')[1].split('?')[0] or 'index.html'))
+   elif '/api/' in u:
+    resp=r.fetch(url='http://127.0.0.1:8732/api/'+u.split('/api/')[1]);r.fulfill(response=resp)
+ 
+   else:r.abort()
+  t.route('**/*',route)
+  t.goto('https://study.test/')
+  l=t.locator
+  def click(a):l('[data-a="'+a+'"]').first.click()
+  try:
+   l('#pass').fill('sy1_'+'0'*64);l('#connect button').click()
+   def snap(name):
+    pathlib.Path('../shots').mkdir(exist_ok=True)
+    t.wait_for_timeout(630)
+    t.screenshot(path='../shots/'+name+'.png')
+    print(name,l('body').evaluate('(x)=>[x.scrollWidth,innerWidth,document.querySelector("#view").scrollHeight,document.querySelector("#view").clientHeight]'))
+   click('nav:10');click('fxLibrary');click('nxSelect')
+   t.evaluate("""()=>{window.voiced=[];speechSynthesis.speak=u=>{voiced.push(u.text);u.onstart?.();setTimeout(()=>u.onend(),180)}}""")
+   click('wcRead:0');assert t.evaluate('voiced[0]===ledger[0].word')
+   assert l('[data-pick]').first.bounding_box()['width']==18
+   for x in l('[data-pick]').all():x.check()
+   click('nxPicked');l('#profile5').fill('夜间听写');click('nxStore');click('nxLoad:0')
+   click('nxPreview');snap('preview');seq=t.evaluate('preview5.queue.map(q=>[q.stage,q.i])')
+   click('nxLaunch');assert seq==t.evaluate('readRound().queue.map(q=>[q.stage,q.i])')
+   assert l('.indexRail').is_hidden()
+   for i in range(3):click('fxFlip:'+str(i))
+   click('fxCollect')
+   for n in range(35):
+    if l('.album5').count():break
+    q=t.evaluate('''()=>{const r=readRound(),q=r.queue[0],w=r.words[q.i];return {...q,word:w.word,answer:q.opts?.findIndex(x=>x.id===w.id)}}''')
+    if q['kind'].startswith('听'):
+     click('fxListen');t.wait_for_timeout(240)
+    if n==1:click('fxGuess')
+    if q.get('answer') is not None:
+     j=q['answer']
+     if n==0:j=(j+1)%len(q['opts'])
+     if q['kind']=='听音选义':assert l('.handCard b').nth(j).inner_text()!=q['word']
+     click('fxPick:'+str(j))
+    elif 'mask' in q:
+     for el in l('.gapLetter').all():el.fill(q['word'][int(el.get_attribute('data-pos'))])
+     click('fxCheck')
+    else:
+     if q['kind']=='独立回忆':
+      for c in q['word']:click('nxKey:'+c)
+      assert l('#transcript').input_value()==q['word']
+     else:l('#transcript').fill(q['word'])
+     click('fxCheck')
+    if n in [0,1]:
+     assert l('.flare5 i').count()==60
+     t.wait_for_timeout(250);t.screenshot(path='../shots/'+('wrong' if n==0 else 'correct')+'.png')
+    click('fxNext')
+    l('[data-a=fxNext]').wait_for(state='hidden')
+   l('[data-a=fxDone]').wait_for()
+   assert t.evaluate('readRound().events.length===0&&readRound().history.some(e=>e.retry)&&!readRound().history.some(e=>e.solo)')
+   snap('complete');click('fxDone')
+   click('fxPlan');click('nxPreset:1');l('#scope4+.inkSelect').click();l('.inkMenu button').get_by_text('自由练习').click();click('nxPreview');click('nxLaunch')
+   for i in range(3):click('fxFlip:'+str(i))
+   click('fxCollect');l('.album5').wait_for();snap('intro');print('Journey passed')
+
+  except:
+   t.screenshot(path='../fail.png');print(l('body').inner_text()[-470:]);raise
+finally:s.terminate()

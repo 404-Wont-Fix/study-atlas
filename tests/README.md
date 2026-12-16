@@ -1,0 +1,19 @@
+# 测试
+
+在项目根目录使用支持 node:sqlite 的 Node.js 24 运行四组独立测试。每次均使用隔离内存数据库。
+
+```sh
+node tests/ai.mjs
+node tests/learning.mjs
+node tests/studio.mjs
+node tests/folio.mjs
+```
+
+浏览器测试需要 Python Playwright 和 Chromium。可用 CHROMIUM 环境变量指定可执行文件。依次执行，不要并行占用本地 8731 端口。脚本向上一级目录输出测试截图。fixture.mjs 仅供本机测试，不要作为后端部署。测试使用虚拟麦克风、模拟系统朗读完成事件及测试数据，不连接生产库。
+
+```sh
+python tests/browser.py
+python tests/tabs.py
+python tests/journey.py
+python tests/controls.py
+```

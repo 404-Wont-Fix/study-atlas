@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "拾页 Study Atlas 教学 API",
-    "version": "2.3.0",
+    "version": "5.0",
     "description": "只在用户授权后写入。AI 复盘只在对话中输出。",
     "license": {
       "name": "MIT",
@@ -1223,6 +1223,27 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "detail",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "exact",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -1266,6 +1287,40 @@
                         "example": {
                           "type": "string",
                           "maxLength": 240
+                        },
+                        "info": {
+                          "type": "object",
+                          "properties": {
+                            "ipa": {
+                              "type": "string"
+                            },
+                            "pos": {
+                              "type": "string"
+                            },
+                            "syllables": {
+                              "type": "string"
+                            },
+                            "variants": {
+                              "type": "string"
+                            },
+                            "guide": {
+                              "type": "string"
+                            },
+                            "translation": {
+                              "type": "string"
+                            },
+                            "parts": {
+                              "type": "array",
+                              "items": {
+                                "type": "array",
+                                "minItems": 2,
+                                "maxItems": 2,
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
                         }
                       }
                     }
@@ -1278,6 +1333,121 @@
         "responses": {
           "200": {
             "description": "词条与进度摘要或写入回执"
+          }
+        }
+      }
+    },
+    "/calendar": {
+      "get": {
+        "operationId": "studyCalendar",
+        "summary": "读取学习日历与考试计划",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "读取学习日历与考试计划"
+          }
+        }
+      }
+    },
+    "/skills": {
+      "get": {
+        "operationId": "practiceSkills",
+        "summary": "读取专项练习统计",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "读取专项练习统计"
+          }
+        }
+      }
+    },
+    "/folio": {
+      "get": {
+        "operationId": "wordProgress",
+        "summary": "词汇摘要与专项进度",
+        "parameters": [
+          {
+            "name": "mode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "词汇摘要与专项进度"
+          }
+        }
+      }
+    },
+    "/insights": {
+      "get": {
+        "operationId": "studyInsights",
+        "summary": "按学科读取学习统计",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "s",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "按学科读取学习统计"
           }
         }
       }

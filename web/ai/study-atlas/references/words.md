@@ -17,4 +17,16 @@ GET /words?mode=due 取到期词，mode 可选 all、new、weak（有过失误�
 
 ## 解释进度
 
-due 为 Unix 秒，tries 是练习次数，errors 包含想不起来，recalls 只计独立正确，streak 是本级独立连对。level 0–2 为逐步扩大挖空，3 为全词默写，4 为过关后复测。看答案后立即练习不增加连对，独立连对两次晋级。不得把同轮穿插复测说成隔日掌握。词库进度独立于试卷分数。
+旧版按 level 记录拼写，4.0 按分项能力查询，旧 tries 为零也可能已初识。请优先使用 word_book 和 /folio 判断是否未学。
+
+## 可选教学资料
+
+两通道共用同一结构。每词可附 info 对象，序列化后不超过 4000 字符。pos、ipa、syllables、guide、translation、variants 为字符串，分别记录词性、音标、音节、拼读指导、例句译文和其他读法。多义合并到 meaning，主读法用于拆音。没有依据则省略，禁止猜测。
+
+```json
+{"word":"teacher","meaning":"教师","example":"She is a teacher.","info":{"pos":"名词","ipa":"ˈtiːtʃə","syllables":"teach·er","parts":[["t","t"],["ea","iː"],["ch","tʃ"],["er","ə"]],"guide":"ea 在这里读长音。","translation":"她是一位老师。"}}
+```
+
+parts 按拼写顺序列出字母组与英式音素，多个音用 + 连接，静音用 -。合并后必须分别还原原词和去掉重音、分隔符的 IPA。重复添加只补首份缺失的 info，不改旧资料。GET /words?detail=1&q=teacher&exact=1 返回 id、example、info。筛选另支持 mastered、studied，sort 可取 az、due、errors。D1 按需 SELECT id,word,info FROM studio_words WHERE word=?，info 为 JSON 文本。能力明细见 studio.md。
+
+5.0 词汇分项进度、到期顺序及学习统计按需读 [folio.md](folio.md)。

@@ -1,4 +1,4 @@
-# 拾页 API 2.3
+# 拾页 API 5.0
 
 数据协议 1.0。一个实例共用一个 D1。AI 每次选择 **Cloudflare 插件** 或 **HTTPS 直连**。插件模式按 [SKILL.md](../SKILL.md) 使用 D1，不调用下面的教学 API。直连模式无需 Cloudflare 账户权限。
 
@@ -80,3 +80,21 @@ AI 可通过 GET /words 和 POST /words 查词、批量添加，详见 [词库�
 网页专用路径相对于 /api，使用用户凭证。GET /words 支持 q、mode、offset，包含词条 id 和 example。POST /word 传 action=create、word、meaning、example。edit 还须 id、tries，改拼写需 reset=true。delete 传 id、tries 和精确拼写 confirm。编辑后重新查询新 id。POST /practice 由网页批量提交 batch（UUID）和 events（id、tries、input、blind），同批重试沿用原内容，409 需重新核对。AI 不允许调用这些写操作。GET /paper 的填空题只附 blanks 数量，作答 x 填有序字符串数组；可选 pair 仅用于猜测选择题。
 
 fill 的 chosen 为按空位排序的输入数组，空串表示该空未答，[] 表示整题未答。标准答案 a 每项是该空可接受的答案列表。保留作答顺序，逐空讲解。选择题 c=guessed 时 pair 是可选的两个易混选项，与 chosen 分开。可读 grades.pair 或 v_ai_attempt_details.pair（JSON 文本），HTTP /answers 返回数组。没有 pair 时不要推断具体纠结项。猜对不记独立掌握。
+
+## 3.0 增量接口
+
+教学与网页共用 GET /calendar、GET /skills，见 [日历与统计](studio.md)。GET、POST /words 支持 [教学字段](words.md)。仅网页可传 bulk=1 每页 100 词。
+
+以下写入均只允许网页凭证，路径相对 /api，正文为 JSON。
+
+- POST /mark 传 day、on 布尔值。POST /plan 传 action=save、title、day、main 布尔值，编辑附 id。删除传 action=delete、id、title、day。
+- POST /lesson 传 id、info 替换教学资料。POST /word-batch 传 action=delete、rows（1–50 个 id、word、tries 对象）、confirm（删除N个单词）。版本冲突返回 409。
+- POST /training 传 batch（UUID）、kind 和 1–50 条 events，每条含 day、key、ok（0 或 1）、seconds（0–600）、可选 help。重试沿用相同批次。POST /practice 事件另支持 day、seconds、help、guess。交卷可附 days 对象按日记录秒数。音频不上传。
+
+## 5.0 学习空间
+
+网页与 AI 共用 GET /folio 和 GET /insights，详见 [folio.md](folio.md)。GET /insights 的 days 可取 7、28 或 90，s 为学科编号。返回 exams、types、clock、tools、points、words、hard、marks、hours、errors4、change4 等聚合记录。累计知识点按失分取前 80。GET /words?detail=1 增加 added、met、last、seen、rev 和 JSON 字符串 state。
+
+仅网页 POST /api/folio。round 为整轮 UUID，batch 为每次保存的 UUID，events 为 1 至 250 个事件，每个包括 id、rev、base（原 tries）、kind、input、day、hour、at、seconds、可选 part、help、guess、study、skip、retry、error。选择题 input 传选中的英文，拼读传所选音素，拼写传复原整词。重试必须保留原始正文。409 表示批次冲突或版本已变更。AI 无提交权限。
+
+GET /folio 摘要增加 newDone 和 recent。网页事件 kind 新增听音选义。仅网页端可提交，AI 两种通道的写词格式均不变。

@@ -43,7 +43,7 @@ async function home(initial,resume=false){
 cache={};H=initial||await api('home')
 if(H.meta[0]?.version!=='1.0')throw Error('协议版本不兼容')
 while(H.papers.length>100&&H.papers.length%100===1){H.papers.pop();let next=await api('home?offset='+H.papers.length);H.papers.push(...next.papers);if(next.papers.length<101)break}
-stamp=Date.now();if(resume&&await resumeDesk())return;await go(page===8?1:page)
+flushStudy();stamp=Date.now();if(resume&&await resumeDesk())return;await go(page===8?1:page)
 }
 const selected=a=>a.filter(x=>!sub||x.s===sub),subject=s=>H.subjects.find(x=>x.s===s)?.name||s,ds=p=>drafts.find(x=>x.p===p.p&&x.v===p.v),count=p=>H.counts.find(x=>x.p===p.p&&x.v===p.v),complete=r=>(r.x.length&&r.x.every(v=>v.trim()))||r.c==='unknown',progress=d=>d.answers.filter(complete).length
 const mark='<svg width="43" height="44" viewBox="0 0 44 44" aria-hidden="true"><path fill="#fc542e" d="M3 11 29 2v31L3 42z"/><path fill="#ff9678" d="m9 8 30 4v29L9 37z"/><path fill="#ff542e" d="M9 8h22l10 10v19H9z"/><path fill="#972e1e" d="M31 8v10h10z"/><path stroke="#fff8dd" stroke-width="2.6" d="M15 19h10m-10 6h19m-19 6h12"/></svg>'
@@ -73,7 +73,7 @@ function paperCard(p){
 let d=ds(p),c=count(p),i=H.subjects.findIndex(x=>x.s===p.s)
 return '<article class="paper f'+i%4+'">'+split('<b>'+E(subject(p.s))+'</b><small>'+E(p.p)+'　v'+p.v+'</small>')+'<h3>'+E(p.title)+'</h3><small>'+E(p.type)+'　/　'+p.n+' 题　/　'+p.total+' 分<br>'+date(p.created)+'</small>'+rich(p.note)+(d?bar(progress(d)*100/p.n):'')+'<div class=tear>'+split('<small>'+(d?(d.pending?'等待重试':'已答 '+progress(d)+' / '+p.n):c?'已完成 · '+c.times+' 次':'待完成')+'</small>'+row(btn(trash+'删除','remove:'+H.papers.indexOf(p),'removePaper')+(c?btn('历史','past:'+p.p,'link'):'')+btn(d?'继续答题':c?'再做一次':'开始答题','start:'+p.p,'primary')))+'</div></article>'}
 
-async function go(n){if(n===10&&!english()){n=6;noEnglish()}if(page===10&&n!==10)window.speechSynthesis?.cancel();if(n!==8)stop();page=n;++renderId;clearTimeout(searchTimer);let seq=++epoch;drafts=(await local('getAll','d:')).sort((a,b)=>b.updated-a.updated);if(seq!==epoch)return;shell();let view=$('#view'),html=await [dashboard,papers,historyView,errors,mastery,stats,teaching,settings,exam,result,wordDesk,studyTools][n]();if(seq!==epoch)return;view.innerHTML=html;renderRich();if(n===8)tick();if(n===10)focusGap();$('.indexRail .here')?.scrollIntoView({inline:'nearest',block:'nearest'})}
+async function go(n){if(n!==page){stopSound();meter(true)}if(n===10&&!english()){n=6;noEnglish()}if(n!==8)stop();page=n;++renderId;clearTimeout(searchTimer);let seq=++epoch;drafts=(await local('getAll','d:')).sort((a,b)=>b.updated-a.updated);if(seq!==epoch)return;shell();let view=$('#view'),html=await [dashboard,papers,historyView,errors,mastery,stats,teaching,settings,exam,result,wordDesk,studyTools,calendar][n]();if(seq!==epoch)return;view.innerHTML=html;renderRich();if(n===8)tick();if(n===10){focusGap();resumeFocus()};$('.indexRail .here')?.scrollIntoView({inline:'nearest',block:'nearest'})}
 function metric(t,n,i,b){return card(row('<div class=tile style="background:var(--'+b+')">'+icon(i)+'</div><div><small>'+t+'</small><strong>'+n+'</strong></div>'),'metric')}
 function record(a){return '<div class="split line"><div><b>'+E(a.title)+'</b><br><small>'+E(a.p)+' · v'+a.v+' · '+date(a.created)+' · '+time(a.seconds)+'</small></div>'+row('<b>'+a.score+' / '+a.total+'</b>'+btn('查看结果','result:'+a.id))+'</div>'}
 function search(hint){return '<input id=query placeholder="'+hint+'" value="'+E(query)+'">'}
@@ -98,7 +98,7 @@ md.renderer.rules.math=(ts,i)=>{try{return katex.renderToString(ts[i].content,{d
 async function renderRich(scope=document){if(scope===document){setupSlip();if(!$('.numberPane'))setupNumberScroll()}if(!scope.querySelector('[data-md]'))return;try{await(loading??=libs());scope.querySelectorAll('[data-md]').forEach(el=>{el.innerHTML=md.render(el.dataset.md);el.removeAttribute('data-md')})}catch(e){toast(e.message)}}
 let startAt,elapsed
 function stop(){clearInterval(timer);if(release){release();release=null}}
-function seconds(){return elapsed+Math.floor((Date.now()-startAt)/1000)}
+function seconds(){meter();return elapsed}
 function tick(){clearInterval(timer);timer=setInterval(()=>{if(!$('#clock')||D.pending)return;$('#clock').textContent=time(seconds());if(seconds()-D.seconds>=10)run(save)},1000)}
 async function save(){if(!D.pending)D.seconds=seconds();D.updated=Date.now();let badge=$('#saved');if(badge)badge.textContent='保存中…';await local('put','d:'+D.p+':'+D.v+':'+D.id,D);if(badge)badge.textContent='✓ 已存本机'}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&page===8&&release&&!D.pending)run(save)})
@@ -116,7 +116,7 @@ if(previous){
  if(['one','all'].includes(previous.mode))draft.mode=previous.mode
  D=draft
 }else D=ds(a)||{schema:'1.0',p,s:a.s,v:a.v,id:crypto.randomUUID(),seconds:0,index:0,mode:ls.mode||'one',answers:P.q.map(q=>({id:q.id,x:[],c:'unmarked',flag:false}))}
-elapsed=D.seconds;startAt=Date.now();await save();await go(8)
+elapsed=D.seconds;tickAt=lastActive=Date.now();await save();await go(8)
 }catch(e){stop();throw e}}
 const types={single:'单选题',multi:'多选题',tf:'判断题',fill:'填空题'}
 function question(i){
@@ -132,7 +132,7 @@ modal('<h2>确认交卷</h2>'+[ ['总题数',rs.length],['正常作答',rs.filte
 async function send(){
 if(busy)return;busy=true;let b=$('[data-a=send]');b.disabled=true;b.textContent='提交中…'
 try{
-if(!D.pending){D.seconds=seconds();let {id,p,v,schema,seconds:duration,answers}=D;D.pending={id,p,v,schema,seconds:duration,answers:answers.map(({pair,...r})=>({...r,c:r.c==='guessed'&&!r.x.length?'unmarked':r.c,...(r.x.length&&pair?.length===2?{pair}:{})}))}}
+if(!D.pending){D.seconds=seconds();let {id,p,v,schema,seconds:duration,answers}=D;D.pending={id,p,v,schema,seconds:duration,days:D.days,answers:answers.map(({pair,...r})=>({...r,c:r.c==='guessed'&&!r.x.length?'unmarked':r.c,...(r.x.length&&pair?.length===2?{pair}:{})}))}}
 await save();let r=await api('attempt',D.pending);if(r.id!==D.id)throw Error('未收到有效回执')
 await local('delete','d:'+D.p+':'+D.v+':'+D.id);$('dialog').close();stop();reset();currentId=r.id;page=9;cache={};await home()
 }catch(e){$('dialog').close();if(page===8&&H){$('#view').innerHTML=exam();renderRich()}toast(e.message+' · '+(page===8?'草稿已保留':'请刷新记录'))}finally{busy=false}}
@@ -163,7 +163,7 @@ return '<div class=prefs><section class="p-panel p-preferences"><div class=p-tit
 }
 
 function download(obj){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}));a.download='study-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-async function backup(){let out={schema:'1.0',at:new Date()};for(let t of ['subjects','points','attempts','responses','tasks','audit','system_meta','doubts','vocabulary']){let a=out[t]=[];while(true){let r=await api('export?table='+t+'&offset='+a.length);a.push(...r);if(r.length<100)break}}download(out)}
+async function backup(){let out={schema:'1.0',at:new Date()};for(let t of ['subjects','points','attempts','responses','tasks','audit','system_meta','doubts','vocabulary','exam_clock','exam_plans','exam_pin','learning_batches','day_marks','lesson_notes']){let a=out[t]=[];while(true){let r=await api('export?table='+t+'&offset='+a.length);a.push(...r);if(r.length<100)break}}download(out)}
 const routeKey='atlas.ai.route'
 const usesHTTP=()=>ls.getItem(routeKey)==='http'
 function routePicker(){
@@ -208,11 +208,18 @@ function items(){
 }
 document.onchange=e=>run(async()=>{let el=e.target,v=el.value,id=el.id
 if(el.dataset.i!=null){let i=+el.dataset.i,r=D.answers[i];if(D.pending)return;r.x=el.type==='radio'?[v]:el.checked?[...r.x,v]:r.x.filter(x=>x!==v);if(r.c==='unknown')r.c='unmarked';D.index=i;repaint(i)}
-if(id==='reqKind')reqKind=v;if(id==='reqCount')reqCount=v;if(id==='reqNum')reqNum=v;if(id==='reqSub')reqSub=v;if(id==='sub'){sub=v;reqSub=v;reset();await go(page===9?2:page)}
+if(id==='wordRange'||id==='wordOrder'){if(id==='wordRange')wordFilter=v;else wordSort=v;wordPage=0;return go(10)}if(id==='reqKind')reqKind=v;if(id==='reqCount')reqCount=v;if(id==='reqNum')reqNum=v;if(id==='reqSub')reqSub=v;if(id==='sub'){sub=v;reqSub=v;reset();await go(page===9?2:page)}
 if(id==='filter'){filter=v;leaf=0;await go(page)}if(id==='kind'){kind=v;items()}if(id==='day'){day=v;items()}
 if(id==='theme'){ls.theme=v;theme()}if(id==='mode')ls.mode=v})
 document.onclick=e=>{let b=e.target.closest('[data-a]');if(!b||busy)return;if(b.dataset.a==='copy')e.preventDefault()
 run(async()=>{let [a,v]=b.dataset.a.split(':'),i=+v
+if(a.startsWith('nx'))return nightAction(a,v,b)
+if(a.startsWith('fx'))return folioAction(a,v,b)
+if(a.startsWith('ix'))return insightAction(a,v)
+if(a.startsWith('cal'))return calAction(a,v)
+if(a.startsWith('sx')||a==='kit')return studioAction(a,v,b)
+if(a.startsWith('lib'))return libraryAction(a,i,b)
+if(a==='wcStart')return folioAction('fxStart','',b)
 if(a.startsWith('wc'))return wordAction(a,i,b)
 if(a.startsWith('lab'))return labAction(a,b)
 if(a==='nav'&&i===10&&!english())return noEnglish()
@@ -265,8 +272,8 @@ if(a==='rotate')return modal('<h2>更新应用 Token？</h2><p>新 Token 会保�
 if(a==='newkey'){b.disabled=true;let res=await api('rotate',{});token=res.key;let ok=true;try{await remember({url:base,token})}catch{ok=false}$('dialog').innerHTML='<h2>'+(ok?'已更新本机连接':'保存失败，请复制并重新绑定')+'</h2><p>请复制到密码管理器，勿将 Token 发给 AI。</p><pre style="white-space:pre-wrap;word-break:break-all"><code>'+E(token)+'</code></pre>'+btn('复制 Token','copyToken')+btn('关闭','close');return}
 if(a==='logout')return modal('<h2>清除本机连接？</h2><p>请先确认你已保存 Token。下次需要重新填写连接信息，草稿和云端记录会保留。</p>'+split(btn('取消','close')+btn('确认清除','disconnect','primary')))
 if(a==='disconnect'){forgetDesk();await remember(null);noteText='';token='';base=standard;ls.removeItem('api');return connect('已清除本机连接，草稿仍保留')}
-if(a==='refresh'&&page===10&&readRound())return toast('本轮已保存在本标签页，完成后更新词库');if(a==='refresh'){if(page===8){await save();return toast('草稿已保存')}await home();return toast('已更新')}
-if(a==='nav'){if(page===8&&!D.pending)await save();reset();if([0,3,4,6].includes(i))sub='';return go(i)}
+if(a==='refresh'&&page===10&&readRound()&&!readRound().paused)return toast('本轮已保存在本标签页，完成后更新词库');if(a==='refresh'){if(page===8){await save();return toast('草稿已保存')}await home();return toast('已更新')}
+if(a==='nav'){if(i===10)browsing=false;if(i===12)datePick=studyDay();if(page===8&&!D.pending)await save();reset();if([0,3,4,6].includes(i))sub='';return go(i)}
 if(a==='past'){reset();query=v;return go(2)}
 if(a==='start'){reset();busy=true;try{await start(v)}finally{busy=false}return}
 if(a==='result'){reset();currentId=v;return go(9)}
@@ -475,6 +482,8 @@ function bookmarkDesk(){
    numbers:$('#view .numbers')?.scrollTop||0}
   if(page===8&&D)Object.assign(state,{p:D.p,v:D.v,id:D.id,index:D.index,mode:D.mode})
   if(page===9)state.result=currentId
+  if(page===5)Object.assign(state,{chapter,timeSpan})
+  if(page===10)Object.assign(state,{browsing,wordFilter,wordSort,wordPage,wordTerm})
   if(page===0)Object.assign(state,{reqKind,reqCount,reqSub,reqNum,noteText})
   if(page===8||page===9){
    const nodes=document.querySelectorAll('#view .question[id],#view .resultitem[id]')
@@ -517,12 +526,14 @@ function restorePosition(s){
 async function resumeDesk(){
  let s
  try{s=JSON.parse(sessionStorage.getItem(deskKey))}catch{return false}
- if(!s||s.base!==base||!Number.isInteger(s.page)||s.page<0||s.page>11)return false
+ if(!s||s.base!==base||!Number.isInteger(s.page)||s.page<0||s.page>12)return false
  if(performance.getEntriesByType('navigation')[0]?.type==='navigate')return false
  restoring=true
  try{
   sub=H.subjects.some(a=>a.s===s.sub)?s.sub:''
   leaf=Number.isSafeInteger(s.leaf)&&s.leaf>0?s.leaf:0;query=s.query||'';filter=s.filter||'';kind=s.kind||'';day=s.day||''
+  if(s.page===5){chapter=s.chapter||0;timeSpan=s.timeSpan||28}
+  if(s.page===10){browsing=!!s.browsing;wordFilter=s.wordFilter||'all';wordSort=s.wordSort||'added';wordPage=s.wordPage||0;wordTerm=s.wordTerm||''}
   if(s.page===0){reqKind=s.reqKind||reqKind;reqCount=s.reqCount||reqCount;reqNum=s.reqNum||reqNum;reqSub=s.reqSub||'';noteText=s.noteText||''}
   if(s.page===8){
    if(!H.papers.some(x=>x.p===s.p&&x.v===s.v))throw Error('原试卷版本已变更')
@@ -548,12 +559,12 @@ let leaf=0,searchTimer,renderId=0
 const serial=i=>String(i+1).padStart(2,'0')
 const stampLabel=t=>'<small class=edition>'+E(t)+'</small>'
 function shell(){
- const labels=['学习桌','试卷夹','答题记录','错题本','知识点','学习统计','学科档案','系统设置','','','记单词','学习工具']
+ const labels=['学习桌','试卷夹','答题记录','错题本','知识点','学习统计','学科档案','系统设置','','','记单词','学习工具','学习日历']
  const active=page===8?1:page===9?2:page
  const selector=[1,2,5].includes(page)||([3,4,6].includes(page)&&sub)
  const mini=ls.getItem('desk.nav')==='mini'||(!ls.getItem('desk.nav')&&innerWidth<=1160)
- const nav=[0,1,2,3,4,10,11,5,6,7].map((i,j)=>btn(icon(i>=10?i+2:i)+'<span>'+labels[i]+'</span><i>'+serial(j)+'</i>','nav:'+i,(i===active?'here ':'')+(i===10&&!english()?'mutedWord':''),'aria-label="'+labels[i]+'" title="'+labels[i]+'"')).join('')
- root.innerHTML='<div class="studio screen'+page+(mini?' mini':'')+'"><aside class=indexRail>'+brand+btn(mini?'»':'‹　收起目录','fold','fold','aria-expanded="'+!mini+'" aria-label="'+(mini?'展开目录':'收起目录')+'" title="'+(mini?'展开目录':'收起目录')+'"')+'<nav>'+nav+'</nav>'+btn(icon(8)+'<span>切换主题</span>','theme','shade','aria-label="切换主题"')+'</aside><div class=workspace><header class=deskHead>'+row(stampLabel('VOL. '+serial([0,1,2,3,4,10,11,5,6,7].indexOf(active)))+'<h1>'+E(labels[page]||names[page])+'</h1>')+row(([3,4,6].includes(page)&&sub?btn('← 学科目录','catalog','link'):'')+(selector?choose('sub',[['','全部学科'],...H.subjects.map(x=>[x.s,x.name])],sub):'')+([0,6].includes(page)?btn('＋ 新建学科','newSubject','addSubject'):'')+(page===0?folio():'')+(page!==7?btn(icon(9),'refresh','round','aria-label="刷新"'):''))+'</header><div id=tools></div><div id=view><div class=inline-wait>正在翻页…</div></div><div id=turn></div></div></div>'
+ const nav=[0,12,1,2,3,4,10,11,5,6,7].map((i,j)=>btn(icon(i>=10?i+2:i)+'<span>'+labels[i]+'</span><i>'+serial(j)+'</i>','nav:'+i,(i===active?'here ':'')+(i===10&&!english()?'mutedWord':''),'aria-label="'+labels[i]+'" title="'+labels[i]+'"')).join('')
+ root.innerHTML='<div class="studio screen'+page+(mini?' mini':'')+'"><aside class=indexRail>'+brand+btn(mini?'»':'‹　收起目录','fold','fold','aria-expanded="'+!mini+'" aria-label="'+(mini?'展开目录':'收起目录')+'" title="'+(mini?'展开目录':'收起目录')+'"')+'<nav>'+nav+'</nav>'+btn(icon(8)+'<span>切换主题</span>','theme','shade','aria-label="切换主题"')+'</aside><div class=workspace><header class=deskHead>'+row(stampLabel('VOL. '+serial([0,12,1,2,3,4,10,11,5,6,7].indexOf(active)))+'<h1>'+E(labels[page]||names[page])+'</h1>')+row(([3,4,6].includes(page)&&sub?btn('← 学科目录','catalog','link'):'')+(selector?choose('sub',[['','全部学科'],...H.subjects.map(x=>[x.s,x.name])],sub):'')+([0,6].includes(page)?btn('＋ 新建学科','newSubject','addSubject'):'')+(page===0?dayButton():'')+(page!==7?btn(icon(9),'refresh','round','aria-label="刷新"'):''))+'</header><div id=tools></div><div id=view><div class=inline-wait>正在翻页…</div></div><div id=turn></div></div></div>'
 }
 function pages(total,more=false,action='leaf',at=leaf){
  if(!$('#turn'))return
@@ -632,7 +643,8 @@ async function teaching(){
  const x=H.subjects.find(t=>t.s===sub),tasks=await shelf('tasks')
  return '<div class=archive><section class=daySheet>'+split(stampLabel('SYLLABUS  /  '+x.s)+row(btn('编辑档案','editSubject','primary')+btn(trash+'删除学科','removeSubject:'+H.subjects.indexOf(x),'deleteCourse')))+'<h2>'+E(x.name)+'</h2><h3>出卷范围与规则</h3>'+rich(x.rules||'还没有填写。可以写教材、章节、题型和不考的内容。')+'<h3>当前进度</h3>'+rich(x.progress||'填写最近学到的内容，让新对话也能接上进度。')+'</section><div>'+card(stampLabel('复习目标')+'<h2>连续通过 '+x.goal+' 轮</h2><p>只有已确认的有效作答才计入，不把猜对视为掌握。</p>'+btn('查看知识点 →','nav:4','link'),'targetSheet')+card('<h3>复习安排</h3>'+(tasks.map(task).join('')||'目前没有待办。'))+'</div></div>'
 }
-async function stats(){
+async function stats(){return insights()}
+async function oldStats(){
  const report=await(cache['stats/'+sub]??=api('report?s='+encodeURIComponent(sub)))
  const {totals:t,trend,weak}=report
  if(!t.runs)return card(empty('交卷后，这里会展示答题趋势、用时与薄弱项。',5)+btn('打开试卷夹','nav:1','primary'))
@@ -760,7 +772,7 @@ async function showRemoval(course,i){
     }
    })
   }catch{note+='，本机缓存未清理，请检查浏览器存储'}
-  if(course){if(target.name==='英语')sessionStorage.removeItem(prefix+'round');if(sub===x.s)sub='';if(reqSub===x.s)reqSub='';noteText='';page=6}
+  if(course){if(target.name==='英语')discardRound();if(sub===x.s)sub='';if(reqSub===x.s)reqSub='';noteText='';page=6}
   reset();forgetDesk();D=P=null
   try{await home();toast(note)}catch{toast(note+'，请刷新列表')}finally{busy=false}
  }
@@ -776,7 +788,7 @@ function gradeWord(w,event,now){
  const ok=expected===event.input.toLowerCase()
  w.tries++
  if(!ok){w.errors++;w.streak=0;w.due=now+60;if(w.level===4)w.level=3}
- else if(!event.blind){w.due=now+90}
+ else if(!event.blind||event.help||event.guess||w.tries===1){w.streak=0;w.due=now+90}
  else{
   w.recalls++;w.streak++
   if(w.streak>=2&&w.level<4){w.level++;w.streak=0}
@@ -804,56 +816,45 @@ function uncertain(q,r,i,disabled){
 }
 const english=()=>H?.subjects.find(x=>x.name==='英语')
 function noEnglish(){modal('<h2>还没有英语学科</h2><p>记单词需要名为「英语」的学科。创建后就能让 AI 分批添加单词。</p>'+split(btn('取消','close')+btn('创建英语','wcCreate','primary')))}
-const readRound=()=>JSON.parse(sessionStorage.getItem(prefix+'round')||'null')
+
 const stages=['初识','补半词','留线索','全词默写','间隔复测']
 const speaker=btn('<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 9h4l6-5v16l-6-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>','wcVoice','voice','aria-label="朗读单词"')
 let wordPage=0,wordTerm='',ledger=[]
 async function wordDesk(){
- const session=readRound()
- if(session)return practiceCard(session)
- const data=await api('words?q='+encodeURIComponent(wordTerm)+'&offset='+wordPage*20),m=data.summary;ledger=data.rows
+ await loadSounds();const session=readRound()
+ if(session?.folio&&!session.paused)return scene(session)
+ if(session&&!session.paused)return practiceCard(session)
+ if(!browsing)return folioHome(null,session,'')
+ const data=await api('words?mode='+wordFilter+'&sort='+wordSort+'&q='+encodeURIComponent(wordTerm)+'&offset='+wordPage*20),m=data.summary;ledger=data.rows
  if(!data.rows.length&&wordPage){wordPage=0;return wordDesk()}
- const ready=m.fresh+m.due
- const caption=m.total?(ready?'本轮最多 5 词，先复习到期词，再加入新词。':'下一次复习 · '+new Date(m.upcoming*1000).toLocaleString('zh-CN')):'词库还是空的。复制加词指令给 AI，让它从已学内容里挑选第一组词。'
- return '<div class=wordGrid><section class=wordCover>'+clipArt+stampLabel('ENGLISH   /   随身词簿')+'<h2>记单词<span> Aa</span></h2><p>'+caption+'</p><div class=tickets>'+[[m.fresh,'新词'],[m.due,'待复习'],[m.mastered,'已过关']].map(([n,t])=>'<div><strong>'+n+'</strong>'+t+'</div>').join('')+'</div>'+row((ready?btn('开始一轮 →','wcStart','primary'):'')+btn('手动加词','wcAdd')+btn('复制加词指令','wcPrompt'))+'<small>当前使用 '+(usesHTTP()?'API 直连':'Cloudflare 插件')+' · 可在系统设置切换</small></section><div class=wordLedger>'+split('<h3>词条索引 · '+m.total+'</h3>'+row(btn('‹','wcPage:'+(wordPage-1),'',wordPage?'':'disabled')+'<small>'+(wordPage+1)+(wordTerm?'':' / '+Math.max(1,Math.ceil(m.total/20)))+'</small>'+btn('›','wcPage:'+(wordPage+1),'',data.next?'':'disabled')))+row('<input type=search id=wordSearch placeholder="搜单词或中文" value="'+E(wordTerm)+'">'+btn('查找','wcFind')+(wordTerm?btn('清除','wcClear','link'):''))+(data.rows.map((w,i)=>'<details><summary><b>'+E(w.word)+'</b>'+tag(w.tries?stages[w.level]:'未学')+'</summary><p>'+E(w.meaning)+' '+E(w.example)+'</p><small>独立正确 '+w.recalls+' · 失误 '+w.errors+' · 练习 '+w.tries+' 次</small>'+row(btn('朗读','wcRead:'+i)+btn('编辑','wcEdit:'+i)+btn('删除','wcRemove:'+i,'danger'))+'</details>').join('')||(wordTerm?'<p>未找到匹配词条</p>':'<p>读卡 → 揭晓释义 → 补字母 → 穿插回忆</p><p>看过答案后的练习不计连对。独立连对两次，逐级增加挖空，最后完整默写。</p>'))+'</div></div>'
+ const head='<div class=wordLedger>'+split('<h3>词条索引 · '+m.total+'</h3>'+row(btn('‹','wcPage:'+(wordPage-1),'',wordPage?'':'disabled')+'<small>'+(wordPage+1)+(wordTerm||wordFilter!=='all'?'':' / '+Math.max(1,Math.ceil(m.total/20)))+'</small>'+btn('›','wcPage:'+(wordPage+1),'',data.next?'':'disabled')))+wordControls()+row('<input type=search id=wordSearch placeholder="搜单词或中文" value="'+E(wordTerm)+'">'+btn('查找','wcFind')+(wordTerm?btn('清除','wcClear','link'):''))
+ return folioHome(data,session,head)
 }
 function practiceCard(r){
  if(!r.queue.length)return card(stampLabel('ROUND  /  练习回执')+'<h2>这一轮完成了</h2><p>练习 '+r.total+' 次 · 独立答对 '+r.correct+' 次 · 错误 '+r.errors+' 次</p><p>看卡后补全只算练习。未到期的词会在之后的轮次出现。</p>'+btn(r.events.length?'保存并返回词簿':'已保存 · 返回词簿','wcSync','primary'),'roundDone')
  const item=r.queue[0],w=r.words[item.i],mask=maskFor(w),test=r.phase==='test',show=r.phase==='meaning',feedback=r.phase==='ok'
- const prompt=test?'<p class=gloss>'+E(w.meaning)+'</p><div class=letters>'+[...w.word].map((c,i)=>mask.includes(i)?'<input class=gapLetter aria-label="第 '+(i+1)+' 个字母" value="'+E(r.typed?.[i])+'" data-pos="'+i+'" lang=en autocomplete=off autocorrect=off autocapitalize=off spellcheck=false maxlength=1>':'<span>'+E(c)+'</span>').join('')+'</div>'+row(btn('想不起来','wcSkip')+btn('核对 ↵','wcCheck','primary')):
- '<div class=wordFace>'+E(w.word)+' '+speaker+'</div>'+(show||feedback?'<p class=gloss>'+E(w.meaning)+'</p><p>'+E(w.example)+'</p>':'')+(feedback?'<p>'+E(r.message)+'</p>':r.wrong?'<p class=wrong>上次填写「'+E(r.wrong)+'」 · 再看一遍拼写</p>':'')+btn(feedback?'下一步 →':show?'记好了，开始补全':'翻看中文','wcNext','primary')
- return '<div class=recall>'+split(stampLabel('RECALL   /   '+(item.blind?'穿插复测':'看卡练习'))+btn('暂停并保存','wcPause','link'))+'<div class=wordGrid><section class=wordTicket>'+split(tag(stages[w.level])+'<small>本轮第 '+(r.total+(feedback?0:1))+' 次</small>')+'<div class=wordBody>'+prompt+'</div></section><aside class=ladder>'+stampLabel('SPELLING  /  挖空进度')+stages.map((t,i)=>'<div class="'+(i===w.level?'on':'')+'">'+serial(i)+'　'+t+(i===w.level&&i<4?'　'+w.streak+' / 2':'')+'</div>').join('')+'<p>每级独立连对两次晋级。看卡后练习不计入连对。错题会重新出现。</p><small>本轮独立正确 '+r.correct+' 次 · '+r.events.length+' 条待同步</small></aside></div></div>'
+ const prompt=test?'<p class=gloss>'+E(w.meaning)+'</p><div class=letters>'+[...w.word].map((c,i)=>mask.includes(i)?'<input class=gapLetter aria-label="第 '+(i+1)+' 个字母" value="'+E(r.typed?.[i])+'" data-pos="'+i+'" lang=en autocomplete=off autocorrect=off autocapitalize=off spellcheck=false maxlength=1>':'<span>'+E(c)+'</span>').join('')+'</div>'+row(btn('想不起来','wcSkip')+(item.blind?btn('猜的','wcGuess',item.guess?'active':''):'')+btn('核对 ↵','wcCheck','primary')):
+ '<div class=wordFace>'+E(w.word)+' '+speaker+'</div>'+extras(w)+(show||feedback?'<p class=gloss>'+E(w.meaning)+'</p><p>'+E(w.example)+'</p><small>'+E(lesson(w).translation)+'</small>':'')+(feedback?'<p>'+E(r.message)+'</p>':r.wrong?'<p class=wrong>上次填写「'+E(r.wrong)+'」 · 再看一遍拼写</p>':'')+btn(feedback?'下一步 →':show?'记好了，开始补全':'翻看中文','wcNext','primary')
+ return '<div class=recall>'+split(stampLabel('RECALL   /   '+(item.help?'已提示 · 不计独立正确':item.blind?'穿插复测':'看卡练习'))+btn('暂停并保存','wcPause','link'))+'<div class=wordGrid><section class=wordTicket>'+split(tag(stages[w.level])+'<small>本轮第 '+(r.total+(feedback?0:1))+' 次</small>')+'<div class=wordBody>'+prompt+'</div><div class=quick>'+[0,1,2,3,5].map((k,j)=>btn(['字母','音标','拆音','朗读','跟读'][j],'libLookup:'+k,'link')).join('')+'</div></section><aside class=ladder>'+stampLabel('SPELLING  /  挖空进度')+stages.map((t,i)=>'<div class="'+(i===w.level?'on':'')+'">'+serial(i)+'　'+t+(i===w.level&&i<4?'　'+w.streak+' / 2':'')+'</div>').join('')+'<p>每级独立连对两次晋级。看卡后练习不计入连对。错题会重新出现。</p><small>本轮独立正确 '+r.correct+' 次 · '+r.events.length+' 条待同步</small></aside></div></div>'
 }
 function drawRound(r){
- sessionStorage.setItem(prefix+'round',JSON.stringify(r))
+ saveRound(r)
  if(page!==10)return
  $('#view').innerHTML=practiceCard(r)
- focusGap()
+ focusGap();roundVoice()
 }
 function advanceWord(r){
  r.queue.shift();r.wrong=''
  r.phase=r.queue[0]?.blind?'test':'front'
 }
 async function syncRound(r,leave=false){
- if(r.events.length)await api('practice',{batch:r.batch,events:r.events})
+ if(r.events.length){await api('practice',{batch:r.batch,events:r.events});if(r.events.some(e=>e.day===studyDay())&&H.today?.[0]&&!H.today[0].mark&&!H.today[0].off)H.today[0].mark='auto'}
  r.events=[];r.batch=crypto.randomUUID()
- if(leave){sessionStorage.removeItem(prefix+'round');wordPage=0;return go(10)}
+ if(leave){if(r.queue.length){r.paused=true;saveRound(r)}else discardRound();wordPage=0;stopSound();return go(10)}
  drawRound(r)
 }
-function pronounce(word){
- const synth=window.speechSynthesis
- if(!synth||!window.SpeechSynthesisUtterance)return toast('浏览器不支持朗读，请使用装有英语语音的浏览器')
- synth.cancel()
- const u=new SpeechSynthesisUtterance(word)
- const voices=synth.getVoices().filter(v=>/^en[-_]/i.test(v.lang))
- const voice=voices.find(v=>v.localService&&/en-US/i.test(v.lang))||voices.find(v=>v.localService)||voices[0]
- if(voice)u.voice=voice
- u.lang=voice?.lang||'en-US';u.rate=.82
- u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))toast('无法朗读，请检查设备的英语语音包和声音设置')}
- synth.speak(u)
-}
 async function wordAction(a,i,b){
- if(a==='wcRead')return pronounce(ledger[i].word)
+ if(['wcEdit','wcRemove','wcSave'].includes(a)&&ledger[i]&&readRound()?.words.some(w=>w.id===ledger[i].id))return toast('请先结束已暂停的练习');if(a==='wcRead')return pronounce(ledger[i].word,{el:b})
  if(a==='wcFind'||a==='wcClear'){wordTerm=a==='wcClear'?'':$('#wordSearch').value.trim();wordPage=0;return go(10)}
  if(a==='wcAdd'||a==='wcEdit'){
   const w=a==='wcEdit'?ledger[i]:null
@@ -880,10 +881,10 @@ async function wordAction(a,i,b){
   return
  }
  if(a==='wcPage'){wordPage=i;return go(10)}
- if(a==='wcDiscard'){sessionStorage.removeItem(prefix+'round');$('dialog').close();return go(10)}
+ if(a==='wcDiscard'){discardRound();$('dialog').close();return go(10)}
  busy=true
  try{
-  if(a==='wcStart'){
+  if(a==='wcStart'){meter(true);
    const {rows}=await api('words?mode=deck')
    if(!rows.length)return await go(10)
    const queue=rows.map((w,i)=>({i,blind:w.tries>0&&w.errors<w.tries}))
@@ -893,23 +894,23 @@ async function wordAction(a,i,b){
   if(!r)return
   if(r.events.length>=10&&!['wcPause','wcSync'].includes(a))return await syncRound(r,false);if(a==='wcSync'||a==='wcPause'){$('dialog').close();return await syncRound(r,true)}
   const item=r.queue[0],w=r.words[item.i]
-  if(a==='wcVoice')return pronounce(w.word)
-  if(a==='wcNext'){
+  if(a==='wcGuess'){item.guess=!item.guess;saveRound(r);b.classList.toggle('active',item.guess);return}if(a==='wcVoice')return pronounce(w.word)
+  if(a==='wcNext'){stopSound();
    if(r.phase==='ok')advanceWord(r)
    else r.phase=r.phase==='front'?'meaning':'test'
   }
   if(a==='wcCheck'||a==='wcSkip'){
    const input=a==='wcSkip'?'':gaps().map(x=>x.value).join('')
    if(a==='wcCheck'&&(!/^[a-z]+$/i.test(input)||input.length!==maskFor(w).length))return toast('只需按顺序填写空缺的英文字母')
-   const event={id:w.id,tries:w.tries,input,blind:item.blind},before=w.level
+   const event={id:w.id,tries:w.tries,input,blind:item.blind&&!item.guess&&!item.help,guess:!!item.guess,help:!!item.help,day:studyDay(),seconds:meter(true)},before=w.level
    r.typed={};r.events.push(event);r.total++
    if(gradeWord(w,event,Math.floor(Date.now()/1000))){
     r.phase='ok'
-    if(item.blind)r.correct++
-    r.message=before<w.level?'拼对了 · 晋级「'+stages[w.level]+'」':item.blind?'独立回忆正确':'补全正确 · 已安排复测'
-    if(!item.repeat&&w.level<4&&r.queue.length>=3)r.queue.splice(3,0,{i:item.i,blind:true,repeat:true})
+    if(event.blind)r.correct++
+    r.message=before<w.level?'拼对了 · 晋级「'+stages[w.level]+'」':event.blind?'独立回忆正确':'补全正确 · 已安排复测'
+    if(!event.blind&&!item.repeat&&w.level<4&&r.queue.length>=3)r.queue.splice(3,0,{i:item.i,blind:true,repeat:true})
    }else{
-    r.errors++;r.wrong=input||'未填写';item.blind=false;r.phase='front'
+    r.errors++;r.wrong=input||'未填写';item.blind=false;item.guess=false;item.repeat=false;r.phase='front'
    }
   }
   drawRound(r)
@@ -921,9 +922,9 @@ async function wordAction(a,i,b){
  }finally{busy=false}
 }
 document.addEventListener('keydown',e=>{
- if(e.key==='Enter'&&!e.isComposing&&e.target.id==='wordSearch')$('[data-a=wcFind]')?.click();if(e.key==='Enter'&&!e.isComposing&&e.target.matches('.gapLetter')){e.preventDefault();$('[data-a=wcCheck]')?.click()}
+ if(e.key==='Enter'&&!e.isComposing&&e.target.id==='wordSearch')$('[data-a=wcFind]')?.click();if(e.key==='Enter'&&!e.isComposing&&e.target.matches('.gapLetter')){e.preventDefault();$('[data-a=wcCheck],[data-a=fxCheck]')?.click()}
 })
-function studyTools(){
+function oldTools(){
  return '<div class=labGrid><section class=labNote>'+stampLabel('01  /  COVER & RECALL')+'<h2>遮挡背诵</h2><p>每行一条，把要回忆的部分放在竖线后。点击遮条逐个揭晓。</p><textarea id=labSource rows=6 maxlength=6000 placeholder="队列的特点 | 先进先出&#10;栈的特点 | 后进先出"></textarea>'+row(btn('盖住答案','labCover','primary')+btn('打乱顺序','labShuffle'))+'<div id=covered></div></section><section class=labNote>'+stampLabel('02  /  ONE MINUTE')+'<h2>一分钟白纸</h2><p>写下一个主题，合上资料，凭记忆写出要点。时间到后自己核对遗漏。</p><input id=labTopic placeholder="例如：算法的五个特性"><div id=labTime>01:00</div><textarea id=labRecall rows=4 placeholder="从记得的第一点开始写…"></textarea>'+row(btn('开始回忆','labTimer','primary')+btn('重置计时','labReset'))+'</section></div><p class=muted>临时练习 · 不上传、不保存，离开页面后清空。</p>'
 }
 let labTimer
@@ -981,9 +982,9 @@ function focusGap(){
 }
 function keepGaps(){
  const r=readRound()
- if(!r)return
+ if(!r||r.lock)return
  r.typed=Object.fromEntries(gaps().map(el=>[el.dataset.pos,el.value]))
- sessionStorage.setItem(prefix+'round',JSON.stringify(r))
+ saveRound(r)
 }
 document.addEventListener('focusin',e=>{if(e.target.matches('.gapLetter'))e.target.select()})
 document.addEventListener('click',e=>{if(e.target.matches('.gapLetter'))e.target.select()})
@@ -1006,8 +1007,10 @@ document.addEventListener('keydown',e=>{
 })
 document.addEventListener('paste',e=>{
  if(!e.target.matches('.gapLetter'))return
- e.preventDefault()
+ markHint();e.preventDefault()
  const fields=gaps(),start=fields.indexOf(e.target),letters=e.clipboardData.getData('text').replace(/[^a-z]/gi,'')
  for(let i=0;i<letters.length&&start+i<fields.length;i++)fields[start+i].value=letters[i]
  keepGaps();focusGap()
 })
+
+paths.push('M3 5h18v16H3zM3 10h18M8 3v5M16 3v5M8 15l3 3 5-5')

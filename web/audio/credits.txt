@@ -1,0 +1,61 @@
+Study Atlas / Audio credits
+The MIT code license does not apply to the audio. Audio remains under the individual licenses below.
+CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/
+CC BY 3.0 US https://creativecommons.org/licenses/by/3.0/us/
+CC0 https://creativecommons.org/publicdomain/zero/1.0/
+letter0–25 · Robotnick2 · CC BY-SA 3.0 · split and converted to MP3
+https://commons.wikimedia.org/wiki/File:English_alphabet.ogg
+ear, ay · Chris Melville · public domain · MP3 conversions of En-uk-ear.ogg and En-uk-a.ogg
+ai · Association Shtooka, Judith Franck · CC BY 3.0 US · En-uk-I.ogg converted to MP3
+oi · Wonderfool · CC BY-SA 3.0 · En-uk-oi.ogg converted to MP3
+oh · Rockrunnerthecard · CC BY-SA 3.0 · En-uk-oh.ogg converted to MP3
+https://commons.wikimedia.org/wiki/File:En-uk-ear.ogg
+https://commons.wikimedia.org/wiki/File:En-uk-a.ogg
+https://commons.wikimedia.org/wiki/File:En-uk-I.ogg
+https://commons.wikimedia.org/wiki/File:En-uk-oi.ogg
+https://commons.wikimedia.org/wiki/File:En-uk-oh.ogg
+ow · Pvanp7 / Lingua Libre · CC0 · MP3 conversion https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Pvanp7-aʊ_(diphthong).wav
+air · Pvanp7 / Lingua Libre · CC0 · MP3 conversion https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Pvanp7-ɛə_(diphthong).wav
+ure · Pvanp7 / Lingua Libre · CC0 · MP3 conversion https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Pvanp7-ʊə_(diphthong).wav
+
+Wikimedia Commons phonetic recordings via https://github.com/Nico-Sanchez/schwa/tree/main/site/audio
+Trimmed and normalized there, distributed unchanged. Consonants may be demonstrated with a supporting vowel.
+Original metadata https://github.com/Nico-Sanchez/schwa/blob/main/src/commons.json
+ii · No machine-readable author provided. Denelson83 assumed (based on copyright claims). · CC BY-SA 3.0 https://commons.wikimedia.org/wiki/File:Close_front_unrounded_vowel.ogg
+i · No machine-readable author provided. Denelson83 assumed (based on copyright claims). · CC BY-SA 3.0 https://commons.wikimedia.org/wiki/File:Near-close_near-front_unrounded_vowel.ogg
+u · No machine-readable author provided. Denelson83 assumed (based on copyright claims). · CC BY-SA 3.0 https://commons.wikimedia.org/wiki/File:Near-close_near-back_rounded_vowel.ogg
+uu · No machine-readable author provided. Denelson83 assumed (based on copyright claims). · CC BY-SA 3.0 https://commons.wikimedia.org/wiki/File:Close_back_rounded_vowel.ogg
+e · TFighterPilot · CC BY-SA 3.0 https://commons.wikimedia.org/wiki/File:Mid_front_unrounded_vowel.ogg
+schwa · Commons contributors, via Schwa · CC BY-SA 3.0 https://github.com/Nico-Sanchez/schwa/blob/main/site/audio/schwa.mp3
+er · No machine-readable author provided. Denelson83 assumed (based on copyright claims). · CC BY-SA 3.0 https://commons.wikimedia.org/wiki/File:Open-mid_central_unrounded_vowel.ogg
+oo · No machine-readable author provided. Denelson83 assumed (based on copyright claims). · CC BY-SA 3.0 https://commons.wikimedia.org/wiki/File:Close-mid_back_rounded_vowel.ogg
+ae · No machine-readable author provided. Denelson83 assumed (based on copyright claims). · CC BY-SA 3.0 https://commons.wikimedia.org/wiki/File:Near-open_front_unrounded_vowel.ogg
+uh · No machine-readable author provided. Denelson83 assumed (based on copyright claims). · CC BY-SA 3.0 https://commons.wikimedia.org/wiki/File:Near-open_central_unrounded_vowel.ogg
+aa · No machine-readable author provided. Denelson83 assumed (based on copyright claims). · CC BY-SA 3.0 https://commons.wikimedia.org/wiki/File:Open_back_unrounded_vowel.ogg
+o · No machine-readable author provided. Denelson83 assumed (based on copyright claims). · CC BY-SA 3.0 https://commons.wikimedia.org/wiki/File:Open_back_rounded_vowel.ogg
+dh5 (legacy alias dh) · Muke · Public domain https://commons.wikimedia.org/wiki/File:En-us-this.ogg · Initial consonant 211–316 ms, pitch-preserving stretch, filtered and faded.
+zh · Peter Isotalo · CC BY-SA 3.0 https://commons.wikimedia.org/wiki/File:Voiced_palato-alveolar_sibilant.ogg
+zh: short excerpts of the above recordings, high-pass filtered, faded and normalized. CC BY-SA 3.0
+All other consonants: Buzzphonics https://github.com/hellodeborahuk/buzzphonics/tree/main/public/sounds
+Recorded clips from public/sounds, matching base names except c → k and j → dj. Trimmed, filtered, level adjusted, converted to MP3.
+MIT License
+
+Copyright (c) 2022 Debbie Dann
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
