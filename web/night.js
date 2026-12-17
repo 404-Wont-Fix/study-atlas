@@ -27,8 +27,10 @@ function home5(m,r){
 }
 function library5(data,r,html){
  const lead=html
+ // 记住最近一次自选词单，方便对同一批词反复练习
+ const lastPicked=JSON.parse(ls.getItem(folioKey()+'picked')||'[]')
  if(!data.rows.length)return '<div class=shelf4>'+row(btn('← 学习空间','fxHome')+btn('手动加词','wcAdd')+btn('复制加词指令','wcPrompt'))+lead+'<p>暂时没有匹配的单词</p></div></div>'
- return '<div class=shelf4>'+split(btn('← 学习空间','fxHome')+row(btn('手动加词','wcAdd')+btn('复制加词指令','wcPrompt')+btn(select5?'退出多选':'多选','nxSelect')+(select5?btn('练习所选 · '+picks5.size,'nxPicked','primary',r?'disabled':''):'')))+lead+'<section class=lex5>'+data.rows.map((w,i)=>{
+ return '<div class=shelf4>'+split(btn('← 学习空间','fxHome')+row(btn('手动加词','wcAdd')+btn('复制加词指令','wcPrompt')+btn(select5?'退出多选':'多选','nxSelect')+(select5?btn('练习所选 · '+picks5.size,'nxPicked','primary',r?'disabled':''):'')+(!select5&&lastPicked.length?btn('练习上次所选 · '+lastPicked.length,'nxPickLast','',r?'disabled':''):'')))+lead+'<section class=lex5>'+data.rows.map((w,i)=>{
  const x=lesson(w),s=ready5(w).state
  return '<div class="entry5">'+(select5?'<input type=checkbox aria-label="选择 '+E(w.word)+'" data-pick="'+i+'" '+(picks5.has(w.id)?'checked':'')+'>':'')+btn(voice5,'wcRead:'+i,'play5','aria-label="朗读 '+E(w.word)+'"')+'<details><summary><span><b>'+E(w.word)+'</b> <small>'+E(x.ipa?'/'+x.ipa+'/':'')+'</small></span><span>'+E([x.pos,w.meaning].filter(Boolean).join(' · '))+'</span>'+tag(w.tries?stages[w.level]:w.seen?'已初识':'未学')+'</summary><p>'+E(w.example)+'</p>'+skills4.map(k=>'<small>'+k+' · '+(s[k]?'独立连对 '+s[k].streak+' / 错 '+s[k].errors:'未测')+'</small>').join('　')+'<p>初识 '+date4(w.met)+'　最近 '+date4(w.last)+'　下次 '+date4(w.due)+'</p>'+row(['拼读','资料','进度','编辑','删除'].map((t,j)=>btn(t,['libSound','libTeach','libResults','wcEdit','wcRemove'][j]+':'+i,j===4?'danger':'')).join(''))+'</details>'+btn('练习','nxSingle:'+i,'link',r?'disabled':'')+'</div>'
  }).join('')+'</section></div></div>'
@@ -49,7 +51,7 @@ async function configure5(mode,ids){
  if(page!==10)return
  draft5=rule5()
  if(mode)Object.assign(draft5,{mode,modes:mode==='weak'||mode==='due'?['自适应']:presets5['完整学习']})
- if(ids)Object.assign(draft5,{mode:'picked',ids,size:Math.min(120,ids.length)})
+ if(ids){Object.assign(draft5,{mode:'picked',ids,size:Math.min(120,ids.length)});ls.setItem(folioKey()+'picked',JSON.stringify(ids))}
  render5()
 }
 let step6=1
@@ -141,15 +143,18 @@ function compile5(p,data,only){
  const block=[]
  for(const name of (only?['自适应']:p.modes)){
  if(name==='初识')continue
- r.words.slice(0,only?200:p.counts[name]||p.size).forEach((w,i)=>{
+ // 阶段内打乱词条顺序（保留原始下标），避免固定词序让靠前的词被反复练习；
+ // 薄弱强化（only）不打乱，保持词条与题型的一一对应
+ const items=r.words.slice(0,only?200:p.counts[name]||p.size).map((w,i)=>({w,i}))
+ for(const {w,i} of (only?items:mix(items))){
  const k=only?data.kinds[i]:name==='自适应'?(p.mode.startsWith('weak')&&p.mode.length>4?p.mode.slice(4):nextSkill(w)):['英选中','中选英'].includes(name)?'词义认读':name
  const q=prompt4(r,i,k,!!only)
- if(!q)return
+ if(!q)continue
  if(q.kind==='词义认读'&&name!=='自适应')q.reverse=name==='中选英'
  q.stage=q.kind===k&&name!=='自适应'?name:q.kind
  q.study=r.newIds.includes(i)||!w.seen
  block.push(q)
- })
+ }
  }
  r.queue.push(...(p.flow==='mix'?mix(block):block))
  }
@@ -192,6 +197,7 @@ async function nightAction(a,v,b){
  if(a==='nxDefault'){if(storyBusy||r)return;storyBusy=true;try{return await begin4(rule5().mode)}finally{storyBusy=false}}
  if(a==='nxRoute')return configure5(v)
  if(a==='nxSelect'){select5=!select5;picks5.clear();return go(10)}
+ if(a==='nxPickLast')return configure5('picked',JSON.parse(ls.getItem(folioKey()+'picked')||'[]'))
  if(a==='nxPicked'||a==='nxSingle'){
  const ids=a==='nxPicked'?[...picks5.keys()]:[ledger[+v].id]
  if(ids.length>120)return toast('本轮最多选择 120 个词，请减少选择');if(!ids.length)return toast('请先选择单词')
