@@ -142,7 +142,7 @@ function compile5(p,data,only){
  for(const name of (only?['自适应']:p.modes)){
  if(name==='初识')continue
  r.words.slice(0,only?200:p.counts[name]||p.size).forEach((w,i)=>{
- const k=only?only.kinds[i]:name==='自适应'?(p.mode.startsWith('weak')&&p.mode.length>4?p.mode.slice(4):nextSkill(w)):['英选中','中选英'].includes(name)?'词义认读':name
+ const k=only?data.kinds[i]:name==='自适应'?(p.mode.startsWith('weak')&&p.mode.length>4?p.mode.slice(4):nextSkill(w)):['英选中','中选英'].includes(name)?'词义认读':name
  const q=prompt4(r,i,k,!!only)
  if(!q)return
  if(q.kind==='词义认读'&&name!=='自适应')q.reverse=name==='中选英'
