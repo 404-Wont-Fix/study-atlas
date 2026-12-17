@@ -211,7 +211,7 @@ async function folioAction(a,v,b){
    const room=$('.dealRoom')
    const shell=document.createElement('div');shell.innerHTML=deal4(r);room.nextElementSibling.replaceWith(shell.lastElementChild)
    $('[data-a=fxCollect]').disabled=!complete51(r)
-   $('.hud5').outerHTML=scenesTop(r,'初识');room.querySelectorAll('.dealCard').forEach(c=>c.classList.toggle('lead5',c===b&&index<0))
+   $('.hud5').outerHTML=scenesTop(r,'初识');room.querySelectorAll('.dealCard').forEach(c=>c.classList.toggle('lead5',c===b&&index<0&&pinReadingCard()))
 
    return
   }
