@@ -1,7 +1,7 @@
 // A round owns its prompts, inputs and events. Animation never awards credit.
 const skills4=['词义认读','拼写','独立回忆','听音选词','听音选义','听写','自然拼读']
 const folioKey=()=>prefix+'plan4'
-const plan4=()=>({size:8,goal:12,mode:'mix',order:'recent',kind:'自适应',...JSON.parse(ls.getItem(folioKey())||'{}')})
+const plan4=()=>({size:12,goal:12,mode:'fresh',order:'recent',kind:'自适应',...JSON.parse(ls.getItem(folioKey())||'{}')})
 const scope4=[['mix','新词 + 到期'],['fresh','新词初识'],['due','到期复习'],['weak','薄弱强化'],['all','自由练习'],['studied','已学词']]
 const rank4=[['recent','最近录入优先'],['old','最早录入优先'],['az','字母顺序']]
 const date4=x=>x?new Date(x*1000).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'无记录'
@@ -36,6 +36,7 @@ function prompt4(r,i,kind,retry=false){
  const w=r.words[i],prior=w.state[kind],q={i,kind,retry,help:false,guess:false}
  if(kind==='词义认读'||kind.startsWith('听音选')){
   q.opts=candidates(w,kind.startsWith('听音选')?r.pool.filter(t=>!soundTwin(w,t)):r.pool)
+  q.opts=q.opts.map(({id,meaning,word})=>({id,meaning,word}))
   q.reverse=kind==='词义认读'&&((prior?.n||i)+Number(retry))%2===1
   if(q.opts.length<2){delete q.opts;q.kind=kind==='词义认读'?'独立回忆':'听写';q.simple=true}
  }
@@ -85,7 +86,7 @@ function scene(r){
  if(r.phase==='deal')return '<div class=work4 data-round='+r.round+' data-step='+r.index+'>'+scenesTop(r,'认识新词')+deal4(r)+'</div>'
  const q=r.queue[0],w=r.words[q.i],lock=r.lock
  const tools=[0,1,2,3,5].map((v,i)=>btn(['字母','音标','拼读','朗读','跟读'][i],'fxTool:'+v,'link')).join('')
- const actions=lock?split('<div role=status><b>'+E(lock.ok?'✓ '+(lock.reason||'正确'):'重新核对 · '+lock.error)+'</b>　'+E(w.word+'　'+w.meaning)+' '+(lock.diff||'')+'</div>'+row(!lock.ok&&!q.retry&&r.history.length+r.queue.length<240?btn('订正','fxFix'):'',)+btn('下一题 →','fxNext','primary')):
+ const actions=lock?split('<div role=status><b>'+E(lock.ok?'✓ '+(lock.reason||'正确'):'重新核对 · '+lock.error)+'</b>　'+E(w.word+'　'+w.meaning)+' '+(lock.diff||'')+'</div>'+row(!lock.ok&&!q.retry&&r.history.length+r.queue.length<240?btn('订正','fxFix'):'',)+btn(r.queue.length===1?'查看结算 →':r.queue[1].stage!==q.stage?'下一阶段 →':'下一题 →','fxNext','primary')):
  split(row(btn(q.guess?'✓ 猜的':'猜的','fxGuess',q.guess?'active':'')+btn('想不起来','nxUnknown')+btn('暂时搁置','fxSkip','link'))+row(tools)+(q.opts||q.labels||q.mask?'':btn('核对 ↵','fxCheck','primary',q.kind==='听写'&&!q.heard?'disabled':'')))
  return '<div class="work4 '+(lock?(lock.ok?'success4':'wrong4'):'')+'" data-round='+r.round+' data-step='+r.index+'>'+scenesTop(r,q.kind+(q.retry?' · 强化':q.help?' · 已提示':q.study?' · 初识练习':q.simple?' · 选项不足，改为输入':''))+(q.opts||q.labels?table4(q,w,lock):paper4(r,q,w))+'<div class=actions4>'+actions+'</div></div>'
 }
@@ -135,26 +136,28 @@ function grade4(r,q,w,a,j){
  const reason=r.history.some(e=>e.id===w.id&&e.kind===q.kind)&&!q.retry&&!q.help&&!q.guess?'同轮练习':twin?'同音异拼 · 不计独立':q.guess?'猜对 · 继续练':q.help?'提示后完成':q.study?'初识练习':q.retry?'已订正':Math.max(prior?.at||0,w.met||0)>Date.now()/1000-90?'短间隔练习':'独立正确'
  r.lock={ok,pick:j,reason,...info}
  log4(r,q.i,q.kind,input,{ok,stage:q.stage,part:q.part,study:q.study,guess:q.guess,help:q.help,retry:q.retry,skip,error:ok?'':info.error,solo:ok&&reason==='独立正确'})
- if((!ok||q.guess||q.help)&&!q.retry&&r.history.length+r.queue.length<240){
+ if(r.plan?.retest!==false&&(!ok||q.guess||q.help)&&!q.retry&&r.history.length+r.queue.length<(r.total||200)+40){
   const j=r.queue.findIndex((t,i)=>i>=2&&i<6&&t.i!==q.i&&r.queue[i-1].i!==q.i)
   if(j>=0)r.queue.splice(j+1,0,{...prompt4(r,q.i,q.kind,true),stage:q.stage,reverse:q.reverse})
  }
- stopSound();paint4(r);if(!skip)burst5(ok)
+ stopSound();paint4(r);if(!skip){burst5(ok);if(ok?voice6.right:voice6.wrong)pronounce(w.word)}
 }
 function weak4(r){
  const list=new Map()
  for(const e of r.history)if(e.kind!=="初识"&&(!e.ok||e.guess||e.help))list.set(e.id+'|'+e.kind,{...e,word:r.words.find(w=>w.id===e.id).word})
  return [...list.values()]
 }
-async function sync4(r,end){
+async function sync4(r,end,checkpoint=false){
  stopSound()
  if(end){r.phase='receipt';r.paused=false}
- else r.paused=true
+ else r.paused=!checkpoint
  saveRound(r)
  if(r.events.length){
+  const status=document.createElement('div');status.className='sync6';status.setAttribute('role','status');status.textContent=end?'正在保存并结算…':'正在保存进度…';document.body.append(status)
   const data={batch:r.batch,round:r.round,events:r.events}
   try{
    const result=await api('folio',data)
+   if(!result?.ok||!Array.isArray(result.rows))throw Error('服务器未确认保存，请重试')
    for(const w of r.words){
     const saved=result.rows?.find(t=>t.id===w.id)
     if(!saved)continue
@@ -167,10 +170,10 @@ async function sync4(r,end){
    if(r.events.some(e=>e.day===studyDay())&&H.today?.[0]&&!H.today[0].off&&!H.today[0].mark)H.today[0].mark='auto'
    if(r.pending)toast('同步已恢复，本轮进度已保存')
    r.events=[];r.batch=crypto.randomUUID();r.pending=false
-  }catch(e){r.pending=true;toast(e.message+' · 已保留在本机')}
+  }catch(e){r.pending=true;r.paused=!end;toast(e.message+' · 已保留在本机')}finally{status.remove()}
  }
  saveRound(r)
- if(page===10){if(end)paint4(r);else if(r.pending)modal('<h2>本轮尚未同步</h2>'+row(btn('重试','fxPause')+btn('冲突处理','fxConflict')));else await go(10)}
+ if(page===10){if(end||checkpoint&&!r.pending)paint4(r);else if(r.pending)modal('<h2>本轮尚未同步</h2>'+row(btn('重试','fxPause')+btn('冲突处理','fxConflict')));else await go(10)}
 }
 async function folioAction(a,v,b){
  if(storyBusy)return
@@ -180,11 +183,12 @@ async function folioAction(a,v,b){
  if(a==='fxLibrary'||a==='fxHome'){browsing=a==='fxLibrary';return go(10)}
  storyBusy=true
  try{
-  if(a==='fxStart'&&!r)return await begin4(v||plan4().mode)
+  if(a==='fxStart'&&!r)return await smart6()
   if(!r?.folio)return
   if($('.work4')?.dataset.round&&($('.work4').dataset.round!==r.round||Number($('.work4').dataset.step)!==r.index))return go(10)
   if(a==='fxConflict'){if($('dialog').open)$('dialog').close();return modal('<h2>放弃未同步的本轮记录？</h2><p>仅当词条已被修改或删除且无法重试时使用。云端已保存的记录会保留。</p>'+split(btn('取消','close')+btn('放弃本机本轮','wcDiscard','danger')))}
   if(a==='fxResume'){if(r.pending)return await sync4(r,false);r.paused=false;meter(true);return paint4(r)}
+  
   if(a==='fxPause'||a==='fxEnd'){if($('dialog').open)$('dialog').close();return await sync4(r,a==='fxEnd')}
   if(['fxBook','fxDone','fxWeak'].includes(a)){
    if(r.events.length)return
@@ -195,25 +199,27 @@ async function folioAction(a,v,b){
    browsing=a==='fxBook';discardRound();return go(10)
   }
   if(a==='fxFlip'){
-   r.last=j;const index=r.flips.indexOf(j)
+   if(r.phase!=='deal'||!batch51(r).includes(j))return
+   const index=r.flips.indexOf(j);r.last=index<0?j:null
    if(index<0){
     r.flips.push(j)
     if(!r.seen.includes(j)){r.seen.push(j);log4(r,j,'初识','')}
-    if(ls.sayNew!=='no')pronounce(r.words[j].word)
-   }else r.flips.splice(index,1)
+    if(ls.sayNew!=='no')pronounce(r.words[j].word,{el:b})
+   }else {r.flips.splice(index,1);stopSound()}
    saveRound(r);b.classList.toggle('turned',index<0);b.classList.add('seen4');b.setAttribute('aria-pressed',String(index<0))
    b.querySelector('i').textContent='✓ 已看'
    const room=$('.dealRoom')
    const shell=document.createElement('div');shell.innerHTML=deal4(r);room.nextElementSibling.replaceWith(shell.lastElementChild)
-   $('[data-a=fxCollect]').disabled=r.seen.length!==r.newIds.length
-   $('.hud5').outerHTML=scenesTop(r,'初识');room.querySelectorAll('.dealCard').forEach(c=>c.classList.toggle('lead5',c===b))
+   $('[data-a=fxCollect]').disabled=!complete51(r)
+   $('.hud5').outerHTML=scenesTop(r,'初识');room.querySelectorAll('.dealCard').forEach(c=>c.classList.toggle('lead5',c===b&&index<0))
 
    return
   }
+  if(a==='fxHand'){if(r.phase!=='deal'||Math.abs(j-(r.hand||0))!==1||j<0||j*8>=r.newIds.length)return;await gather51();r.hand=j;r.last=r.flips.filter(i=>batch51(r).includes(i)).at(-1);return paint4(r)}
   if(a==='fxSay')return pronounce(r.words[r.last].word)
-  if(a==='fxCollect'&&r.seen.length===r.newIds.length){
-   stopSound();const hand=$('.dealHand'),rect=$('.stack5').getBoundingClientRect();hand.querySelectorAll('button').forEach(el=>{const z=el.getBoundingClientRect();el.style.setProperty('--dx',(rect.left+rect.width/2-z.left-z.width/2)+'px');el.style.setProperty('--dy',(rect.top+rect.height/2-z.top-z.height/2)+'px')});hand.classList.add('gather')
-   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)await new Promise(f=>setTimeout(f,380))
+  if(a==='fxCollect'){
+   if(r.phase!=='deal'||!complete51(r))return
+   await gather51()
    r.phase='test';if(!r.queue.length)return await sync4(r,true)
    return paint4(r)
   }
@@ -221,6 +227,7 @@ async function folioAction(a,v,b){
   if(a==='fxNext'&&r.lock){
    stopSound();r.index++;r.queue.shift();r.lock=null;r.text='';r.typed={}
    if(!r.queue.length)return await sync4(r,true)
+   if(r.events.length>=180)return await sync4(r,false,true)
    meter(true);return paint4(r)
   }
   if(a==='fxFix'&&r.lock){
@@ -231,7 +238,7 @@ async function folioAction(a,v,b){
   if(a==='fxListen'||a==='fxSlow'){
    const ref=$('.work4'),uid=r.round,play=crypto.randomUUID();ref.dataset.play=play
    ref.classList.remove('receiving')
-   pronounce(w.word,{rate:a==='fxSlow'?.64:voiceRate,el:b}).then(ok=>{
+   pronounce(w.word,{rate:a==='fxSlow'?voice6.slow:voice6.rate,el:b}).then(ok=>{
     if(ref.dataset.play!==play)return
     ref.classList.remove('receiving')
     const state=readRound()
@@ -267,3 +274,10 @@ window.addEventListener('storage',e=>{
   run(()=>go(10));toast('另一标签页已更新进度，已重新载入')
  },280)
 })
+
+const batch51=r=>r.newIds.slice((r.hand||0)*8,(r.hand||0)*8+8)
+const complete51=r=>r.newIds.length>0&&r.newIds.every(i=>r.seen.includes(i))
+async function gather51(){
+   stopSound();const hand=$('.dealHand'),rect=$('.stack5').getBoundingClientRect();hand.querySelectorAll('button').forEach(el=>{const z=el.getBoundingClientRect();el.style.setProperty('--dx',(rect.left+rect.width/2-z.left-z.width/2)+'px');el.style.setProperty('--dy',(rect.top+rect.height/2-z.top-z.height/2)+'px')});hand.classList.add('gather')
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)await new Promise(f=>setTimeout(f,380))
+}

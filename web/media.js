@@ -1,6 +1,6 @@
 // One playback channel. Neither the microphone nor synthesized audio is sent to Pages.
 let speechSeq=0,audioTrack,finishTrack,voiceRate=.92,voiceID='',recorder,mic,clipURL,recordSeq=0,recordStop
-const voices=()=>window.speechSynthesis?.getVoices().filter(v=>/^en[-_]/i.test(v.lang))||[]
+const voices=()=>window.speechSynthesis?.getVoices?.()?.filter(v=>/^en[-_]/i.test(v.lang))||[]
 function feedbackAudio(msg){
  const box=$('dialog[open] #soundStatus')||$('#soundStatus')
  if(box)box.textContent=msg
@@ -30,13 +30,13 @@ function sound(src,{speech=false,rate=1,loop=false,el}={}){
   }
   finishTrack=()=>{clearTimeout(timeout);resolve(false)}
   try{
-   el?.classList.add('playing');feedbackAudio('播放中')
+   el?.classList.add('playing');if($('#soundStatus'))feedbackAudio('播放中')
    if(speech){
     if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return finish(false,'设备不支持语音合成，请换用支持英语语音的浏览器。')
     if(!src.trim())return finish(false,'请先输入英文内容')
-    const u=new SpeechSynthesisUtterance(src),list=voices(),voice=list.find(v=>v.voiceURI===voiceID)||list.find(v=>v.lang==='en-GB'&&v.localService)||list.find(v=>v.lang==='en-GB')||list[0]
+    const u=new SpeechSynthesisUtterance(src),list=voices(),voice=list.find(v=>v.voiceURI===voiceID)||list.find(v=>v.lang===voice6.lang&&v.localService)||list.find(v=>v.lang===voice6.lang)||list.find(v=>v.lang==='en-GB'&&v.localService)||list.find(v=>v.lang==='en-GB')||list[0]
     if(voice)u.voice=voice
-    u.lang=voice?.lang||'en-GB';u.rate=rate
+    u.lang=voice?.lang||'en-GB';u.rate=rate;u.volume=voice6.volume;u.pitch=voice6.pitch
     u.onstart=()=>{if(seq===speechSeq)el?.closest('.work4')?.classList.add('receiving')};u.onend=()=>finish(true);u.onerror=()=>finish(false,'朗读失败，请检查英语语音包、音色及音量。')
     window.speechSynthesis.speak(u)
     timeout=setTimeout(()=>{if(seq===speechSeq){finish(false,'朗读超时，请更换音色');window.speechSynthesis.cancel()}},Math.max(12000,src.length*950))
@@ -56,7 +56,7 @@ function refreshVoices(){
  if(!sel)return
  sel.innerHTML='<option value="">自动选择 · 优先英音</option>'+voices().map(v=>'<option value="'+E(v.voiceURI)+'">'+E(v.name)+' · '+E(v.lang)+'</option>').join('')
  sel.value=voiceID
- sel.onchange=()=>{stopSound();voiceID=sel.value}
+ sel.onchange=()=>{stopSound();voiceID=sel.value;voice6.uri=voiceID;voice6.lang=voices().find(v=>v.voiceURI===voiceID)?.lang||'en-GB';saveAudio6()}
 }
 window.speechSynthesis?.addEventListener('voiceschanged',refreshVoices)
 function stopMic(){

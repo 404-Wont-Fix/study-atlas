@@ -29,7 +29,7 @@ setInterval(()=>{
 },1000)
 function loadSounds(){
  return soundReady??=new Promise((resolve,reject)=>{
-  const s=document.createElement('script');s.src='/sounds.js?v=50';s.onload=resolve;s.onerror=()=>{soundReady=null;reject(Error('教学资料加载失败，请刷新重试'))};document.head.append(s)
+  const s=document.createElement('script');s.src='/sounds.js?v=52';s.onload=resolve;s.onerror=()=>{soundReady=null;reject(Error('教学资料加载失败，请刷新重试'))};document.head.append(s)
  })
 }
 let poolCache,studyTool,quiz,seqPlay=0,quickWord,toolToken=0,trainingSync
@@ -105,11 +105,11 @@ async function toolkit(i,w){
   showLesson(quickWord||{word:'teacher'});return
  }
  if(i===3||i===5){
-  box.innerHTML='<textarea rows=3 maxlength=500 id=spoken placeholder="输入英文单词、短语或例句">'+E(quickWord?.word||'I am a student.')+'</textarea><label>英语音色 <select id=voices></select></label><div class=voiceLine>语速 <input type=range min=0.5 max=1.4 step=0.05 value="'+voiceRate+'" id=speed><output id=speedVal>'+voiceRate+'×</output></div>'+
+  box.innerHTML='<textarea rows=3 maxlength=500 id=spoken placeholder="输入英文单词、短语或例句">'+E(quickWord?.word||'I am a student.')+'</textarea><label>英语音色 <select id=voices></select></label><div class=voiceLine>语速 <input type=range min=0.5 max=1.5 step=0.05 value="'+voiceRate+'" id=speed><output id=speedVal>'+voiceRate+'×</output></div>'+
   row(btn(i===5?'参考发音':'播放 / 重播','sxSay','primary')+btn('慢速','sxSlow')+btn('停止','sxStop')+(i===3?'<label><input type=checkbox id=repeatVoice> 循环</label>':''))+
   (i===5?'<hr><p>录音仅供自己对照，关闭即清除。请用耳机避免串音。</p>'+row(btn('开始录音','sxRecord','primary','id=micStart')+btn('回放我的录音','sxMine')+btn('清除录音','sxClear')):'<p>实际音色取决于系统。部分浏览器语音需要联网。</p>')
   refreshVoices()
-  $('#speed').oninput=e=>{voiceRate=Number(e.target.value);$('#speedVal').textContent=voiceRate+'×'}
+  $('#speed').oninput=e=>{$('#speedVal').textContent=e.target.value+'×'}
   return
  }
  if(i===4){
@@ -140,7 +140,7 @@ function board(index){
 function describeSound(i){
  const letter=studyTool===0,x=(letter?alphabet:phonemes)[i]
  document.querySelectorAll('.typeTile').forEach(el=>{const on=el.dataset.a==='sxSound:'+i;el.classList.toggle('picked',on);el.setAttribute('aria-pressed',String(on))})
- $('#soundDetail').innerHTML=stampLabel(letter?'LETTER NAME / 名称':'SOUND / 发音')+'<h2>'+(x.letter||'')+' /'+x.symbol+'/</h2><p>'+x.tip+'</p>'+btn('再听一次','sxSound:'+i)+'<hr><p>例词 '+btn(x.word,'sxWord:'+x.word,'link')+(letter?' · 常见读音 /'+x.sound+'/':'')+'</p><small>'+(letter?'先听名称，再听例词。字母可以有多种读音。':x.group+' · '+(x.group==='清辅音'?'喉部不主动振动。':'轻触喉部，感受振动。')+'部分辅音录音带示范元音，拼读时不另加音节。')+'</small>'
+ $('#soundDetail').innerHTML=stampLabel(letter?'LETTER NAME / 名称':'SOUND / 发音')+'<h2>'+(x.letter||'')+' /'+x.symbol+'/</h2><p>'+x.tip+'</p>'+btn('再听一次','sxSound:'+i)+(x.symbol==='ð'?'<p>独立音素 · 舌尖轻触上齿，保持气流并让喉部振动。</p>'+btn('真人例词 · this','sxThis')+btn('对比清音 /θ/','sxTheta'):'')+'<hr><p>合成例词 '+btn(x.word,'sxWord:'+x.word,'link')+(letter?' · 常见读音 /'+x.sound+'/':'')+'</p><small>'+(letter?'先听名称，再听例词。字母可以有多种读音。':x.group+' · '+(x.group==='清辅音'?'喉部不主动振动。':'轻触喉部，感受振动。')+'部分辅音录音带示范元音，拼读时不另加音节。')+'</small>'
 }
 let currentLesson
 function showLesson(w){
@@ -182,6 +182,7 @@ async function studioAction(a,v,b){
   if(!seenSounds.has(key)){seenSounds.add(key);views.push({key,day:studyDay(),ok:0,seconds:0,kind})}
   return hear(x.file,$('.typeTile.picked'))
  }
+ if(a==='sxThis'||a==='sxTheta')return hear(a==='sxThis'?'this6':'th',b)
  if(a==='sxWord')return pronounce(v)
  if(a==='sxFind'){
   const word=$('#pronWord').value.trim(),box=$('#lesson')
@@ -194,7 +195,7 @@ async function studioAction(a,v,b){
  if(a==='sxPart')return playParts(i,1)
  if(a==='sxLine'||a==='sxSlowLine')return playParts(null,a==='sxLine'?1:.72)
  if(a==='sxFull'){seqPlay++;return pronounce(currentLesson.w.word)}
- if(a==='sxSay'||a==='sxSlow')return pronounce($('#spoken').value,{rate:a==='sxSlow'?.64:voiceRate,loop:$('#repeatVoice')?.checked,el:b})
+ if(a==='sxSay'||a==='sxSlow')return pronounce($('#spoken').value,{rate:a==='sxSlow'?voice6.slow:+$('#speed').value,loop:$('#repeatVoice')?.checked,el:b})
  if(a==='sxStop'){seqPlay++;stopSound()}
  if(a==='sxRecord')return recordVoice()
  if(a==='sxMine')return clipURL?sound(clipURL):feedbackAudio('请先完成一次录音')

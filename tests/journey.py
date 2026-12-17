@@ -24,14 +24,14 @@ try:
    def snap(name):
     pathlib.Path('../shots').mkdir(exist_ok=True)
     t.wait_for_timeout(630)
-    t.screenshot(path='../shots/'+name+'.png')
+    t.screenshot(path='../shots6/'+name+'.png')
     print(name,l('body').evaluate('(x)=>[x.scrollWidth,innerWidth,document.querySelector("#view").scrollHeight,document.querySelector("#view").clientHeight]'))
    click('nav:10');click('fxLibrary');click('nxSelect')
    t.evaluate("""()=>{window.voiced=[];speechSynthesis.speak=u=>{voiced.push(u.text);u.onstart?.();setTimeout(()=>u.onend(),180)}}""")
    click('wcRead:0');assert t.evaluate('voiced[0]===ledger[0].word')
    assert l('[data-pick]').first.bounding_box()['width']==18
    for x in l('[data-pick]').all():x.check()
-   click('nxPicked');l('#profile5').fill('夜间听写');click('nxStore');click('nxLoad:0')
+   click('nxPicked');click('nxForward');click('nxForward');l('#profile5').evaluate('x=>x.closest("details").open=true');l('#profile5').fill('夜间听写');click('nxStore');click('nxBack');click('nxBack');click('nxLoad:0')
    click('nxPreview');snap('preview');seq=t.evaluate('preview5.queue.map(q=>[q.stage,q.i])')
    click('nxLaunch');assert seq==t.evaluate('readRound().queue.map(q=>[q.stage,q.i])')
    assert l('.indexRail').is_hidden()
@@ -58,14 +58,14 @@ try:
      else:l('#transcript').fill(q['word'])
      click('fxCheck')
     if n in [0,1]:
-     assert l('.flare5 i').count()==60
-     t.wait_for_timeout(250);t.screenshot(path='../shots/'+('wrong' if n==0 else 'correct')+'.png')
+     assert l('.flare5 canvas').count()==1
+     t.wait_for_timeout(250);t.screenshot(path='../shots6/'+('wrong' if n==0 else 'correct')+'.png')
     click('fxNext')
     l('[data-a=fxNext]').wait_for(state='hidden')
    l('[data-a=fxDone]').wait_for()
    assert t.evaluate('readRound().events.length===0&&readRound().history.some(e=>e.retry)&&!readRound().history.some(e=>e.solo)')
    snap('complete');click('fxDone')
-   click('fxPlan');click('nxPreset:1');l('#scope4+.inkSelect').click();l('.inkMenu button').get_by_text('自由练习').click();click('nxPreview');click('nxLaunch')
+   click('fxPlan');click('nxScope:all');click('nxForward');click('nxForward');click('nxPreset:1');click('nxPreview');click('nxLaunch')
    for i in range(3):click('fxFlip:'+str(i))
    click('fxCollect');l('.album5').wait_for();snap('intro');print('Journey passed')
 

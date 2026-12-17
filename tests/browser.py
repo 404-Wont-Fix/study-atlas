@@ -24,7 +24,7 @@ try:
    def snap(name):
     pathlib.Path('../shots').mkdir(exist_ok=True)
     t.wait_for_timeout(630)
-    t.screenshot(path='../shots/'+name+'.png')
+    t.screenshot(path='../shots6/'+name+'.png')
     print(name,l('body').evaluate('(x)=>[x.scrollWidth,innerWidth,document.querySelector("#view").scrollHeight,document.querySelector("#view").clientHeight]'))
    snap('home');click('nav:12');l('.monthPaper').wait_for();click('calNew');l('#goalTitle').fill('云南专升本');l('#goalDay+.inkSelect').click();l('.miniMonth button[aria-label=下月]').click();l('.miniMonth button[aria-pressed]').nth(3).click();click('calSave:-1');l('.goalTicket strong').wait_for();snap('cal')
    t.get_by_text('今天',exact=True).click();click('calMark');l('.monthPaper').wait_for();click('calMark');l('.monthPaper').wait_for()
@@ -57,7 +57,7 @@ try:
    click('fxNext');click('fxEnd');t.wait_for_timeout(4500);snap('receipt');click('fxDone')
    t.evaluate('''()=>{speechSynthesis.speak=u=>{u.onstart?.();window.lastSaid=u.text;setTimeout(()=>u.onend(),300)}}''')
    for mode in ['听写','独立回忆']:
-    click('fxPlan');snap('config');t.evaluate('''mode=>{document.querySelector('#scope4').value='all';for(const b of document.querySelectorAll('[data-stage]'))b.checked=b.dataset.stage===mode}''',mode);click('nxPreview');click('nxLaunch')
+    click('fxPlan');click('nxForward');click('nxForward');snap('config');t.evaluate('''mode=>{document.querySelector('#scope4').value='all';for(const b of document.querySelectorAll('[data-stage]'))b.checked=b.dataset.stage===mode}''',mode);click('nxPreview');click('nxLaunch')
     if mode=='听写':click('fxListen');snap('radio4');t.set_viewport_size({'width':390,'height':844});snap('radMobile');t.set_viewport_size({'width':1320,'height':780})
     else:l('#transcript').wait_for();snap('full4')
     l('#transcript').fill('test');click('fxCheck');click('fxNext');click('fxEnd');click('fxDone')
@@ -66,7 +66,7 @@ try:
    click('nav:11');click('kit:6');l('#labSource').fill('问题|答案');click('labCover');click('labFlip');click('close')
    click('nav:1');click('start:WORDS');l('[data-slot="0"]').fill('pupil');l('[data-slot="1"]').fill('teacher')
    click('mode') if not l('#q1').count() else None
-   l('[data-i="1"]').first.check();click('guessed:1');l('[data-key=A]').click();l('[data-key=B]').click()
+   l('.choice6 label').first.click();click('guessed:1');l('[data-key=A]').click();l('[data-key=B]').click()
    click('submit');click('send');t.get_by_text('曾在 A 和 B 之间犹豫').wait_for();print('Browser passed')
   except:
    t.screenshot(path='../fail.png');print(l('body').inner_text()[-470:]);raise

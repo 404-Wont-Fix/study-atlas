@@ -66,7 +66,7 @@ html .work4 :is(.actions4,.handInfo5) .primary,html .finale5 .primary,html .work
 html .dealRoom .dealHand{flex-wrap:nowrap;padding-top:105px;gap:0}
 html .work4 .dealHand .dealCard{width:min(17vw,210px);min-width:0;flex:none;transform:translateY(var(--lift)) rotate(var(--angle));animation:fan5 .48s var(--wait) backwards;transition:transform .3s}
 html .work4 .dealCard+.dealCard{margin-left:-3.4vw}
-html .work4 .dealHand .dealCard:is(:hover,.lead5,:focus-visible){transform:translateY(-32px) scale(1.09);z-index:4}
+html .work4 .dealHand .dealCard.turned.lead5{transform:translateY(-32px) scale(1.09);z-index:4}
 html .work4 .face4{overflow:hidden}.face4 b{max-height:65%;overflow:auto}
 .work4 .handInfo5 .split>div{flex:1;overflow-wrap:anywhere}
 .work4 .handInfo5 svg{vertical-align:middle}
@@ -181,3 +181,7 @@ html .air5 #dictate{background:#fff8e8;color:#252922}
 html .air5 #answerNote p{color:#ffebc4}
 html .depot5 .dispatch5 p{max-width:37em}
 html .work4 .keys5 button:disabled{opacity:.84}
+.handInfo5 .split{flex-wrap:wrap}.handInfo5 .split>b{color:#ffdc95;font-size:13px}
+@media(min-width:761px){html .work4 .dealHand:has(:nth-child(7)) .dealCard{width:min(13.8vw,190px)}html .work4 .dealHand:has(:nth-child(7)) .dealCard+.dealCard{margin-left:-3vw}}
+@media(max-width:760px){html .work4 .dealHand:has(:nth-child(7)) .dealCard{width:27%}.handInfo5 .split>b{width:100%}}
+.work4 .dealHand.gather .cardCore{transform:rotateY(0deg);transition-duration:.18s}

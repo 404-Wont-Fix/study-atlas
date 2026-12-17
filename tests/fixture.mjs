@@ -41,9 +41,9 @@ await call('word',{action:'edit',...edited,word:'test'},400)
 await call('word',{action:'delete',...edited,confirm:'bad'},409)
 await call('word',{action:'delete',...edited,confirm:'student'})
 await call('word',{action:'create',...words[0]})
-const f={id:'q1',t:'fill',stem:'学生，老师',a:[['student','pupil'],['teacher']],why:'翻译',pts:2,tags:['词汇']}
-const q=[f,{id:'q2',t:'single',stem:'选 A',a:['A'],o:{A:'甲',B:'乙'},why:'甲',pts:1,tags:['词汇']}]
-const paper={p:'WORDS',s:'en',v:1,title:'混合',type:'练习',q}
+const f={id:'q1',t:'fill',stem:'I am a ___. You are my ___. ',a:[['student','pupil'],['teacher']],why:'翻译',pts:2,tags:['词汇']}
+const q=[f,{id:'q2',t:'single',stem:'Which sentence is correct?',a:['A'],o:{A:'They are friends.',B:'They is friends.'},why:'甲',pts:1,tags:['词汇']}]
+const paper={p:'WORDS',s:'en',v:1,title:'英语 · 日常表达与句型',type:'练习',q}
 const publish=(p,status)=>call('ai/publish',{schema:'1.0',papers:[p]},status)
 await publish({...paper,q:[{...f,a:['oops']}]},422)
 await publish(paper)

@@ -14,7 +14,18 @@ function discardRound(){
 }
 function readRound(){
  const raw=localStorage.getItem(prefix+'round3')||sessionStorage.getItem(prefix+'round')
- return raw?JSON.parse(raw):null
+ const r=raw?JSON.parse(raw):null
+ if(r?.folio&&!r.targets&&r.phase!=='receipt'){
+  if(r.newIds.length){
+   const current=r.queue[0]
+   r.queue=r.queue.filter(q=>r.newIds.includes(q.i))
+   if(current!==r.queue[0]){r.lock=null;r.typed={};r.text=''}
+   if(r.phase==='test'&&!r.queue.length){r.phase='receipt';r.paused=false}
+   if(r.phase==='deal')r.hand=Math.floor((r.hand||0)*6/8)
+  }
+  r.targets=(r.newIds.length?r.newIds.map(i=>r.words[i]):r.words).map(w=>w.id)
+ }
+ return r
 }
 function extras(w){
  const x=lesson(w)

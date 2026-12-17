@@ -439,6 +439,8 @@ INSERT INTO ai_help(topic,body) VALUES('folio','# 词汇与统计 5.0
 - 仅需要综合分析时 GET /insights?days=28&s=en，或按需使用 history、evidence、skill_totals 和 study_events 查询。按北京时间统计，答题普通正确包含猜对，独立正确只计未标猜测或不会的正确答案。小时分布只涵盖带 hour 的词汇训练事件。累计词数、签到与知识点证据不受时间窗口限制。只在聊天中解释。
 
 - 摘要 done 为今日练过的在库不同词数，newDone 为当日首次接触的在库词数，recent 为最多五个最近练习词。英选中与中选英合并为词义认读，独立回忆用完整默写判分。听音选义独立统计。初识卡、错题回插、猜测和提示不能当作独立掌握。没有分项记录时写未测。仅在用户要求时读取学习进度。
+
+网页 5.2 的智能入口优先新词，用 mode=fresh 先今日再历史未学。每批 8 张仅为展示分页，干扰项不计入目标。今日目标已完成或没有未学词时，再次启动优先到期、薄弱及其他已学词。暂停或提前结算仅保存已发生的事件，未考察不能推断掌握。朗读偏好仅在本机保存。
 ') ON CONFLICT(topic) DO UPDATE SET body=excluded.body;
 INSERT INTO ai_help(topic,body) VALUES('words','# 英语词库与复测
 

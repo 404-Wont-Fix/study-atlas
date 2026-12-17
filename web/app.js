@@ -120,12 +120,15 @@ elapsed=D.seconds;tickAt=lastActive=Date.now();await save();await go(8)
 }catch(e){stop();throw e}}
 const types={single:'单选题',multi:'多选题',tf:'判断题',fill:'填空题'}
 function question(i){
-let q=P.q[i],r=D.answers[i],disabled=D.pending?'disabled':''
-return '<section class="card question" id="q'+i+'">'+split(row(tag(types[q.t])+'<small>第 '+(i+1)+' 题 · '+q.pts+' 分</small>')+btn(r.flag?'★ 待检查':'☆ 待检查','flag:'+i,r.flag?'active':'',disabled))+'<br>'+(q.g?'<div class=material>'+rich(P.groups[q.g])+'</div>':'')+rich(q.stem)+(q.t==='fill'?fillFields(q,r,i,disabled):Object.entries(q.o||{}).map(([k,v])=>'<label class=option><input '+disabled+' type='+(q.t==='multi'?'checkbox':'radio')+' name="opt'+i+'" data-i="'+i+'" value="'+k+'" '+(r.x.includes(k)?'checked':'')+'><b>'+k+'</b>'+rich(v)+'</label>').join(''))+row(btn('这道题我不会','unknown:'+i,r.c==='unknown'?'active':'',disabled)+btn('有印象，是猜的','guessed:'+i,r.c==='guessed'?'active':'',disabled)+btn('清空','clear:'+i,'link',disabled))+uncertain(q,r,i,disabled)+'</section>'
+ const q=P.q[i],r=D.answers[i],disabled=D.pending?'disabled':''
+ const header=split(row('<b class=serial6>'+String(i+1).padStart(2,'0')+'</b>'+tag(types[q.t])+'<small>'+q.pts+' 分</small>'+readBtn6(i,'stem','题干',q.stem))+btn(r.flag?'★ 待检查':'☆ 待检查','flag:'+i,r.flag?'active':'',disabled))
+ const material=q.g?'<div class=material>'+readBtn6(i,'passage','材料',P.groups[q.g])+rich(P.groups[q.g])+'</div>':''
+ const field=q.t==='fill'?fillFields(q,r,i,disabled):Object.entries(q.o||{}).map(([k,v])=>'<div class=choice6><label class=option><input '+disabled+' type='+(q.t==='multi'?'checkbox':'radio')+' name="opt'+i+'" data-i="'+i+'" value="'+E(k)+'" '+(r.x.includes(k)?'checked':'')+'><b>'+E(k)+'</b>'+rich(v)+'</label>'+readBtn6(i,k,k,v)+'</div>').join('')
+ return '<section class="card question" id="q'+i+'">'+header+material+'<div class=stem6>'+rich(q.stem)+'</div>'+field+'<footer>'+row(btn('这道题我不会','unknown:'+i,r.c==='unknown'?'active':'',disabled)+btn('有印象，是猜的','guessed:'+i,r.c==='guessed'?'active':'',disabled)+btn('清空','clear:'+i,'link',disabled))+'</footer>'+uncertain(q,r,i,disabled)+'</section>'
 }
 function numbers(){return D.answers.map(numberButton).join('')}
 function numberButton(r,i){return btn((i+1)+(r.c==='unknown'?' ×':r.c==='guessed'?' ?':r.x.some(v=>!v.trim())?' …':r.x.length?' ✓':'')+(r.flag?'★':''),'jump:'+i,(complete(r)?'active ':'')+(i===D.index?'now':''))}
-function repaint(i){if(i!=null)$('#q'+i).outerHTML=question(i);refreshNumber(i);$('#progress').textContent='已答 '+progress(D)+' / '+P.q.length;$('#bar').innerHTML=bar(progress(D)*100/P.q.length);renderRich($('#q'+i));run(save)}
+function repaint(i){endExamSound6();if(i!=null)$('#q'+i).outerHTML=question(i);refreshNumber(i);$('#progress').textContent='已答 '+progress(D)+' / '+P.q.length;$('#bar').innerHTML=bar(progress(D)*100/P.q.length);renderRich($('#q'+i));run(save)}
 function modal(html){let el=$('dialog');el.innerHTML=html;el.showModal()}
 function confirmSubmit(){let rs=D.answers,partial=rs.filter(r=>r.x.some(x=>!x.trim())).length,n=rs.filter(r=>r.c==='guessed'&&!r.x.length).length
 modal('<h2>确认交卷</h2>'+[ ['总题数',rs.length],['正常作答',rs.filter(r=>r.x.length&&r.c==='unmarked').length],['猜测作答',rs.filter(r=>r.x.length&&r.c==='guessed').length],['主动不会',rs.filter(r=>r.c==='unknown').length],['未作答',rs.length-progress(D)-partial],['待检查',rs.filter(r=>r.flag).length],['用时',time(D.pending?D.seconds:seconds())]].map(([t,v])=>split(t+'<b>'+v+'</b>')).join('')+(partial?'<p>'+partial+' 道填空题尚有空位，全部填对才得分。</p>':'')+(n?'<p>'+n+' 道猜测题没有选择，将按漏答提交。</p>':'')+'<br>'+split(btn('返回检查','close')+btn('确认提交','send','primary'))+'<p id=problem></p>')}
@@ -159,7 +162,7 @@ return '<div class=p-local>'+row(icon(1)+'<span>已缓存试卷</span><strong>'+
 }
 async function settings(){
 let cached=(await local('getAll','p:')).length
-return '<div class=prefs><section class="p-panel p-preferences"><div class=p-title><h2>学习偏好</h2><small>'+icon(11)+' 自动保存到本机</small></div><h3>界面主题</h3><div class=p-swatches>'+swatch('light','浅色')+swatch('dark','深色')+swatch('auto','跟随系统')+'</div><h3>默认答题方式</h3><div class=p-layouts>'+layoutOption('one','逐题模式','每次专注一道题')+layoutOption('all','整卷模式','每页 10 题，随时切换')+'</div><small>新试卷使用此设置，已有草稿保留上次的答题方式。</small></section>'+source()+aiPanel()+'<section class="p-panel p-storage"><div class=p-title><h2>本机与备份</h2>'+btn(prefIcon('M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',16)+'导出学习记录','backup','p-export')+'</div><div id=vault>'+vaultRows(cached)+'</div><small>清除试卷缓存会保留草稿。请勿在交卷前清除浏览器站点数据。</small></section><section class="p-panel p-links"><h2>使用手册</h2>'+btn(icon(6)+'如何让 AI 出卷 <span>→</span>','guide')+'<a target="_blank" rel=noopener href="/ai/">'+icon(4)+'AI 使用目录 <span>↗</span></a><a target="_blank" rel=noopener href="/README.md">'+icon(1)+'操作与部署文档 <span>↗</span></a><a href="/LICENSE" target="_blank" rel=noopener>原作者 404-Wont-Fix · MIT <span>↗</span></a></section></div>'
+return '<div class=prefs><section class="p-panel p-preferences"><div class=p-title><h2>学习偏好</h2><small>'+icon(11)+' 自动保存到本机</small></div><h3>界面主题</h3><div class=p-swatches>'+swatch('light','浅色')+swatch('dark','深色')+swatch('auto','跟随系统')+'</div><h3>默认答题方式</h3><div class=p-layouts>'+layoutOption('one','逐题模式','每次专注一道题')+layoutOption('all','整卷模式','每页 10 题，随时切换')+'</div><small>新试卷使用此设置，已有草稿保留上次的答题方式。</small></section>'+audioPanel6()+source()+aiPanel()+'<section class="p-panel p-storage"><div class=p-title><h2>本机与备份</h2>'+btn(prefIcon('M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',16)+'导出学习记录','backup','p-export')+'</div><div id=vault>'+vaultRows(cached)+'</div><small>清除试卷缓存会保留草稿。请勿在交卷前清除浏览器站点数据。</small></section><section class="p-panel p-links"><h2>使用手册</h2>'+btn(icon(6)+'如何让 AI 出卷 <span>→</span>','guide')+'<a target="_blank" rel=noopener href="/ai/">'+icon(4)+'AI 使用目录 <span>↗</span></a><a target="_blank" rel=noopener href="/README.md">'+icon(1)+'操作与部署文档 <span>↗</span></a><a href="/LICENSE" target="_blank" rel=noopener>原作者 404-Wont-Fix · MIT <span>↗</span></a></section></div>'
 }
 
 function download(obj){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}));a.download='study-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
@@ -213,6 +216,7 @@ if(id==='filter'){filter=v;leaf=0;await go(page)}if(id==='kind'){kind=v;items()}
 if(id==='theme'){ls.theme=v;theme()}if(id==='mode')ls.mode=v})
 document.onclick=e=>{let b=e.target.closest('[data-a]');if(!b||busy)return;if(b.dataset.a==='copy')e.preventDefault()
 run(async()=>{let [a,v]=b.dataset.a.split(':'),i=+v
+if(a.startsWith('vx'))return voiceAction6(a,i,b)
 if(a.startsWith('nx'))return nightAction(a,v,b)
 if(a.startsWith('fx'))return folioAction(a,v,b)
 if(a.startsWith('ix'))return insightAction(a,v)
@@ -293,7 +297,7 @@ if(a==='send')return send()
 if(a==='submit')return confirmSubmit()
 if(page!==8)return
 
-if(a==='jump'||a==='mode'){
+if(a==='jump'||a==='mode'){endExamSound6()
  if(a==='jump')D.index=i
  else{
   if(D.mode==='all'){
@@ -655,11 +659,13 @@ async function oldStats(){
  return '<div class=observatory><section class=statBand>'+[[t.runs,'交卷次数'],[t.n,'作答题次'],[Math.round(t.seconds/60),'练习分钟'],[pct(t.score,t.total),'累计得分率']].map(([v,k])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('')+'</section><section class=plot>'+split('<h3>得分轨迹</h3>'+stampLabel('最近 '+trend.length+' 次 · 旧 → 新'))+'<div class=bars>'+bars+'</div></section><section class=ratio><div class=orbit style="--sweep:'+ratio+'%"><strong>'+ratio+'%</strong></div><b>答题正确率</b><small>含猜对 · '+t.good+' / '+t.n+'</small></section><section class=reviewMap>'+split('<h3>优先复习</h3>'+btn('知识点 ↗','nav:4','link'))+(weak.map(w=>'<div title="'+E(w.k)+'"><span>'+E(subject(w.s))+' / '+E(w.k)+'</span><b>错 '+w.lost+'　猜 '+w.guesses+'</b></div>').join('')||'暂无薄弱项')+'</section><section class=flags>'+stampLabel('作答标记 · 题次')+[['猜测',t.guesses],['不会',t.unknowns],['漏答',t.missed]].map(([label,n])=>'<div>'+label+bar(100*n/t.n)+'<b>'+n+'</b></div>').join('')+'</section></div>'
 }
 function exam(){
+ endExamSound6()
  const i=D.index,one=D.mode==='one',offset=one?i:Math.floor(i/10)*10
  $('#tools').innerHTML=split('<strong class=shortTitle>'+E(P.title)+'</strong>'+row(btn(one?'切换整卷':'切换逐题','mode','primary')+btn('退出答题','nav:1')))
  pages(Math.ceil(P.q.length/(one?1:10)),false,'turnExam',one?i:offset/10)
+ const turns=$('#turn').innerHTML.replaceAll('上一页',one?'上一题':'上一页').replaceAll('下一页',one?'下一题':'下一页');$('#turn').innerHTML=''
  const html=one?question(i):P.q.slice(offset,offset+10).map((_,j)=>question(offset+j)).join('')
- return '<div class=exam><div class=stack>'+(P.note?'<details><summary>试卷说明</summary>'+rich(P.note)+'</details>':'')+html+'</div>'+card(clipArt+split('<b id=progress>已答 '+progress(D)+' / '+P.q.length+'</b><b id=clock>'+time(D.seconds)+'</b>')+'<div id=bar>'+bar(progress(D)*100/P.q.length)+'</div><small id=saved>✓ 已存本机</small><div class=numbers>'+numbers()+'</div><small>✓ 已答　… 未填完　? 猜测　× 不会　★ 检查</small><br><br>'+btn(D.pending?'重试交卷':'提交试卷','submit','primary')+(D.pending?'<p>已保留原提交，重试时不会重复计分。</p>':''),'side')+'</div>'
+ return '<div class=exam><div class=stack><div class=turn6>'+turns+'</div>'+(P.note?'<details><summary>试卷说明</summary>'+rich(P.note)+'</details>':'')+html+'</div>'+card(clipArt+split('<b id=progress>已答 '+progress(D)+' / '+P.q.length+'</b><b id=clock>'+time(D.seconds)+'</b>')+'<div id=bar>'+bar(progress(D)*100/P.q.length)+'</div><small id=saved>✓ 已存本机</small><div class=numbers>'+numbers()+'</div><small>✓ 已答　… 未填完　? 猜测　× 不会　★ 检查</small><br><br>'+btn(D.pending?'重试交卷':'提交试卷','submit','primary')+(D.pending?'<p>已保留原提交，重试时不会重复计分。</p>':''),'side')+'</div>'
 }
 function redrawExam(jump=false){
  $('#view').innerHTML=exam();$('#view').scrollTop=0;renderRich()
@@ -686,7 +692,7 @@ async function editAction(a,v,i,b){
  if(a==='catalog'){sub='';reset();return go(page)}
  if(a==='openSubject'){reset();sub=H.subjects[i].s;return go(page)}
  if(a==='newSubject'||a==='editSubject')return subjectForm(a==='newSubject'?null:H.subjects.find(x=>x.s===sub))
- if(a==='turnExam'){D.index=i*(D.mode==='one'?1:10);return redrawExam()}
+ if(a==='turnExam'){endExamSound6();D.index=i*(D.mode==='one'?1:10);return redrawExam()}
  if(a==='classify'){
   const x=cache.mastery[i]
   return modal('<h2>知识点归类</h2><p>'+E(x.k)+'</p><input id=category maxlength=48 list=cats placeholder="选择或输入章节，留空取消归类" value="'+E(x.category)+'"><datalist id=cats>'+cache.dir4.filter(r=>r.s===x.s).map(r=>'<option value="'+E(r.category)+'">').join('')+'</datalist>'+split(btn('取消','close')+btn('保存分类','setCategory:'+i,'primary')))

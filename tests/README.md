@@ -16,4 +16,6 @@ python tests/browser.py
 python tests/tabs.py
 python tests/journey.py
 python tests/controls.py
+python tests/polish.py
+python tests/scope.py
 ```
