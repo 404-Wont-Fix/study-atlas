@@ -57,7 +57,7 @@ document.addEventListener('input',e=>{
  }
  function update(){
   frame=0
-  if(!hand?.isConnected||hand.matches('.gather')||!enabled.matches)return reset()
+  if(!hand?.isConnected||hand.matches('.gather,:has(>.lead5)')||!enabled.matches)return reset()
   const rect=hand.getBoundingClientRect()
   const slots=Array.from(hand.children,c=>{
    const w=c.offsetWidth,h=c.offsetHeight
@@ -66,7 +66,7 @@ document.addEventListener('input',e=>{
   })
   if(!slots.some(s=>Math.abs(s.dx)<.66&&s.dy<.87&&s.dy>-.82))return reset()
   for(const {c,w,dx,d} of slots){
-   const weight=c.matches('.lead5')?0:Math.exp(-1.25*d*d)
+   const weight=Math.exp(-1.25*d*d)
    c.style.setProperty('--layer',weight>.025?String(5+Math.round(100*weight)):'auto')
    c.style.setProperty('--rise',-w*.19*weight+'px')
    c.style.setProperty('--push',w*.22*dx*weight+'px')
@@ -75,7 +75,7 @@ document.addEventListener('input',e=>{
   }
  }
  document.addEventListener('pointermove',e=>{
-  const next=e.pointerType==='mouse'&&enabled.matches&&e.target.closest('.dealRoom')?.querySelector('.dealHand:not(.gather)')
+  const next=e.pointerType==='mouse'&&enabled.matches&&e.target.closest('.dealRoom')?.querySelector('.dealHand:not(.gather):not(:has(>.lead5))')
   if(next!==hand&&hand)reset()
   if(!next||e.buttons)return
   hand=next;x=e.clientX;y=e.clientY

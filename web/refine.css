@@ -135,10 +135,10 @@ html body .work4 .dealRoom .dealHand .dealCard.dealCard{
  transform:translateY(calc(var(--origin)*var(--origin)*var(--curve))) rotate(var(--angle))
 }
 html body .work4 .dealRoom .dealHand .dealCard+.dealCard{margin-left:calc(var(--size)*-.24)}
-html body .work4 .dealRoom .dealHand .dealCard.turned.lead5{transform:translateY(max(-32px,-4cqh)) scale(1.09);z-index:4}
+html body .work4 .dealRoom .dealHand .dealCard.turned.lead5{transform:translateY(max(-32px,-4cqh)) scale(1.09);z-index:110}
 .drift54{position:absolute;inset:0;perspective:850px;border-radius:12px;transition:transform .21s ease-out,box-shadow .23s ease-out}
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
- .dealHand:not(.gather) .dealCard:not(.lead5) .drift54{
+ .dealHand:not(.gather):not(:has(>.lead5)) .dealCard .drift54{
   transform:translate(var(--push,0px),var(--rise,0px)) scale(var(--zoom,1));
   box-shadow:0 16px 24px rgb(0 10 8 / var(--shade,0))
  }
@@ -157,3 +157,6 @@ html body .work4 .dealRoom .dealHand .dealCard.turned.lead5{transform:translateY
  .dealRoom .face4 b{font-size:clamp(12px,4cqh,17px)}
  .dealRoom .face4 em,.dealRoom .face4 i{font-size:10px}
 }
+/* Keep the audio control and its focus outline inside the scrollport. */
+.work4>.handInfo5 .split>div:has([data-a="fxSay"]){padding:6px;margin:-6px}
+.work4>.handInfo5 .split [data-a="fxSay"]:hover{transform:none;background:#fff2}
