@@ -34,7 +34,7 @@ try:
    c.click();t.wait_for_timeout(480)
    assert zoomed() and c.evaluate("e=>e.matches('.turned:not(.lead5)')")
    t.mouse.move(12,250);t.wait_for_timeout(400)
-   assert not zoomed() and c.evaluate("e=>e.matches('.turned.seen4') && getComputedStyle(e).zIndex==='auto' && e.querySelector('.drift54').offsetWidth===Math.round(e.offsetWidth)")
+   assert not zoomed() and c.evaluate("e=>e.matches('.turned.seen4') && +getComputedStyle(e).zIndex<108 && e.querySelector('.drift54').offsetWidth===Math.round(e.offsetWidth)")
    assert t.evaluate("readRound().seen.length===1")
    for i in [1,0,2,1]:
     l('.dealCard').nth(i).hover();t.wait_for_timeout(100)
@@ -58,5 +58,57 @@ try:
     print(i,layers)
     assert layers[i]>max(layers[:i]+layers[i+1:])
    t.mouse.move(2,2);t.wait_for_timeout(300);assert not zoomed()
+   for n in [4,8]:
+    if n==8:
+     t.evaluate("""()=>{const r=readRound();r.words=r.words.concat(r.words);r.newIds=Array.from({length:8},(_,i)=>i);paint4(r)}""")
+     t.wait_for_timeout(1050)
+    boxes=cards.evaluate_all("cs=>cs.map(c=>{let r=c.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})")
+    def layers():
+     return cards.evaluate_all("cs=>cs.map(c=>parseInt(getComputedStyle(c).zIndex)||0)")
+    def touch(i,left):
+     x,y=boxes[i]
+     t.mouse.move(x,15)
+     t.mouse.move(x,y,steps=5)
+     for dx in [0,3,-2]:
+      t.mouse.move(x+dx,y)
+      t.wait_for_timeout(100)
+      levels=layers()
+      assert levels[i]==108,levels
+      rest=levels[:i]+levels[i+1:]
+      assert (all(a>b for a,b in zip(rest,rest[1:])) if left else all(a<b for a,b in zip(rest,rest[1:]))),levels
+     t.mouse.move(x,15)
+     t.wait_for_timeout(260)
+     print('touch',n,i,left,layers())
+    def check_sweep(path,left):
+     t.mouse.move(boxes[path[0]][0],15)
+     for k,i in enumerate(path):
+      t.mouse.move(*boxes[i],steps=4)
+      levels=layers()
+      assert levels[i]==108,levels
+      if k and path[0] in (0,n-1):
+       assert all((a<b if j<i else a>b) for j,(a,b) in enumerate(zip(levels,levels[1:]))), (i,levels)
+     t.mouse.move(boxes[path[-1]][0],15)
+     t.wait_for_timeout(260)
+     levels=cards.evaluate_all("cs=>cs.map(c=>parseInt(getComputedStyle(c).zIndex)||0)")
+     assert (all(a>b for a,b in zip(levels,levels[1:])) if left else all(a<b for a,b in zip(levels,levels[1:]))),(path,levels)
+     assert not zoomed()
+     print(n,path,levels)
+    touch(0,False)
+    touch(n//2,False)
+    check_sweep([n-1,n-2],False)
+    check_sweep([n-2,0],False)
+    check_sweep(list(reversed(range(n))),True)
+    touch(n-1,True)
+    touch(n//2,True)
+    check_sweep([0,1],True)
+    check_sweep([1,n-1],True)
+    check_sweep(list(range(n)),False)
+    check_sweep([n-1,0],True)
+    check_sweep([0,n-1],False)
+    t.mouse.move(*boxes[-1]);t.mouse.click(*boxes[-1]);t.wait_for_timeout(420)
+    for point in reversed(boxes):t.mouse.move(*point,steps=3)
+    t.mouse.move(boxes[0][0],15)
+    assert layers()==list(range(9+n,9,-1)),layers()
+    print(n,'bidirectional layering and click-then-sweep passed')
   finally:pass
 finally:s.terminate()

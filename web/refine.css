@@ -155,9 +155,43 @@ html body .work4 .dealRoom .dealHand .dealCard.turned.lead5{transform:translateY
  .dealRoom .face4 em,.dealRoom .face4 i{font-size:10px}
 }
 /* Keep the audio control and its focus outline inside the scrollport. */
-.work4>.handInfo5 .split>div:has([data-a="fxSay"]){padding:6px;margin:-6px}
 .work4>.handInfo5 .split [data-a="fxSay"]:hover{transform:none;background:#fff2}
-/* Neighbours use layers 5–105. Keep the pointer target below the reading card (110). */
-@media (hover:hover) and (pointer:fine){
- .work4 .dealRoom .dealHand:not(.gather):not(:has(>.lead5))>.dealCard:hover{z-index:108}
+/* Keep the pronunciation control and definition on the same centre line. */
+.work4>.handInfo5 .split>div:has(.gloss59){
+ display:flex;align-items:center;gap:clamp(8px,1vw,14px);
+ min-width:0;max-height:none;overflow:visible;padding:6px;margin:-6px
+}
+.work4>.handInfo5 .split [data-a="fxSay"]{
+ flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis
+}
+.handInfo5 .gloss59{
+ min-width:0;flex:1;line-height:1.5;max-height:3em;overflow:auto;
+ overflow-wrap:anywhere;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#cbaa70 #0000
+}
+.work4>.handInfo5 .split>button{flex:none}
+/* Navigation stays anchored while the centre changes from prompt to definition. */
+.work4>.handInfo5 .split{
+ display:grid;grid-template-columns:max-content auto minmax(0,1fr) auto max-content;
+ align-items:center;justify-content:stretch;gap:0;font-variant-numeric:tabular-nums
+}
+.work4>.handInfo5 .split>b{grid-area:1/1;width:auto;min-width:12.5em;white-space:nowrap}
+.work4>.handInfo5 .split>b+button{grid-area:1/2;margin-left:14px}
+.work4>.handInfo5 .split>div:has(.gloss59){grid-area:1/3;margin:-6px 8px;height:58px}
+.work4>.handInfo5 .split>div+button:not(.primary){grid-area:1/4;margin-right:14px}
+.work4>.handInfo5 .split>button.primary{grid-area:1/5}
+.work4>.handInfo5 .split>button:hover{transform:none}
+@media(max-width:850px){
+ .work4>.handInfo5 .split{grid-template-columns:auto 1fr auto auto;row-gap:5px}
+ .work4>.handInfo5 .split>b{grid-area:2/1;min-width:12.5em}
+ .work4>.handInfo5 .split>b+button{grid-area:2/2;justify-self:start;margin-left:6px}
+ .work4>.handInfo5 .split>div:has(.gloss59){grid-area:1/1/2/-1;margin:-6px;height:56px}
+ .work4>.handInfo5 .split>div+button:not(.primary){grid-area:2/3;margin-right:6px}
+ .work4>.handInfo5 .split>button.primary{grid-area:2/4}
+}
+@media(max-width:520px){
+ .work4>.handInfo5 .split>b{grid-area:1/1/2/-1}
+ .work4>.handInfo5 .split>div:has(.gloss59){grid-area:2/1/3/-1}
+ .work4>.handInfo5 .split>b+button{grid-area:3/1;margin-left:0}
+ .work4>.handInfo5 .split>div+button:not(.primary){grid-area:3/3}
+ .work4>.handInfo5 .split>button.primary{grid-area:3/4}
 }
