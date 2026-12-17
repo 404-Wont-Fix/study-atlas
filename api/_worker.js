@@ -271,10 +271,29 @@ export default {
       if(post){
         check(Array.isArray(data.words)&&data.words.length>=1&&data.words.length<=50,'每批 1–50 词')
         const payload=JSON.stringify(data.words)
+        let out
         try{
-          const out=await db.batch([stmt('INSERT INTO add_words(payload) VALUES(?)',payload),stmt("SELECT word,meaning FROM vocabulary WHERE s=? AND word IN (SELECT trim(value->>'word') FROM json_each(?))",en.s,payload)])
-          return reply({rows:out[1].results})
+          // 先记录已存在的词，再批量写入；之后仅为本次新增的词恢复导出文件中的进度
+          out=await db.batch([
+            stmt("SELECT word FROM vocabulary WHERE s=? AND word IN (SELECT trim(value->>'word') FROM json_each(?))",en.s,payload),
+            stmt('INSERT INTO add_words(payload) VALUES(?)',payload),
+            stmt("SELECT word,meaning FROM vocabulary WHERE s=? AND word IN (SELECT trim(value->>'word') FROM json_each(?))",en.s,payload)
+          ])
         }catch(e){check(false,'请核对单词、释义和例句格式',400)}
+        // 进度迁移（仅网页端导入备份）：AI 通道不允许代写进度
+        const before=new Set(out[0].results.map(x=>x.word.toLowerCase()))
+        const stamp=(x,max)=>Number.isSafeInteger(x)&&x>=0&&x<=max?x:0
+        const restore=isAI?[]:data.words.filter(w=>w&&typeof w.word==='string'&&!before.has(w.word.trim().toLowerCase())&&w.state&&typeof w.state==='object'&&!Array.isArray(w.state)&&JSON.stringify(w.state).length<=4000)
+        if(restore.length){
+          const ops=[]
+          for(const w of restore){
+            // tries=0 兜底：若写入后该词已被练过，则不再覆盖进度
+            ops.push(stmt('UPDATE vocabulary SET tries=?,errors=?,recalls=?,level=?,streak=?,due=? WHERE s=? AND word=? AND tries=0',stamp(w.tries,1e6),stamp(w.errors,1e6),stamp(w.recalls,1e6),stamp(w.level,4),stamp(w.streak,1e6),stamp(w.due,4102444800),en.s,w.word.trim()))
+            ops.push(stmt('UPDATE word_path SET added=coalesce(?,added),met=?,last=?,state=? WHERE id=(SELECT id FROM vocabulary WHERE s=? AND word=?)',stamp(w.added,4102444800)||null,stamp(w.met,4102444800)||null,stamp(w.last,4102444800)||null,JSON.stringify(w.state),en.s,w.word.trim()))
+          }
+          await db.batch(ops)
+        }
+        return reply({rows:out[2].results})
       }
       const now=Math.floor(Date.now()/1000)
       const mode=param('mode')||'all'

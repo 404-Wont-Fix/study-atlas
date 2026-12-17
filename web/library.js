@@ -111,7 +111,7 @@ async function libraryAction(a,i,b){
   if(a==='libExport'){
    let off=0,words=[]
    do{const part=await api('words?bulk=1&offset='+off);words.push(...part.rows);off=part.next}while(off!==null)
-   download({words});$('#importMsg').textContent='已导出 '+words.length+' 词。重新导入只添加资料，不导入练习成绩。';return
+   download({words});$('#importMsg').textContent='已导出 '+words.length+' 词（含学习进度）。重新导入时仅为新增词恢复进度，已有词保持不变。';return
   }
   if(a==='libImport'){
    const src=$('#imports').value.trim()
@@ -121,10 +121,11 @@ async function libraryAction(a,i,b){
    const values=[...new Map(list.map(x=>[x.word.toLowerCase(),x])).values()]
    let done=0
    for(let j=0;j<values.length;j+=50){
-    const words=values.slice(j,j+50).map(({word,meaning,example,info})=>({word,meaning,example,...(info?{info}:{})}))
+    // 导出的备份带 state 等进度字段，原样提交；服务端仅为新增词恢复进度，已有词不会被重置
+    const words=values.slice(j,j+50).map(({word,meaning,example,info,state,tries,errors,recalls,level,streak,due,met,last,added})=>({word,meaning,example,...(info?{info}:{}),...(state&&typeof state==='object'?{state,tries,errors,recalls,level,streak,due,met,last,added}:{})}))
     await api('words',{words});done+=words.length;$('#importMsg').textContent='已处理 '+done+' 词'
    }
-   toast('已处理 '+done+' 个不同拼写，重复词保留原进度')
+   toast('已处理 '+done+' 个不同拼写，已有词保留原进度')
   }
   d.close();await go(10)
  }catch(e){const msg=$('#importMsg')||$('#lessonError');if(msg)msg.textContent=e.message;else throw e}

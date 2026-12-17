@@ -10,6 +10,8 @@ const clean5=x=>x.replace(/[（(][^()（）]*[）)]/g,'').trim()||x
 let today51=0
 const rule5=()=>({modes:presets5['完整学习'],counts:{},rounds:1,minutes:0,review:10,flow:'ordered',...plan4(),mode:plan4().mode==='mix'&&!plan4().explicit51?'fresh':plan4().mode})
 const profiles5=()=>JSON.parse(ls.getItem(folioKey()+'profiles')||'[]')
+// 收藏词单：纯前端按词库前缀存 localStorage，不占用后端字段
+const stars5=()=>new Set(JSON.parse(ls.getItem(folioKey()+'stars')||'[]'))
 const ready5=w=>({...w,state:typeof w.state==='string'?JSON.parse(w.state):w.state||{}})
 async function pool5(){
  let off=0,out=[]
@@ -30,9 +32,10 @@ function library5(data,r,html){
  // 记住最近一次自选词单，方便对同一批词反复练习
  const lastPicked=JSON.parse(ls.getItem(folioKey()+'picked')||'[]')
  if(!data.rows.length)return '<div class=shelf4>'+row(btn('← 学习空间','fxHome')+btn('手动加词','wcAdd')+btn('复制加词指令','wcPrompt'))+lead+'<p>暂时没有匹配的单词</p></div></div>'
+ const starredIds=stars5()
  return '<div class=shelf4>'+split(btn('← 学习空间','fxHome')+row(btn('手动加词','wcAdd')+btn('复制加词指令','wcPrompt')+btn(select5?'退出多选':'多选','nxSelect')+(select5?btn('练习所选 · '+picks5.size,'nxPicked','primary',r?'disabled':''):'')+(!select5&&lastPicked.length?btn('练习上次所选 · '+lastPicked.length,'nxPickLast','',r?'disabled':''):'')))+lead+'<section class=lex5>'+data.rows.map((w,i)=>{
  const x=lesson(w),s=ready5(w).state
- return '<div class="entry5">'+(select5?'<input type=checkbox aria-label="选择 '+E(w.word)+'" data-pick="'+i+'" '+(picks5.has(w.id)?'checked':'')+'>':'')+btn(voice5,'wcRead:'+i,'play5','aria-label="朗读 '+E(w.word)+'"')+'<details><summary><span><b>'+E(w.word)+'</b> <small>'+E(x.ipa?'/'+x.ipa+'/':'')+'</small></span><span>'+E([x.pos,w.meaning].filter(Boolean).join(' · '))+'</span>'+tag(w.tries?stages[w.level]:w.seen?'已初识':'未学')+'</summary><p>'+E(w.example)+'</p>'+skills4.map(k=>'<small>'+k+' · '+(s[k]?'独立连对 '+s[k].streak+' / 错 '+s[k].errors:'未测')+'</small>').join('　')+'<p>初识 '+date4(w.met)+'　最近 '+date4(w.last)+'　下次 '+date4(w.due)+'</p>'+row(['拼读','资料','进度','编辑','删除'].map((t,j)=>btn(t,['libSound','libTeach','libResults','wcEdit','wcRemove'][j]+':'+i,j===4?'danger':'')).join(''))+'</details>'+btn('练习','nxSingle:'+i,'link',r?'disabled':'')+'</div>'
+ return '<div class="entry5">'+(select5?'<input type=checkbox aria-label="选择 '+E(w.word)+'" data-pick="'+i+'" '+(picks5.has(w.id)?'checked':'')+'>':'')+btn(voice5,'wcRead:'+i,'play5','aria-label="朗读 '+E(w.word)+'"')+'<details><summary><span><b>'+E(w.word)+'</b> <small>'+E(x.ipa?'/'+x.ipa+'/':'')+'</small></span><span>'+E([x.pos,w.meaning].filter(Boolean).join(' · '))+'</span>'+tag(w.tries?stages[w.level]:w.seen?'已初识':'未学')+'</summary><p>'+E(w.example)+'</p>'+skills4.map(k=>'<small>'+k+' · '+(s[k]?'独立连对 '+s[k].streak+' / 错 '+s[k].errors:'未测')+'</small>').join('　')+'<p>初识 '+date4(w.met)+'　最近 '+date4(w.last)+'　下次 '+date4(w.due)+'</p>'+row(['拼读','资料','进度','编辑','删除'].map((t,j)=>btn(t,['libSound','libTeach','libResults','wcEdit','wcRemove'][j]+':'+i,j===4?'danger':'')).join(''))+'</details>'+btn(starredIds.has(w.id)?'★ 已收藏':'☆ 收藏','nxStar:'+i,'link')+btn('练习','nxSingle:'+i,'link',r?'disabled':'')+'</div>'
  }).join('')+'</section></div></div>'
 }
 document.addEventListener('change',e=>{
@@ -58,7 +61,7 @@ let step6=1
 const notes6=['翻卡看中文并听读','看英文，选释义','看中文，选单词','填上缺少的字母','只看中文，完整默写英文','听发音，选拼写','听发音，选释义','听完写出完整单词','按字母组辨音','按薄弱项与复习间隔出题']
 function render5(){
  const p=draft5,d=$('dialog'),list=profiles5()
- const scopes=[...scope4,['today','今日录入'],['recent7','近七日录入'],['day','指定录入日'],['batch','同一录入时刻'],['yesterday','昨天最后练习'],['errors','曾经答错'],['passed','阶段达标'],...skills4.map(k=>['weak'+k,k+'薄弱'])]
+ const scopes=[...scope4,['starred','已收藏'],['today','今日录入'],['recent7','近七日录入'],['day','指定录入日'],['batch','同一录入时刻'],['yesterday','昨天最后练习'],['errors','曾经答错'],['passed','阶段达标'],...skills4.map(k=>['weak'+k,k+'薄弱'])]
  if(p.ids)scopes.push(['picked','手动选择'])
  const numeric=(k,t,min,max)=>'<label>'+t+'<input type=number min='+min+' max='+max+' data-num="'+k+'" value="'+(p[k]||'')+'" placeholder="不限时"></label>'
  const order=[...new Set(['初识',...p.modes,...modes5,'自适应'])]
@@ -105,6 +108,7 @@ function selectWords5(p,all){
  const date=w.added&&studyDay(w.added*1000)
  switch(p.mode){
  case 'picked':return p.ids.includes(w.id)
+ case 'starred':return stars5().has(w.id)
  case 'day':return date===p.day
  case 'today':return date===today
  case 'recent7':return date&&date>=studyDay(Date.now()-6*86400000)
@@ -135,7 +139,8 @@ function compile5(p,data,only){
  r.plan=structuredClone(p);r.hand=0
  if(!only&&p.modes.includes('初识')){
   r.words=r.words.slice(0,p.counts['初识']||p.size)
-  r.newIds=r.words.map((_,i)=>i)
+  // 发牌顺序也打乱，避免每轮第一张永远是录入序的第一个词
+  r.newIds=mix(r.words.map((_,i)=>i))
  }
  r.targets=r.words.map(w=>w.id)
  if(r.newIds.length)r.phase='deal'
@@ -197,6 +202,16 @@ async function nightAction(a,v,b){
  if(a==='nxDefault'){if(storyBusy||r)return;storyBusy=true;try{return await begin4(rule5().mode)}finally{storyBusy=false}}
  if(a==='nxRoute')return configure5(v)
  if(a==='nxSelect'){select5=!select5;picks5.clear();return go(10)}
+ if(a==='nxStar'){
+  // 切换词条收藏状态：只改写按钮本身，避免 go(10) 重建整页触发「正在翻页」闪烁
+  const w=ledger[+v],set=stars5()
+  if(!w)return
+  const on=!set.has(w.id)
+  if(on)set.add(w.id);else set.delete(w.id)
+  ls.setItem(folioKey()+'stars',JSON.stringify([...set]))
+  b.textContent=on?'★ 已收藏':'☆ 收藏'
+  return
+ }
  if(a==='nxPickLast')return configure5('picked',JSON.parse(ls.getItem(folioKey()+'picked')||'[]'))
  if(a==='nxPicked'||a==='nxSingle'){
  const ids=a==='nxPicked'?[...picks5.keys()]:[ledger[+v].id]

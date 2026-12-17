@@ -47,7 +47,10 @@ function prompt4(r,i,kind,retry=false){
   q.labels=choices(parts[q.part][1],['-',...phonemes.map(x=>x.symbol)])
  }
  if(q.kind==='拼写'){
-  const n=w.word.length,count=Math.max(1,Math.ceil(n*(prior?.weak?.3:prior?.streak?.68:w.level>=2?.56:.36)))
+  // 挖空比例分档：薄弱词 30% 起步 → 连对一次 50% → 阶段达标（连对两次）68%；
+  // 无该题型记录时按拼写等级取 56%/36%，避免从 30% 直接跳到 68% 跨度过陡
+  const ratio=prior&&prior.weak?0.3:prior&&prior.streak>=2?0.68:prior&&prior.streak?0.5:w.level>=2?0.56:0.36
+  const n=w.word.length,count=Math.max(1,Math.ceil(n*ratio))
   q.mask=mix([...Array(n).keys()]).slice(0,count)
   if(retry&&r.lock?.bad?.length)q.mask=[...new Set([...r.lock.bad,...q.mask])].filter(j=>j<n).slice(0,count)
  }
@@ -138,13 +141,20 @@ function grade4(r,q,w,a,j){
  log4(r,q.i,q.kind,input,{ok,stage:q.stage,part:q.part,study:q.study,guess:q.guess,help:q.help,retry:q.retry,skip,error:ok?'':info.error,solo:ok&&reason==='独立正确'})
  if(r.plan?.retest!==false&&(!ok||q.guess||q.help)&&!q.retry&&r.history.length+r.queue.length<(r.total||200)+40){
   const j=r.queue.findIndex((t,i)=>i>=2&&i<6&&t.i!==q.i&&r.queue[i-1].i!==q.i)
-  if(j>=0)r.queue.splice(j+1,0,{...prompt4(r,q.i,q.kind,true),stage:q.stage,reverse:q.reverse})
+  // prompt4 在自然拼读缺拆音时返回 null（练习中途资料被改），此时跳过本次复测，避免插入空题目
+  const back=j>=0&&prompt4(r,q.i,q.kind,true)
+  if(back)r.queue.splice(j+1,0,{...back,stage:q.stage,reverse:q.reverse})
  }
  stopSound();paint4(r);if(!skip){burst5(ok);if(ok?voice6.right:voice6.wrong)pronounce(w.word)}
 }
 function weak4(r){
  const list=new Map()
- for(const e of r.history)if(e.kind!=="初识"&&(!e.ok||e.guess||e.help))list.set(e.id+'|'+e.kind,{...e,word:r.words.find(w=>w.id===e.id).word})
+ for(const e of r.history){
+  if(e.kind==="初识"||!(!e.ok||e.guess||e.help))continue
+  // 极端情况：另一标签页中途删了词，跳过该条而不是报错白屏
+  const w=r.words.find(w=>w.id===e.id)
+  if(w)list.set(e.id+'|'+e.kind,{...e,word:w.word})
+ }
  return [...list.values()]
 }
 async function sync4(r,end,checkpoint=false){
@@ -233,7 +243,14 @@ async function folioAction(a,v,b){
   if(a==='fxFix'&&r.lock){
    r.index++
    r.queue=r.queue.filter(x=>!(x.i===q.i&&x.kind===q.kind&&x.retry))
-   r.queue[0]={...prompt4(r,q.i,q.kind,true),reverse:q.reverse,stage:q.stage};r.lock=null;r.typed={};r.text='';return paint4(r)
+   // prompt4 在自然拼读缺拆音时返回 null（练习中途资料被改），此时放弃订正，直接进入下一题
+   const fix=prompt4(r,q.i,q.kind,true)
+   if(!fix){
+    r.queue.shift();r.lock=null;r.typed={};r.text=''
+    if(!r.queue.length)return await sync4(r,true)
+    return paint4(r)
+   }
+   r.queue[0]={...fix,reverse:q.reverse,stage:q.stage};r.lock=null;r.typed={};r.text='';return paint4(r)
   }
   if(a==='fxListen'||a==='fxSlow'){
    const ref=$('.work4'),uid=r.round,play=crypto.randomUUID();ref.dataset.play=play

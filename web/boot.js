@@ -12,4 +12,6 @@ addEventListener('error',e=>{if(!done&&(e.target?.id==='atlas-app'||e.target?.id
 addEventListener('unhandledrejection',()=>{if(!done)fail('学习桌暂时无法打开，请重试。')})
 document.addEventListener('DOMContentLoaded',()=>{if(failMessage)fail(failMessage)})
 let style=document.createElement('link');style.id='atlas-style';style.rel='stylesheet';style.media='print';style.href='/style.css?v=54';style.onload=()=>{style.media='all';styled=true;finish()};document.head.append(style)
+// 注册离线缓存（静态资源壳），失败不影响正常使用
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))
 })()
