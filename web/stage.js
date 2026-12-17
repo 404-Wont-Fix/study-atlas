@@ -9,7 +9,7 @@ function deal4(r){
  const page=r.hand||0,size=8,ids=r.newIds.slice(page*size,page*size+size),w=ids.includes(r.last)&&r.words[r.last],x=w&&lesson(w)
  return '<div class=dealRoom><div class=stack5>✧</div><div class=dealHand>'+ids.map((i,j)=>{
  const t=r.words[i],d=j-(ids.length-1)/2
- return btn('<span class=cardCore><span class=face4><em>'+serial(j+page*size)+' '+stamps[j%4]+'</em><b>'+E(t.word)+'</b><small>'+E(lesson(t).ipa)+'</small><i>'+(r.seen.includes(i)?'✓ 已看':'翻面')+'</i></span><span class="face4 back4"><em>'+stamps[j%4]+'</em><b>'+E(t.meaning)+'</b><small>'+E(lesson(t).pos)+'</small><i>↶ '+E(t.word)+'</i></span></span>','fxFlip:'+i,'dealCard '+(r.flips.includes(i)?'turned ':'')+(r.seen.includes(i)?'seen4 ':'')+(i===r.last&&r.flips.includes(i)?'lead5':''),'aria-pressed="'+r.flips.includes(i)+'" style="--origin:'+(-d*1)+';--angle:'+d*6+'deg;--lift:'+d*d*8+'px;--wait:'+j*65+'ms"')
+ return btn('<span class=drift54><span class=cardCore><span class=face4><em>'+serial(j+page*size)+' '+stamps[j%4]+'</em><b>'+E(t.word)+'</b><small>'+E(lesson(t).ipa)+'</small><i>'+(r.seen.includes(i)?'✓ 已看':'翻面')+'</i></span><span class="face4 back4"><em>'+stamps[j%4]+'</em><b>'+E(t.meaning)+'</b><small>'+E(lesson(t).pos)+'</small><i>↶ '+E(t.word)+'</i></span></span></span>','fxFlip:'+i,'dealCard '+(r.flips.includes(i)?'turned ':'')+(r.seen.includes(i)?'seen4 ':'')+(i===r.last&&r.flips.includes(i)?'lead5':''),'aria-pressed="'+r.flips.includes(i)+'" style="--origin:'+(-d*1)+';--angle:'+d*6+'deg;--lift:'+d*d*8+'px;--wait:'+j*65+'ms"')
  }).join('')+'</div></div><footer class=handInfo5>'+split('<b>第 '+(page+1)+' / '+Math.ceil(r.newIds.length/8)+' 批　已浏览 '+r.seen.length+' / '+r.newIds.length+'</b>'+(page?btn('‹ 上一批','fxHand:'+(page-1)):'')+(w?'<div>'+btn(voice5+' '+E(w.word),'fxSay')+'　'+E([x.ipa,x.pos,w.meaning,x.guide,w.example].filter(Boolean).join(' · '))+'</div>':'<span>逐张翻开卡片，听读并记住释义。</span>')+(r.newIds.length>(page+1)*size?btn('下一批 ›','fxHand:'+(page+1)):'')+btn('确认收牌 →','fxCollect','primary',complete51(r)?'':'disabled'))+'</footer>'
 }
 function typewriter5(paper){
@@ -45,3 +45,44 @@ document.addEventListener('input',e=>{
  const c=e.inputType==='deleteContentBackward'?'back':e.target.value.slice(-1).toLowerCase()
  if(/^(back|[a-z])$/.test(c))$('[data-a="nxKey:'+c+'"]')?.animate([{transform:'translateY(5px)',background:'#bc7438'},{}],150)
 })
+
+// Sample the stationary button layout. Only the inner sleeve moves.
+;(()=>{
+ const enabled=matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)')
+ let hand,frame,x,y
+ function reset(){
+  cancelAnimationFrame(frame);frame=0
+  if(hand)for(const c of hand.children)for(const p of ['layer','push','rise','zoom','shade'])c.style.removeProperty('--'+p)
+  hand=null
+ }
+ function update(){
+  frame=0
+  if(!hand?.isConnected||hand.matches('.gather')||!enabled.matches)return reset()
+  const rect=hand.getBoundingClientRect()
+  const slots=Array.from(hand.children,c=>{
+   const w=c.offsetWidth,h=c.offsetHeight
+   const dx=(rect.left+c.offsetLeft+w/2-x)/w,dy=(rect.top+c.offsetTop+h/2-y)/h
+   return {c,w,dx,dy,d:Math.hypot(dx,dy*1.5)}
+  })
+  if(!slots.some(s=>Math.abs(s.dx)<.66&&s.dy<.87&&s.dy>-.82))return reset()
+  for(const {c,w,dx,d} of slots){
+   const weight=c.matches('.lead5')?0:Math.exp(-1.25*d*d)
+   c.style.setProperty('--layer',weight>.025?String(5+Math.round(100*weight)):'auto')
+   c.style.setProperty('--rise',-w*.19*weight+'px')
+   c.style.setProperty('--push',w*.22*dx*weight+'px')
+   c.style.setProperty('--zoom',1+.135*weight)
+   c.style.setProperty('--shade',.42*weight)
+  }
+ }
+ document.addEventListener('pointermove',e=>{
+  const next=e.pointerType==='mouse'&&enabled.matches&&e.target.closest('.dealRoom')?.querySelector('.dealHand:not(.gather)')
+  if(next!==hand&&hand)reset()
+  if(!next||e.buttons)return
+  hand=next;x=e.clientX;y=e.clientY
+  if(!frame)frame=requestAnimationFrame(update)
+ },{passive:true})
+ document.addEventListener('click',reset,true)
+ for(const type of ['keydown','pointercancel','pointerleave'])document.addEventListener(type,reset)
+ window.addEventListener('blur',reset);window.addEventListener('resize',reset)
+ enabled.addEventListener('change',reset)
+})()

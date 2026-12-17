@@ -109,3 +109,51 @@ html .screen7 .prefs{gap:16px;grid-template-columns:minmax(0,1.3fr) minmax(350px
 @media(max-width:860px){
  html body .work4:not(.finale5)>.hud5{margin-bottom:clamp(0px,calc(12dvh - 64px),46px)}
 }
+
+/* Initial deal only. The frame spans both grid rows, below the HUD. */
+html body .work4:not(.finale5):has(>.dealRoom){
+ --edge:clamp(8px,1vmin,12px);
+ height:100dvh;min-height:0;padding:0 var(--edge) max(var(--edge),env(safe-area-inset-bottom));
+ grid-template: auto minmax(0,1fr) auto / minmax(0,1fr)
+}
+html body .work4:not(.finale5):has(>.dealRoom)>.hud5{margin:0 max(6px,calc(3vw - var(--edge))) var(--edge)}
+.work4:has(>.dealRoom)::after{
+ content:"";grid-area:2/1/4/2;pointer-events:none;min-height:0;border-radius:18px;
+ box-shadow:inset 0 0 0 5px #233931,inset 0 0 0 6px #c6a465;
+ background:radial-gradient(ellipse,#1b6351,transparent 73%);z-index:-1
+}
+html body .work4>.dealRoom{grid-area:2/1;container-type:size;min-height:0;height:100%;box-shadow:none;background:none;align-items:center}
+html body .work4:not(.finale5)>.handInfo5{grid-area:3/1;margin:0 0 clamp(16px,4.1dvh,46px);width:min(1030px,calc(100% - 36px))}
+.dealRoom .stack5{top:8cqh;width:min(93px,12cqh);height:auto;aspect-ratio:93/125;font-size:min(40px,5cqh)}
+html body .work4 .dealRoom .dealHand{
+ position:relative;align-items:center;flex-wrap:nowrap;gap:0;padding:0;
+ top:9cqh;--size:min(17cqw,29cqh,210px);--curve:min(1cqh,8px)
+}
+html body .work4 .dealRoom .dealHand:has(:nth-child(7)){--size:min(13.6cqw,28cqh,190px);--curve:min(.67cqh,6px)}
+html body .work4 .dealRoom .dealHand .dealCard.dealCard{
+ width:var(--size);height:auto;min-height:0;filter:none;z-index:var(--layer,auto);
+ transform:translateY(calc(var(--origin)*var(--origin)*var(--curve))) rotate(var(--angle))
+}
+html body .work4 .dealRoom .dealHand .dealCard+.dealCard{margin-left:calc(var(--size)*-.24)}
+html body .work4 .dealRoom .dealHand .dealCard.turned.lead5{transform:translateY(max(-32px,-4cqh)) scale(1.09);z-index:4}
+.drift54{position:absolute;inset:0;perspective:850px;border-radius:12px;transition:transform .21s ease-out,box-shadow .23s ease-out}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .dealHand:not(.gather) .dealCard:not(.lead5) .drift54{
+  transform:translate(var(--push,0px),var(--rise,0px)) scale(var(--zoom,1));
+  box-shadow:0 16px 24px rgb(0 10 8 / var(--shade,0))
+ }
+}
+@media(max-width:700px) and (orientation:portrait){
+ html body .work4 .dealRoom .dealHand:is(.dealHand,:has(:nth-child(7))){flex-wrap:wrap;--size:min(26cqw,19cqh);--curve:0px;row-gap:5cqh;top:10cqh}
+ html body .work4 .dealRoom .dealHand .dealCard.dealCard:not(.lead5){transform:rotate(calc(var(--angle)*.22))}
+ html body .work4 .dealRoom .dealHand .dealCard:nth-child(4n+1){margin-left:0}
+ html body .work4 .dealRoom .dealHand .dealCard.turned.lead5{transform:translateY(-1.6cqh) scale(1.06)}
+}
+@media(max-width:700px),(max-height:550px){
+ html body .work4:not(.finale5)>.handInfo5{padding:7px 9px;margin-bottom:16px}
+ .work4>.handInfo5 .split{gap:6px;font-size:12px}
+ html .work4 .handInfo5 button{padding:6px 9px}
+ .work4>.handInfo5 .split>div{max-height:54px;min-width:38%}
+ .dealRoom .face4 b{font-size:clamp(12px,4cqh,17px)}
+ .dealRoom .face4 em,.dealRoom .face4 i{font-size:10px}
+}

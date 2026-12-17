@@ -29,7 +29,7 @@ setInterval(()=>{
 },1000)
 function loadSounds(){
  return soundReady??=new Promise((resolve,reject)=>{
-  const s=document.createElement('script');s.src='/sounds.js?v=53';s.onload=resolve;s.onerror=()=>{soundReady=null;reject(Error('教学资料加载失败，请刷新重试'))};document.head.append(s)
+  const s=document.createElement('script');s.src='/sounds.js?v=54';s.onload=resolve;s.onerror=()=>{soundReady=null;reject(Error('教学资料加载失败，请刷新重试'))};document.head.append(s)
  })
 }
 let poolCache,studyTool,quiz,seqPlay=0,quickWord,toolToken=0,trainingSync
