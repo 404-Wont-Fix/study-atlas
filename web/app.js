@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s),root=$('#root'),ls=localStorage,standard=lo
 const paths=['M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z','M5 3h10l4 4v14H5zM9 11h6M9 15h6M14 3v5h5','M3 12a9 9 0 1 0 3-7L3 8M3 3v5h5M12 7v5l4 2','M5 3h14v18l-7-5-7 5zM10 8l4 4m0-4-4 4','M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5','M4 20V10m8 10V4m8 16v-6','M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14','M4 6h16M4 12h16M4 18h16M9 4v4m6 2v4m-7 2v4','M21 12a9 9 0 1 1-9-9 9 9 0 0 0 9 9z','M21 11a9 9 0 1 0-2 7M21 4v7h-7','M4 12h16m-7-7 7 7-7 7','M4 12l5 5L20 6']
 const icon=i=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+paths[i]+'"/></svg>',logo='<div class="logo"><i>'+icon(6)+'</i><span>拾页<small>STUDY ATLAS</small></span></div>'
 
-const E=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),btn=(label,a,cls='',extra='')=>'<button type=button data-a="'+E(a)+'" class="'+cls+'" '+extra+'>'+label+'</button>',card=(s,c='')=>'<section class="card '+c+'">'+s+'</section>',row=s=>'<div class=row>'+s+'</div>',split=s=>'<div class=split>'+s+'</div>',tag=s=>'<span class=pill>'+E(s)+'</span>',empty=(s='暂无记录',i=6)=>'<div class=empty><div class=tile>'+icon(i)+'</div>'+s+'</div>',bar=n=>'<div class=bar><i style="width:'+n+'%"></i></div>',pct=(n,d)=>d?Math.round(n/d*100)+'%':'—',sum=(a,k)=>a.reduce((s,x)=>s+x[k],0),time=n=>[Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(x=>String(x).padStart(2,'0')).join(':'),date=x=>new Date(x.replace(' ','T')+'Z').toLocaleString('zh-CN',{hour12:false}),choose=(id,list,v)=>'<select aria-label="'+E(list[0]?.[1])+'" id="'+id+'">'+list.map(([k,t])=>'<option value="'+E(k)+'" '+(v==k?'selected':'')+'>'+E(t)+'</option>').join('')+'</select>'
+const E=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),btn=(label,a,cls='',extra='')=>'<button type=button data-a="'+E(a)+'" class="'+cls+'" '+extra+'>'+label+'</button>',card=(s,c='')=>'<section class="card '+c+'">'+s+'</section>',row=s=>'<div class=row>'+s+'</div>',split=s=>'<div class=split>'+s+'</div>',tag=(s,c='')=>'<span class="pill'+(c?' '+c:'')+'">'+E(s)+'</span>',empty=(s='暂无记录',i=6)=>'<div class=empty><div class=tile>'+icon(i)+'</div>'+s+'</div>',bar=n=>'<div class=bar><i style="width:'+n+'%"></i></div>',pct=(n,d)=>d?Math.round(n/d*100)+'%':'—',sum=(a,k)=>a.reduce((s,x)=>s+x[k],0),time=n=>[Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(x=>String(x).padStart(2,'0')).join(':'),date=x=>new Date(x.replace(' ','T')+'Z').toLocaleString('zh-CN',{hour12:false}),choose=(id,list,v)=>'<select aria-label="'+E(list[0]?.[1])+'" id="'+id+'">'+list.map(([k,t])=>'<option value="'+E(k)+'" '+(v==k?'selected':'')+'>'+E(t)+'</option>').join('')+'</select>'
 let base=standard,prefix=location.origin+'|owner|',H,page=0,sub='',cache={},drafts=[],D,P,db,token='',timer,toastTimer,release,busy=false,filter='',kind='',query='',day='',currentId,stamp=0,epoch=0
 function toast(s){let t=$('#toast');t.textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.textContent='',4200)}
 function theme(){document.documentElement.classList.toggle('dark',ls.theme==='dark'||(!ls.theme||ls.theme==='auto')&&matchMedia('(prefers-color-scheme: dark)').matches)}
@@ -140,7 +140,11 @@ await save();let r=await api('attempt',D.pending);if(r.id!==D.id)throw Error('�
 await local('delete','d:'+D.p+':'+D.v+':'+D.id);$('dialog').close();stop();reset();currentId=r.id;page=9;cache={};await home()
 }catch(e){$('dialog').close();if(page===8&&H){$('#view').innerHTML=exam();renderRich()}toast(e.message+' · '+(page===8?'草稿已保留':'请刷新记录'))}finally{busy=false}}
 function answerStatus(r){return r.c==='unknown'?'主动不会':r.c==='guessed'?(r.earned?'猜对':'猜错'):r.chosen==='[]'?'漏答':r.earned?'正常答对':'正常答错'}
-function detail(q,r,i,groups){return card(split(tag(answerStatus(r))+'<small>第 '+(i+1)+' 题 · '+r.earned+' / '+q.pts+' 分 '+(r.flag?'★':'')+'</small>')+(q.g&&groups?rich(groups[q.g]):'')+rich(q.stem)+Object.entries(q.o||{}).map(([k,v])=>row('<b>'+E(k)+'</b>'+rich(v))).join('')+'<hr><b>你的答案 '+E(JSON.parse(r.chosen).map((x,i)=>q.t==='fill'?(i+1)+'. '+(x||'未填'):x).join('、')||'—')+'　标准答案 '+E(q.a.map((x,i)=>q.t==='fill'?(i+1)+'. '+x.join(' / '):x).join('、'))+'</b>'+(r.pair?'<p>曾在 '+E(JSON.parse(r.pair).join(' 和 '))+' 之间犹豫</p>':'')+rich(q.why)+'<small>'+E(q.tags.join(' · '))+'</small>')}
+// 答题状态的中文显示名：界面上只说「正确 / 错误」，筛选值仍沿用后端约定的旧字符串
+const statusLabel={正常答对:'正确',正常答错:'错误'}
+// 状态标签：正确=绿色，错误=红色，猜对/猜错/不会/漏答保持中性色
+const answerTag=r=>{const s=answerStatus(r);return tag(statusLabel[s]||s,s==='正常答对'?'ok':s==='正常答错'?'bad':'')}
+function detail(q,r,i,groups){return card(split(answerTag(r)+'<small>第 '+(i+1)+' 题 · '+r.earned+' / '+q.pts+' 分 '+(r.flag?'★':'')+'</small>')+(q.g&&groups?rich(groups[q.g]):'')+rich(q.stem)+Object.entries(q.o||{}).map(([k,v])=>row('<b>'+E(k)+'</b>'+rich(v))).join('')+'<hr><b>你的答案 '+E(JSON.parse(r.chosen).map((x,i)=>q.t==='fill'?(i+1)+'. '+(x||'未填'):x).join('、')||'—')+'　标准答案 '+E(q.a.map((x,i)=>q.t==='fill'?(i+1)+'. '+x.join(' / '):x).join('、'))+'</b>'+(r.pair?'<p>曾在 '+E(JSON.parse(r.pair).join(' 和 '))+' 之间犹豫</p>':'')+rich(q.why)+'<small>'+E(q.tags.join(' · '))+'</small>')}
 function task(t){return '<div class=line>'+split(E(t.k)+'<small>'+E(t.due)+' · '+E(t.p)+'</small>')+rich(t.advice)+'</div>'}
 
 const prefIcon=(d,size=19)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>'
@@ -626,11 +630,11 @@ async function directory(){
 }
 async function errors(reuse=false){
  if(!sub)return directory()
- if(!reuse)$('#tools').innerHTML=row(search('题干或知识点')+choose('filter',[['','全部待巩固'],...['正常答错','猜错','猜对','主动不会','漏答'].map(t=>[t,t])],filter))
+ if(!reuse)$('#tools').innerHTML=row(search('题干或知识点')+choose('filter',[['','全部待巩固'],...['正常答错','猜错','猜对','主动不会','漏答'].map(t=>[t,statusLabel[t]||t])],filter))
  const rows=await shelf('errors')
  return '<div class=bindList>'+rows.map(r=>{
  const q=JSON.parse(r.question)
- return '<details class=miss><summary>'+stampLabel('Q '+serial(r.i))+'<span>'+E(q.stem)+'</span>'+tag(answerStatus(r))+'</summary><div class=inside>'+split('<small>'+E(r.p)+' · '+date(r.created)+'</small>'+btn('原卷详情 ↗','result:'+r.id,'link'))+rich(r.material)+detail(q,r,r.i)+'</div></details>'
+ return '<details class=miss><summary>'+stampLabel('Q '+serial(r.i))+'<span>'+E(q.stem)+'</span>'+answerTag(r)+'</summary><div class=inside>'+split('<small>'+E(r.p)+' · '+date(r.created)+'</small>'+btn('原卷详情 ↗','result:'+r.id,'link'))+rich(r.material)+detail(q,r,r.i)+'</div></details>'
  }).join('')+'</div>'+(rows.length?'':empty('没有符合条件的题目',3))
 }
 async function mastery(reuse=false){
@@ -678,10 +682,10 @@ async function result(){
  if(seq!==renderId)return ''
  cache['result/'+id]={a,doc,rows,changes};const n=t=>rows.filter(r=>answerStatus(r)===t).length
  const labels=['正常答对','正常答错','猜对','猜错','主动不会','漏答']
- $('#tools').innerHTML=split('<strong class=shortTitle>'+E(a.title)+' · v'+a.v+'</strong>'+row(choose('filter',[['','全部题目'],...labels.map(t=>[t,t+' '+n(t)])],filter)+btn('返回记录','nav:2')))
+ $('#tools').innerHTML=split('<strong class=shortTitle>'+E(a.title)+' · v'+a.v+'</strong>'+row(choose('filter',[['','全部题目'],...labels.map(t=>[t,(statusLabel[t]||t)+' '+n(t)])],filter)+btn('返回记录','nav:2')))
  const items=rows.filter(r=>!filter||answerStatus(r)===filter)
  const detailRows=sliceRows(items,4)
- const summary=card(stampLabel('SCORE SHEET  /  成绩单')+'<div class=totalInk>'+a.score+'<small> / '+a.total+'</small></div>'+bar(a.score/a.total*100)+split('<b>得分率 '+pct(a.score,a.total)+'</b><small>'+time(a.seconds)+'</small>')+'<div class=tally>'+labels.map(t=>'<div>'+t+'<b>'+n(t)+'</b></div>').join('')+'</div><div class=numbers>'+items.map((r,i)=>btn(r.i+1,'locate:'+i,(r.c==='guessed'?'guess':r.earned?'good':answerStatus(r)==='漏答'?'miss':'bad')+(Math.floor(i/4)===leaf?' currentSet':''),'title="'+answerStatus(r)+'"')).join('')+'</div>'+changes.map(x=>'<p>重判 v'+x.revision+' · '+E(x.reason)+' · 原分 '+sum(rows,'original')+'</p>').join('')+btn('再做一次','start:'+a.p,'link'),'receipt')
+ const summary=card(stampLabel('SCORE SHEET  /  成绩单')+'<div class=totalInk>'+a.score+'<small> / '+a.total+'</small></div>'+bar(a.score/a.total*100)+split('<b>得分率 '+pct(a.score,a.total)+'</b><small>'+time(a.seconds)+'</small>')+'<div class=tally>'+labels.map(t=>'<div>'+(statusLabel[t]||t)+'<b>'+n(t)+'</b></div>').join('')+'</div><div class=numbers>'+items.map((r,i)=>btn(r.i+1,'locate:'+i,(r.c==='guessed'?'guess':r.earned?'good':answerStatus(r)==='漏答'?'miss':'bad')+(Math.floor(i/4)===leaf?' currentSet':''),'title="'+(statusLabel[answerStatus(r)]||answerStatus(r))+'"')).join('')+'</div>'+changes.map(x=>'<p>重判 v'+x.revision+' · '+E(x.reason)+' · 原分 '+sum(rows,'original')+'</p>').join('')+btn('再做一次','start:'+a.p,'link'),'receipt')
  return '<div class=scoreLayout>'+summary+'<div class=stack>'+(detailRows.map(r=>'<section class=resultitem id="r'+r.i+'">'+detail(doc.q[r.i],r,r.i,doc.groups)+'</section>').join('')||empty('没有此类题目'))+'</div></div>'
 }
 function subjectForm(x){

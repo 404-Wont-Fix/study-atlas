@@ -412,3 +412,8 @@ dialog:has(.removal){width:min(552px,94vw);padding:5px;background:var(--bg);bord
 .hiddenInk span{visibility:hidden}
 @media(min-width:901px) and (max-height:810px){.studio .indexRail nav button:nth-child(n){margin-top:0;min-height:34px;padding-block:6px}}
 @media(max-width:820px){.recall .wordGrid,.wordGrid,.labGrid{grid-template-columns:minmax(0,1fr);margin:10px 0}.wordLedger{max-height:none}.ladder,.labNote:last-child{transform:none}.wordBody{min-height:300px}.wordLedger>.split{gap:6px}}
+/* 答题状态标签配色：正确=绿色，错误=红色，猜对/猜错/不会/漏答沿用默认色 */
+.pill.ok{background:#22a06b22;color:#147a4c}
+.pill.bad{background:#dd3d2022;color:#b0361f}
+html.dark .pill.ok{background:#46d68c26;color:#82e6b1}
+html.dark .pill.bad{background:#ff6a5226;color:#ffa394}
