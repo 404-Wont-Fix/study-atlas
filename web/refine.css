@@ -88,3 +88,24 @@ html .exam .read6.playing{background:#245846;color:#fff4d4}
  .wizard6 .scope6 input{flex:none}
 }
 @media(prefers-reduced-motion:reduce){html .studio .exam .question{animation:none}}
+::highlight(reading53){background:#ffdc77;color:#202a20;text-decoration:underline #bc551b 2px}
+.marker53{position:fixed;background:#ecac2966;border-bottom:2px solid #dd6920;pointer-events:none;z-index:6}
+html .exam .read6.estimated53:after{content:'停止 · 估时'}
+html .screen7 .prefs{gap:16px;grid-template-columns:minmax(0,1.3fr) minmax(350px,1fr)}
+.screen7 .prefs>.p-panel:not(.p-ticket){padding:21px 24px}
+.screen7 .prefs .p-ticket{grid-row:1;grid-column:2}
+.screen7 .prefs .p-preferences{grid-row:1;grid-column:1}
+.screen7 .prefs .p-body{flex:1}
+.screen7 .prefs .studio6{gap:10px 24px}
+@media(max-width:900px){
+ html .screen7 .prefs{grid-template-columns:minmax(0,1fr)}
+ .screen7 .prefs .p-ticket{grid-column:1;grid-row:auto}
+ .screen7 .prefs>.p-panel:not(.p-ticket){padding:16px}
+}
+@media(min-width:861px){
+ html body .work4:not(.finale5){grid-template-rows:auto minmax(390px,min(67dvh,670px)) auto}
+ html body .work4:not(.finale5)>.hud5{margin-bottom:clamp(0px,calc(18dvh - 92px),82px)}
+}
+@media(max-width:860px){
+ html body .work4:not(.finale5)>.hud5{margin-bottom:clamp(0px,calc(12dvh - 64px),46px)}
+}

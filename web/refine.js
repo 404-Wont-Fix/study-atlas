@@ -36,9 +36,6 @@ document.addEventListener('change',e=>{
  else if(k==='cards')ls.sayNew=x.checked?'yes':'no'
  else if(k){voice6[k]=x.checked;saveAudio6()}
 })
-function speakable6(raw){
- return String(raw||'').replace(/https?:\/\/\S+|```[\s\S]*?```|\$[^$]*\$|<[^>]*>/g,' ').replace(/_{2,}|\[\s*\]|\{\{.*?\}\}|[（(]\s*[）)]/g,', blank, ').replace(/[^A-Za-z0-9\s.,?!’'\-:;]/g,' ').replace(/\s+/g,' ').trim()
-}
 function readBtn6(i,key,label,raw){
  if(P.s!==english()?.s||!/[a-z]{2}/i.test(String(raw)))return ''
  return btn(voice5+'<span>'+label+'</span>','vxExam:'+i,'read6','data-read="'+E(key)+'" aria-label="朗读'+label+'"')
@@ -48,12 +45,12 @@ async function voiceAction6(a,i,b){
  if(a==='vxExam'){
   const q=P.q[i],k=b.dataset.read
   if(page!==8||P.s!==english()?.s||!q)return
-  const text=speakable6(k==='stem'?q.stem:k==='passage'?P.groups?.[q.g]:q.o?.[k])
-  if(!text)return toast('这里没有可朗读的英文')
-  const pieces=text.match(/.{1,190}(?:\s|$)|.{1,190}/g)||[]
+  const box=k==='stem'?b.closest('.question').querySelector('.stem6 .rich'):k==='passage'?b.closest('.material').querySelector('.rich'):b.closest('.choice6').querySelector('.rich')
+  const pieces=box?examTrack53(box):[]
+  if(!pieces.length)return toast('这里没有可朗读的英文')
   const id=++examSpeech6
   for(const part of pieces){
-   if(id!==examSpeech6||!b.isConnected||!await pronounce(part,{el:b}))break
+   if(id!==examSpeech6||!b.isConnected||!await pronounce(part.text,{el:b,words:part.words}))break
   }
   return
  }
@@ -131,3 +128,68 @@ document.addEventListener('keydown',e=>{
   }
  }
 })
+// Map the spoken string back to visible exam text, excluding buttons and math.
+function examTrack53(root){
+ const tokens=[],walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT)
+ let node,text=''
+ while(node=walker.nextNode()){
+  if(node.parentElement.closest('button,pre,.katex,script,[hidden],[aria-hidden=true]'))continue
+  const clean=node.data.replace(/https?:\/\/\S+|`{3}[\s\S]*?`{3}|\$[^$]*\$|<[^>]*>/g,m=>' '.repeat(m.length))
+  if(text)text+=' '
+  let pos=0
+  for(const m of clean.matchAll(/_{2,}|\[\s*\]|\{\{.*?\}\}|[（(]\s*[）)]|[A-Za-z0-9]+(?:['’\-][A-Za-z0-9]+)*/g)){
+   text+=clean.slice(pos,m.index).replace(/[^.,?!:;\-]/g,' ').replace(/\s+/g,' ')
+   const blank=!/^[a-z0-9]/i.test(m[0])
+   if(blank)text+=', '
+   text=text.trimStart()
+   const word=blank?'blank':m[0]
+   tokens.push({at:text.length,word,node,start:m.index,end:m.index+m[0].length})
+   text+=word+(blank?', ':'')
+   pos=m.index+m[0].length
+  }
+  text+=clean.slice(pos).replace(/[^.,?!:;\-]/g,' ').replace(/\s+/g,' ')
+ }
+ const chunks=[]
+ for(let i=0;i<tokens.length;){
+  const start=i?tokens[i].at:0
+  let j=i+1
+  while(j<tokens.length&&tokens[j].at+tokens[j].word.length-start<=190)j++
+  chunks.push({text:text.slice(start,tokens[j]?.at??text.length).trimEnd(),words:tokens.slice(i,j).map(t=>({...t,at:t.at-start}))})
+  i=j
+ }
+ return chunks
+}
+function follow53(words,rate,button){
+ let timer,index=-1,native=false,marker
+ function clear(){
+  clearTimeout(timer);window.CSS?.highlights?.delete('reading53');marker?.remove()
+  button.classList.remove('estimated53')
+ }
+ function paint(i){
+  if(i===index||!words[i])return
+  const {node,start,end}=words[i]
+  if(!node.isConnected)return clear()
+  index=i
+  const range=document.createRange()
+  range.setStart(node,start);range.setEnd(node,end)
+  if(window.CSS?.highlights&&window.Highlight)CSS.highlights.set('reading53',new Highlight(range))
+  else{
+   const rect=range.getBoundingClientRect()
+   if(!marker){marker=document.createElement('i');marker.className='marker53';document.body.append(marker)}
+   Object.assign(marker.style,{top:rect.top+'px',left:rect.left+'px',width:rect.width+'px',height:rect.height+'px'})
+  }
+ }
+ function tick(i){
+  if(native||!words[i])return
+  paint(i)
+  if(i>0)button.classList.add('estimated53')
+  timer=setTimeout(()=>tick(i+1),(225+words[i].word.length*34)/rate)
+ }
+ return {clear,start(){if(!native)tick(0)},boundary(e){
+  if(e.name==='sentence'||!Number.isInteger(e.charIndex))return
+  const i=words.findLastIndex(w=>w.at<=e.charIndex)
+  if(i<0)return
+  if(i===0){if(index<0)paint(0);return}
+  native=true;clearTimeout(timer);button.classList.remove('estimated53');paint(i)
+ }}
+}

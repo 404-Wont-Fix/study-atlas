@@ -14,21 +14,21 @@ function stopSound(){
  document.querySelectorAll('.playing').forEach(x=>x.classList.remove('playing'))
  feedbackAudio('')
 }
-function sound(src,{speech=false,rate=1,loop=false,el}={}){
+function sound(src,{speech=false,rate=1,loop=false,el,words}={}){
  if(recorder?.state==='recording'){feedbackAudio('请先停止录音');return Promise.resolve(false)}
  stopSound()
  const seq=speechSeq
  return new Promise(resolve=>{
-  let timeout
+  let timeout,tracking
   const finish=(ok,msg='')=>{
    clearTimeout(timeout)
    if(seq!==speechSeq)return resolve(false)
-   finishTrack=null
+   tracking?.clear();finishTrack=null
    feedbackAudio(msg);el?.classList.remove('playing')
    if(ok&&loop&&$('#repeatVoice')?.checked){setTimeout(()=>{if(seq===speechSeq)sound(src,{speech,rate,loop,el})},500)}
    resolve(ok)
   }
-  finishTrack=()=>{clearTimeout(timeout);resolve(false)}
+  finishTrack=()=>{tracking?.clear();clearTimeout(timeout);resolve(false)}
   try{
    el?.classList.add('playing');if($('#soundStatus'))feedbackAudio('播放中')
    if(speech){
@@ -37,7 +37,8 @@ function sound(src,{speech=false,rate=1,loop=false,el}={}){
     const u=new SpeechSynthesisUtterance(src),list=voices(),voice=list.find(v=>v.voiceURI===voiceID)||list.find(v=>v.lang===voice6.lang&&v.localService)||list.find(v=>v.lang===voice6.lang)||list.find(v=>v.lang==='en-GB'&&v.localService)||list.find(v=>v.lang==='en-GB')||list[0]
     if(voice)u.voice=voice
     u.lang=voice?.lang||'en-GB';u.rate=rate;u.volume=voice6.volume;u.pitch=voice6.pitch
-    u.onstart=()=>{if(seq===speechSeq)el?.closest('.work4')?.classList.add('receiving')};u.onend=()=>finish(true);u.onerror=()=>finish(false,'朗读失败，请检查英语语音包、音色及音量。')
+    if(words){tracking=follow53(words,rate,el);u.onboundary=e=>{if(seq===speechSeq&&finishTrack)tracking.boundary(e)}}
+    u.onstart=()=>{if(seq===speechSeq&&finishTrack){tracking?.start();el?.closest('.work4')?.classList.add('receiving')}};u.onend=()=>finish(true);u.onerror=()=>finish(false,'朗读失败，请检查英语语音包、音色及音量。')
     window.speechSynthesis.speak(u)
     timeout=setTimeout(()=>{if(seq===speechSeq){finish(false,'朗读超时，请更换音色');window.speechSynthesis.cancel()}},Math.max(12000,src.length*950))
    }else{
