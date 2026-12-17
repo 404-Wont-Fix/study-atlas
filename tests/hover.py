@@ -41,5 +41,18 @@ try:
    print("reading and audio hover OK")
    c.click();t.wait_for_timeout(500);c.hover();t.wait_for_timeout(120);assert zoomed()
    print("Dock restored")
+   t.evaluate("""()=>{let r=readRound();r.words.push({...r.words[0],word:'bus',meaning:'公共汽车'});r.newIds=[0,1,2,3];r.flips=[];r.last=null;paint4(r)}""")
+   t.wait_for_timeout(900)
+   cards=l('.dealCard')
+   for i in [0,1,3,2,2]:
+    cards.nth(i).click();t.wait_for_timeout(410)
+   assert l('.turned').count()==3 and not l('.lead5').count()
+   for i in [1,2,0,3,1]:
+    target=cards.nth(i);target.hover(position={'x':target.bounding_box()['width']*.48,'y':target.bounding_box()['height']*.7})
+    t.wait_for_timeout(250)
+    layers=cards.evaluate_all("cs=>cs.map(c=>parseInt(getComputedStyle(c).zIndex)||0)")
+    print(i,layers)
+    assert layers[i]>max(layers[:i]+layers[i+1:])
+   t.mouse.move(2,2);t.wait_for_timeout(300);assert not zoomed()
   finally:pass
 finally:s.terminate()

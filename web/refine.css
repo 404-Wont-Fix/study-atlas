@@ -5,8 +5,6 @@ html body .depot5{min-height:calc(100dvh - 130px);grid-template-rows:minmax(235p
 .depot5 .lexicon5 p{margin:10px 0}
 html .depot5 .line5{padding-block:9px}
 .depot5 .ticket5{min-width:255px}
-html .work4 .dealHand .dealCard:not(.turned):hover{transform:translateY(var(--lift)) rotate(var(--angle));z-index:auto;filter:brightness(1.03)}
-html .work4 .dealHand .dealCard.turned:not(.lead5):hover{transform:translateY(var(--lift)) rotate(var(--angle));z-index:2}
 .work4 .flare5 canvas{width:100%;height:100%;display:block;pointer-events:none}
 html body .work4:not(.finale5){grid-template-rows:auto minmax(390px,min(67dvh,670px)) auto;align-content:start}
 html .work4:not(.finale5) :is(.actions4,.handInfo5){width:min(1030px,96%);justify-self:center;border:1px solid #dbc39245;background:#101918d9;border-radius:18px;padding:12px 20px;box-shadow:0 8px 30px #040b0c42}
@@ -81,7 +79,6 @@ html .exam .read6.playing{background:#245846;color:#fff4d4}
  html body .depot5{grid-template-rows:auto auto auto}.prefs .studio6{grid-template-columns:1fr}
  .scope6{grid-template-columns:1fr 1fr}.limits6{grid-template-columns:1fr}
  html body .work4:not(.finale5){grid-template-rows:auto minmax(390px,1fr) auto;padding-bottom:12px}
- html .work4 .dealHand .dealCard:not(.turned):hover,html .work4 .dealHand .dealCard.turned:not(.lead5):hover{transform:rotate(calc(var(--angle)*.28))}
  html .turn6 button{min-width:0;padding:8px}.turn6 .row{gap:8px}
  html .exam .read6 span{display:none}.choice6{gap:4px}
  html .wizard6 .scope6>:is(label,button){padding:9px;font-size:13px}
@@ -160,3 +157,7 @@ html body .work4 .dealRoom .dealHand .dealCard.turned.lead5{transform:translateY
 /* Keep the audio control and its focus outline inside the scrollport. */
 .work4>.handInfo5 .split>div:has([data-a="fxSay"]){padding:6px;margin:-6px}
 .work4>.handInfo5 .split [data-a="fxSay"]:hover{transform:none;background:#fff2}
+/* Neighbours use layers 5–105. Keep the pointer target below the reading card (110). */
+@media (hover:hover) and (pointer:fine){
+ .work4 .dealRoom .dealHand:not(.gather):not(:has(>.lead5))>.dealCard:hover{z-index:108}
+}
