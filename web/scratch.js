@@ -252,11 +252,11 @@ function scratchApplyUI(){
  if(exp)exp.disabled=!ok
  if(scratchCanvas)scratchCanvas.style.cursor=scratchHand?'default':scratchTool==='eraser'?'cell':'crosshair'
  if(scratchCue)scratchCue.textContent=scratchSkin==='paper'?'拖动书写 · 纸张样式可切换':'拖动书写 · 点「手」可操作原页面'
- const trigger=document.querySelector('[data-a="scratch"]')
- if(trigger){
+ const triggers=document.querySelectorAll('[data-a="scratch"]')
+ triggers.forEach(trigger=>{
   trigger.classList.toggle('active',scratchOn)
   trigger.setAttribute('aria-pressed',String(scratchOn))
- }
+ })
 }
 
 function scratchSetSkin(skin){

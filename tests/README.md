@@ -14,6 +14,8 @@ node tests/folio.mjs
 ```sh
 python tests/browser.py
 python tests/scratch.py
+python tests/scroll.py
+python tests/mobile.py
 python tests/tabs.py
 python tests/journey.py
 python tests/controls.py

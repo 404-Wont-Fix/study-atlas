@@ -57,6 +57,7 @@ html .studio .exam .stack{gap:14px}
 html .turn6 button{min-width:114px;border-radius:30px}
 html .turn6 button:last-child{background:#255748;color:#fff2ce}
 html .studio .exam .question{padding:clamp(18px,2.7vw,42px);background:linear-gradient(90deg,#b644280c 0 6px,transparent 6px),var(--card);border-radius:5px 16px 16px 5px;border-left:3px solid #33715e;scroll-margin-top:66px;box-shadow:0 3px var(--line);animation:leaf6 .18s ease-out}
+html .studio .exam .question[data-now]{content-visibility:visible}
 .exam .serial6{font:italic 700 34px/1 Georgia;color:var(--accent);padding-right:9px;border-right:1px solid var(--line)}
 .exam .stem6,.exam .material{line-height:1.85;overflow-wrap:anywhere;max-width:76ch;margin:18px 0}
 .exam .stem6{font-size:clamp(17px,1.38vw,22px);font-weight:550}

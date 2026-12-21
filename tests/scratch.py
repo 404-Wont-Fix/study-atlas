@@ -31,7 +31,12 @@ try:
         l = t.locator
 
         def click(a):
-            l('[data-a="' + a + '"]').first.click()
+            loc = l('[data-a="' + a + '"]')
+            for i in range(loc.count()):
+                if loc.nth(i).is_visible():
+                    loc.nth(i).click()
+                    return
+            loc.first.click()
 
         def bar(s, v=None):
             sel = '.scratchBar [data-s="' + s + '"]'

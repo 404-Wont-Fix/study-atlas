@@ -18,7 +18,11 @@ try:
   t.route('**/*',route)
   t.goto('https://study.test/')
   l=t.locator
-  def click(a):l('[data-a="'+a+'"]').first.click()
+  def click(a):
+   loc=l('[data-a="'+a+'"]')
+   for i in range(loc.count()):
+    if loc.nth(i).is_visible():loc.nth(i).click();return
+   loc.first.click()
   try:
    l('#pass').fill('sy1_'+'0'*64);l('#connect button').click()
    def snap(name):
