@@ -27,6 +27,7 @@ return val}
 async function api(path,data){try{return await request(base,token,path,data)}catch(e){if(e.status===401)connect(e.message);throw e}}
 
 function connect(msg=''){
+if(typeof scratchDiscard==='function')scratchDiscard()
 $('dialog').close();stop();H=null;cache={};page=0;epoch++;reset();sub=''
 root.innerHTML='<div class=auth><section class="card box"><div class="cover f1">'+spine+brand+'<div class=coverart>'+motif('ds',1)+motif('math',2)+'</div><div><small class=mono>PERSONAL EDITION　/　01</small><h1>个人学习手册</h1></div></div><form id=connect><h2>连接学习数据</h2><p class=muted>验证后保存在本机，下次自动连接。</p><label>API URL<input id=source required type=url value="'+E(base)+'" autocomplete=off></label><label>应用 Token<input id=pass required type=password autocomplete=off placeholder="sy1_ 开头的拾页 Token"></label><p id=hint>'+E(msg)+'</p><button class=primary>验证并保存 '+icon(10)+'</button><p><small>仅限自己的设备。请勿填写 Cloudflare API Token。</small></p>'+ (token?btn('返回已保存的连接','retry')+btn('清除本机连接','logout'):'')+'<a href="/ai/" target="_blank" rel=noopener>AI 使用目录 ↗</a></form></section></div>'
 }
@@ -73,7 +74,7 @@ function paperCard(p){
 let d=ds(p),c=count(p),i=H.subjects.findIndex(x=>x.s===p.s)
 return '<article class="paper f'+i%4+'">'+split('<b>'+E(subject(p.s))+'</b><small>'+E(p.p)+'　v'+p.v+'</small>')+'<h3>'+E(p.title)+'</h3><small>'+E(p.type)+'　/　'+p.n+' 题　/　'+p.total+' 分<br>'+date(p.created)+'</small>'+rich(p.note)+(d?bar(progress(d)*100/p.n):'')+'<div class=tear>'+split('<small>'+(d?(d.pending?'等待重试':'已答 '+progress(d)+' / '+p.n):c?'已完成 · '+c.times+' 次':'待完成')+'</small>'+row(btn(trash+'删除','remove:'+H.papers.indexOf(p),'removePaper')+(c?btn('历史','past:'+p.p,'link'):'')+btn(d?'继续答题':c?'再做一次':'开始答题','start:'+p.p,'primary')))+'</div></article>'}
 
-async function go(n){if(n!==page){stopSound();meter(true)}if(n===10&&!english()){n=6;noEnglish()}if(n!==8)stop();page=n;++renderId;clearTimeout(searchTimer);let seq=++epoch;drafts=(await local('getAll','d:')).sort((a,b)=>b.updated-a.updated);if(seq!==epoch)return;shell();let view=$('#view'),html=await [dashboard,papers,historyView,errors,mastery,stats,teaching,settings,exam,result,wordDesk,studyTools,calendar][n]();if(seq!==epoch)return;view.innerHTML=html;renderRich();if(n===8)tick();if(n===10){focusGap();resumeFocus()};$('.indexRail .here')?.scrollIntoView({inline:'nearest',block:'nearest'})}
+async function go(n){if(n!==page){stopSound();meter(true)}if(n===10&&!english()){n=6;noEnglish()}if(n!==8)stop();if(page===8&&n!==8&&typeof scratchDiscard==='function')scratchDiscard();page=n;++renderId;clearTimeout(searchTimer);let seq=++epoch;drafts=(await local('getAll','d:')).sort((a,b)=>b.updated-a.updated);if(seq!==epoch)return;shell();let view=$('#view'),html=await [dashboard,papers,historyView,errors,mastery,stats,teaching,settings,exam,result,wordDesk,studyTools,calendar][n]();if(seq!==epoch)return;view.innerHTML=html;renderRich();if(n===8)tick();if(n===10){focusGap();resumeFocus()};$('.indexRail .here')?.scrollIntoView({inline:'nearest',block:'nearest'})}
 function metric(t,n,i,b){return card(row('<div class=tile style="background:var(--'+b+')">'+icon(i)+'</div><div><small>'+t+'</small><strong>'+n+'</strong></div>'),'metric')}
 function record(a){return '<div class="split line"><div><b>'+E(a.title)+'</b><br><small>'+E(a.p)+' · v'+a.v+' · '+date(a.created)+' · '+time(a.seconds)+'</small></div>'+row('<b>'+a.score+' / '+a.total+'</b>'+btn('查看结果','result:'+a.id))+'</div>'}
 function search(hint){return '<input id=query placeholder="'+hint+'" value="'+E(query)+'">'}
@@ -116,6 +117,7 @@ if(previous){
  if(['one','all'].includes(previous.mode))draft.mode=previous.mode
  D=draft
 }else D=ds(a)||{schema:'1.0',p,s:a.s,v:a.v,id:crypto.randomUUID(),seconds:0,index:0,mode:ls.mode||'one',answers:P.q.map(q=>({id:q.id,x:[],c:'unmarked',flag:false}))}
+if(typeof scratchPrepare==='function')scratchPrepare(D.id)
 elapsed=D.seconds;tickAt=lastActive=Date.now();await save();await go(8)
 }catch(e){stop();throw e}}
 const types={single:'单选题',multi:'多选题',tf:'判断题',fill:'填空题'}
@@ -137,7 +139,7 @@ if(busy)return;busy=true;let b=$('[data-a=send]');b.disabled=true;b.textContent=
 try{
 if(!D.pending){D.seconds=seconds();let {id,p,v,schema,seconds:duration,answers}=D;D.pending={id,p,v,schema,seconds:duration,days:D.days,answers:answers.map(({pair,...r})=>({...r,c:r.c==='guessed'&&!r.x.length?'unmarked':r.c,...(r.x.length&&pair?.length===2?{pair}:{})}))}}
 await save();let r=await api('attempt',D.pending);if(r.id!==D.id)throw Error('未收到有效回执')
-await local('delete','d:'+D.p+':'+D.v+':'+D.id);$('dialog').close();stop();reset();currentId=r.id;page=9;cache={};await home()
+await local('delete','d:'+D.p+':'+D.v+':'+D.id);if(typeof scratchDiscard==='function')scratchDiscard();$('dialog').close();stop();reset();currentId=r.id;page=9;cache={};await home()
 }catch(e){$('dialog').close();if(page===8&&H){$('#view').innerHTML=exam();renderRich()}toast(e.message+' · '+(page===8?'草稿已保留':'请刷新记录'))}finally{busy=false}}
 function answerStatus(r){return r.c==='unknown'?'主动不会':r.c==='guessed'?(r.earned?'猜对':'猜错'):r.chosen==='[]'?'漏答':r.earned?'正常答对':'正常答错'}
 // 答题状态的中文显示名：界面上只说「正确 / 错误」，筛选值仍沿用后端约定的旧字符串
@@ -281,7 +283,7 @@ if(a==='newkey'){b.disabled=true;let res=await api('rotate',{});token=res.key;le
 if(a==='logout')return modal('<h2>清除本机连接？</h2><p>请先确认你已保存 Token。下次需要重新填写连接信息，草稿和云端记录会保留。</p>'+split(btn('取消','close')+btn('确认清除','disconnect','primary')))
 if(a==='disconnect'){forgetDesk();await remember(null);noteText='';token='';base=standard;ls.removeItem('api');return connect('已清除本机连接，草稿仍保留')}
 if(a==='refresh'&&page===10&&readRound()&&!readRound().paused)return toast('本轮已保存在本标签页，完成后更新词库');if(a==='refresh'){if(page===8){await save();return toast('草稿已保存')}await home();return toast('已更新')}
-if(a==='nav'){if(i===10)browsing=false;if(i===12)datePick=studyDay();if(page===8&&!D.pending)await save();reset();if([0,3,4,6].includes(i))sub='';return go(i)}
+if(a==='nav'){if(page!==8&&i!==1&&typeof scratchDiscard==='function')scratchDiscard();if(i===10)browsing=false;if(i===12)datePick=studyDay();if(page===8&&!D.pending)await save();reset();if([0,3,4,6].includes(i))sub='';return go(i)}
 if(a==='past'){reset();query=v;return go(2)}
 if(a==='start'){reset();busy=true;try{await start(v)}finally{busy=false}return}
 if(a==='result'){reset();currentId=v;return go(9)}
@@ -299,6 +301,7 @@ if(a==='clean')return modal('<h2>清除试卷缓存？</h2><p>下次打开试卷
 if(a==='purge'){b.disabled=true;for(let p of await local('getAll','p:'))await local('delete','p:'+p.p+':'+p.v);$('dialog').close();if($('#vault'))$('#vault').innerHTML=vaultRows(0);toast('已清除公开卷缓存，保留草稿')}
 if(a==='send')return send()
 if(a==='submit')return confirmSubmit()
+if(a==='scratch'){if(typeof scratchToggle==='function'&&D&&!D.pending)scratchToggle();return}
 if(page!==8)return
 
 if(a==='jump'||a==='mode'){endExamSound6()
@@ -665,7 +668,7 @@ async function oldStats(){
 function exam(){
  endExamSound6()
  const i=D.index,one=D.mode==='one',offset=one?i:Math.floor(i/10)*10
- $('#tools').innerHTML=split('<strong class=shortTitle>'+E(P.title)+'</strong>'+row(btn(one?'切换整卷':'切换逐题','mode','primary')+btn('退出答题','nav:1')))
+ $('#tools').innerHTML=split('<strong class=shortTitle>'+E(P.title)+'</strong>'+row(btn(one?'切换整卷':'切换逐题','mode','primary')+btn('草稿纸','scratch','',D.pending?'disabled':'')+btn('退出答题','nav:1')))
  pages(Math.ceil(P.q.length/(one?1:10)),false,'turnExam',one?i:offset/10)
  const turns=$('#turn').innerHTML.replaceAll('上一页',one?'上一题':'上一页').replaceAll('下一页',one?'下一题':'下一页');$('#turn').innerHTML=''
  const html=one?question(i):P.q.slice(offset,offset+10).map((_,j)=>question(offset+j)).join('')

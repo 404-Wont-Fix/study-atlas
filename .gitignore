@@ -4,3 +4,5 @@ PRIVATE*
 .wrangler/
 node_modules/
 *.sqlite*
+.deveco/*
+.screenshots/*
