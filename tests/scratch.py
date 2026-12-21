@@ -55,6 +55,15 @@ try:
             t.mouse.up()
             t.wait_for_timeout(450)
 
+        def drag_bar(x, y):
+            g = l('.scratchGrip').first
+            gb = g.bounding_box()
+            t.mouse.move(gb['x'] + gb['width'] / 2, gb['y'] + gb['height'] / 2)
+            t.mouse.down()
+            t.mouse.move(x, y, steps=10)
+            t.mouse.up()
+            t.wait_for_timeout(250)
+
         l('#pass').fill('sy1_' + '0' * 64)
         l('#connect button').click()
         l('.daySheet').wait_for()
@@ -62,10 +71,24 @@ try:
         click('start:WORDS')
         l('#q0').wait_for()
 
+        assert t.evaluate("()=>!!document.querySelector('.exam .side [data-a=scratch]')")
+        open_box = l('.exam .side [data-a=scratch]').bounding_box()
+        submit_box = l('.exam .side [data-a=submit]').bounding_box()
+        assert open_box['y'] < submit_box['y'], (open_box, submit_box)
+        side_box = l('.exam .side').bounding_box()
+        q_box = l('.exam .stack .question').first.bounding_box()
+        assert abs(side_box['y'] - q_box['y']) <= 2, (side_box['y'], q_box['y'])
+
         click('scratch')
         l('.scratchPad').wait_for()
         assert l('.scratchPad').is_visible()
         assert state() == 'clear'
+        bar_box = l('.scratchBar').bounding_box()
+        assert bar_box['y'] + bar_box['height'] > 780 - 80, bar_box
+        drag_bar(420, 220)
+        assert l('.scratchBar').bounding_box()['y'] < 320
+        drag_bar(660, 730)
+        assert l('.scratchBar').bounding_box()['y'] > 600
         draw()
         assert record() and len(record()['actions']) >= 1, record()
         t.screenshot(path=str(shots / 'scratch-clear.png'))
@@ -129,6 +152,8 @@ try:
         t.wait_for_timeout(300)
         box = l('.scratchBar').bounding_box()
         assert box['x'] >= 0 and box['x'] + box['width'] <= 390 + 1, box
+        assert l('.scratchGrip').is_visible()
+        assert l('.scratchClose').is_visible()
         draw()
         t.screenshot(path=str(shots / 'scratch-mobile.png'))
         t.set_viewport_size({'width': 1320, 'height': 780})
@@ -165,6 +190,11 @@ try:
         l('.scratchPad').wait_for()
         assert len(record()['actions']) == 0, record()
         bar('close')
+        click('submit')
+        click('send')
+        l('.scoreLayout').wait_for()
+        assert record() is None, record()
+        print('submit clear: ok', flush=True)
 
         assert not errors, errors
         print('Scratch passed')

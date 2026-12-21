@@ -54,17 +54,28 @@
 .scratchPad[data-hand=true]{pointer-events:none}
 .scratchPad[data-hand=true] .scratchInk{cursor:default}
 .scratchTop{
- position:absolute;left:50%;top:max(64px,calc(env(safe-area-inset-top) + 58px));z-index:2;
+ position:absolute;left:50%;bottom:max(16px,env(safe-area-inset-bottom));top:auto;z-index:2;
  display:flex;flex-direction:column;align-items:center;gap:7px;
- width:calc(100vw - 12px);max-width:1000px;
+ width:max-content;max-width:calc(100vw - 12px);
  transform:translateX(-50%);pointer-events:none
 }
 .scratchBar{
- display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px;
- width:auto;max-width:100%;min-width:0;padding:5px 7px;pointer-events:auto;
+ display:flex;align-items:center;gap:4px;
+ width:max-content;max-width:100%;min-width:0;padding:5px 7px;pointer-events:auto;
  background:var(--card);border:1px solid var(--line);border-radius:8px;
  box-shadow:0 3px 0 #5544270b,0 10px 26px #00000012
 }
+.scratchScroll{
+ display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px;min-width:0
+}
+.scratchGrip{
+ flex:none;display:grid;place-items:center;width:22px;min-height:32px;
+ border:0;border-radius:5px;background:transparent;color:var(--soft);
+ cursor:grab;touch-action:none
+}
+.scratchGrip:hover{background:var(--tint);color:var(--accent)}
+.scratchGrip.dragging{cursor:grabbing}
+.scratchGrip svg{display:block;width:14px;height:18px}
 .scratchPad[data-hand=true] .scratchBar{pointer-events:auto}
 .scratchBar button{
  font-size:13px;font-weight:550;padding:5px 9px;min-height:32px;gap:0;
@@ -104,18 +115,20 @@
 }
 .scratchCue.show{animation:scratchCue 4s ease forwards}
 @keyframes scratchCue{0%{opacity:0;transform:translateY(-3px)}10%,72%{opacity:1;transform:none}100%{opacity:0}}
+.exam .side .scratchOpen{width:100%;margin:14px 0 10px;justify-content:center}
+.exam .side .scratchOpen.active{background:var(--tint);color:var(--accent);border-color:var(--accent)}
 @media(max-width:640px){
- .scratchTop{top:auto;bottom:max(10px,env(safe-area-inset-bottom));gap:4px;width:calc(100vw - 8px);max-width:none}
- .scratchBar{
-  flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;gap:2px;padding:4px;border-radius:7px;
-  max-width:100%;scrollbar-width:none;overscroll-behavior-x:contain
+ .scratchTop{bottom:max(10px,env(safe-area-inset-bottom));width:calc(100vw - 8px);max-width:none;gap:4px}
+ .scratchBar{width:100%;gap:2px;padding:4px;border-radius:7px;max-width:100%}
+ .scratchScroll{
+  flex-wrap:nowrap;justify-content:flex-start;flex:1;min-width:0;
+  overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain
  }
- .scratchBar::-webkit-scrollbar{display:none}
+ .scratchScroll::-webkit-scrollbar{display:none}
  .scratchBar button{flex:none;font-size:12px;padding:5px 7px;min-height:30px}
  .scratchStamp,.scratchSep{display:none}
  .scratchBar [data-s=color]{width:20px;height:20px;min-height:20px}
  .scratchBar [data-s=paper]:disabled,.scratchBar [data-s=hand]:disabled{display:none}
- .scratchClose{order:-12;position:sticky;left:0;z-index:1;background:var(--card)!important;box-shadow:6px 0 10px var(--card)}
  .scratchSkins{order:-11}
  .scratchPaper{order:-10}
  .scratchTools{order:-9}

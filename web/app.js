@@ -668,11 +668,11 @@ async function oldStats(){
 function exam(){
  endExamSound6()
  const i=D.index,one=D.mode==='one',offset=one?i:Math.floor(i/10)*10
- $('#tools').innerHTML=split('<strong class=shortTitle>'+E(P.title)+'</strong>'+row(btn(one?'切换整卷':'切换逐题','mode','primary')+btn('草稿纸','scratch','',D.pending?'disabled':'')+btn('退出答题','nav:1')))
+ $('#tools').innerHTML=split('<strong class=shortTitle>'+E(P.title)+'</strong>'+row(btn(one?'切换整卷':'切换逐题','mode','primary')+btn('退出答题','nav:1')))
  pages(Math.ceil(P.q.length/(one?1:10)),false,'turnExam',one?i:offset/10)
  const turns=$('#turn').innerHTML.replaceAll('上一页',one?'上一题':'上一页').replaceAll('下一页',one?'下一题':'下一页');$('#turn').innerHTML=''
  const html=one?question(i):P.q.slice(offset,offset+10).map((_,j)=>question(offset+j)).join('')
- return '<div class=exam><div class=stack><div class=turn6>'+turns+'</div>'+(P.note?'<details><summary>试卷说明</summary>'+rich(P.note)+'</details>':'')+html+'</div>'+card(clipArt+split('<b id=progress>已答 '+progress(D)+' / '+P.q.length+'</b><b id=clock>'+time(D.seconds)+'</b>')+'<div id=bar>'+bar(progress(D)*100/P.q.length)+'</div><small id=saved>✓ 已存本机</small><div class=numbers>'+numbers()+'</div><small>✓ 已答　… 未填完　? 猜测　× 不会　★ 检查</small><br><br>'+btn(D.pending?'重试交卷':'提交试卷','submit','primary')+(D.pending?'<p>已保留原提交，重试时不会重复计分。</p>':''),'side')+'</div>'
+ return '<div class=exam><div class=examHead><div class=turn6>'+turns+'</div>'+(P.note?'<details><summary>试卷说明</summary>'+rich(P.note)+'</details>':'')+'</div><div class=stack>'+html+'</div>'+card(clipArt+split('<b id=progress>已答 '+progress(D)+' / '+P.q.length+'</b><b id=clock>'+time(D.seconds)+'</b>')+'<div id=bar>'+bar(progress(D)*100/P.q.length)+'</div><small id=saved>✓ 已存本机</small><div class=numbers>'+numbers()+'</div><small>✓ 已答　… 未填完　? 猜测　× 不会　★ 检查</small>'+btn('草稿纸','scratch','scratchOpen',D.pending?'disabled':'')+btn(D.pending?'重试交卷':'提交试卷','submit','primary')+(D.pending?'<p>已保留原提交，重试时不会重复计分。</p>':''),'side')+'</div>'
 }
 function redrawExam(jump=false){
  $('#view').innerHTML=exam();$('#view').scrollTop=0;renderRich()

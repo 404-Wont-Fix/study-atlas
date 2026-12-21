@@ -12,9 +12,9 @@ const SCRATCH_EXPORT_PAPER='#fbf7e9'
 const SCRATCH_EXPORT_RULE='#c9d0c4'
 const SCRATCH_EXPORT_MARGIN='#d98d7c'
 
-let scratchPadEl=null,scratchSheet=null,scratchCanvas=null,scratchCtx=null,scratchBar=null,scratchCue=null
+let scratchPadEl=null,scratchSheet=null,scratchCanvas=null,scratchCtx=null,scratchBar=null,scratchCue=null,scratchTopEl=null
 let scratchOn=false,scratchSkin='clear',scratchPaper='rule',scratchTool='pen',scratchColor='ink',scratchWidth=1,scratchHand=false
-let scratchBase={w:0,h:0},scratchView={s:1,ox:0,oy:0,dpr:1}
+let scratchBase={w:0,h:0},scratchView={s:1,ox:0,oy:0,dpr:1},scratchPos=null
 let scratchActions=[],scratchPoints=0,scratchLive=null,scratchSaveTimer=0,scratchDraftId=''
 let scratchKeys=null,scratchWarnAt=0,scratchQuota=false
 
@@ -53,6 +53,7 @@ function scratchPersistNow(){
  if(!scratchOn||!scratchDraftId||scratchQuota||!scratchStorageOk())return
  const data={
   v:1,id:scratchDraftId,base:{w:scratchBase.w,h:scratchBase.h},
+  pos:scratchPos?{x:Math.round(scratchPos.x),y:Math.round(scratchPos.y)}:null,
   skin:scratchSkin,paper:scratchPaper,actions:scratchActions
  }
  try{sessionStorage.setItem(SCRATCH_KEY,JSON.stringify(data))}
@@ -145,6 +146,7 @@ function scratchResize(){
  }
  if(scratchLive){scratchLive=null;scratchScheduleSave()}
  scratchPaint()
+ scratchApplyPosition()
 }
 
 function scratchPoint(e){
@@ -384,8 +386,8 @@ function scratchBuild(){
  el.setAttribute('aria-label','草稿纸')
  el.innerHTML='<div class="scratchSheet" aria-hidden="true"></div>'+
   '<canvas class="scratchInk" aria-label="草稿纸画布，使用鼠标或触控笔书写">草稿纸画布</canvas>'+
-  '<div class="scratchTop"><div class="scratchBar" role="toolbar" aria-label="草稿纸工具"></div>'+
-  '<div class="scratchCue" aria-hidden="true">拖动书写 · 点「手」可操作原页面</div></div>'
+  '<div class="scratchTop"><div class="scratchCue" aria-hidden="true">拖动书写 · 点「手」可操作原页面</div>'+
+  '<div class="scratchBar" role="toolbar" aria-label="草稿纸工具"></div></div>'
  document.body.append(el)
  scratchPadEl=el
  scratchSheet=el.querySelector('.scratchSheet')
@@ -393,32 +395,39 @@ function scratchBuild(){
  scratchCtx=scratchCanvas.getContext('2d')
  scratchBar=el.querySelector('.scratchBar')
  scratchCue=el.querySelector('.scratchCue')
- scratchBar.innerHTML='<span class="scratchStamp">DRAFT / 草稿</span>'+
-  '<span class="scratchGroup scratchSkins" role="group" aria-label="背景">'+
-   '<button type="button" data-s="skin" data-v="clear">透明</button>'+
-   '<button type="button" data-s="skin" data-v="glass">毛玻璃</button>'+
-   '<button type="button" data-s="skin" data-v="paper">纸张</button>'+
-  '</span>'+
-  '<button type="button" class="scratchPaper" data-s="paper" data-v="rule">横线</button>'+
-  '<span class="scratchSep" aria-hidden="true"></span>'+
-  '<span class="scratchGroup scratchTools" role="group" aria-label="工具">'+
-   '<button type="button" data-s="tool" data-v="pen">笔</button>'+
-   '<button type="button" data-s="tool" data-v="eraser">橡皮</button>'+
-  '</span>'+
-  '<span class="scratchSep" aria-hidden="true"></span>'+
-  '<span class="scratchDots" role="group" aria-label="墨色">'+
-   '<button type="button" data-s="color" data-v="ink" aria-label="墨黑"></button>'+
-   '<button type="button" data-s="color" data-v="red" aria-label="朱红"></button>'+
-   '<button type="button" data-s="color" data-v="blue" aria-label="靛蓝"></button>'+
-  '</span>'+
-  '<button type="button" data-s="width" data-v="1">中</button>'+
-  '<span class="scratchSep" aria-hidden="true"></span>'+
-  '<button type="button" data-s="undo">撤销</button>'+
-  '<button type="button" data-s="clear">清空</button>'+
-  '<span class="scratchSep" aria-hidden="true"></span>'+
-  '<button type="button" data-s="hand" aria-pressed="false">手</button>'+
-  '<button type="button" data-s="export">存图</button>'+
+ scratchTopEl=el.querySelector('.scratchTop')
+ scratchBar.innerHTML='<span class="scratchGrip" data-s="drag" role="button" tabindex="0" title="拖动工具条" aria-label="拖动草稿纸工具条">'+
+   '<svg viewBox="0 0 14 18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="1.5"/><circle cx="10" cy="4" r="1.5"/><circle cx="4" cy="9" r="1.5"/><circle cx="10" cy="9" r="1.5"/><circle cx="4" cy="14" r="1.5"/><circle cx="10" cy="14" r="1.5"/></svg></span>'+
+  '<div class="scratchScroll">'+
+   '<span class="scratchStamp">DRAFT / 草稿</span>'+
+   '<span class="scratchGroup scratchSkins" role="group" aria-label="背景">'+
+    '<button type="button" data-s="skin" data-v="clear">透明</button>'+
+    '<button type="button" data-s="skin" data-v="glass">毛玻璃</button>'+
+    '<button type="button" data-s="skin" data-v="paper">纸张</button>'+
+   '</span>'+
+   '<button type="button" class="scratchPaper" data-s="paper" data-v="rule">横线</button>'+
+   '<span class="scratchSep" aria-hidden="true"></span>'+
+   '<span class="scratchGroup scratchTools" role="group" aria-label="工具">'+
+    '<button type="button" data-s="tool" data-v="pen">笔</button>'+
+    '<button type="button" data-s="tool" data-v="eraser">橡皮</button>'+
+   '</span>'+
+   '<span class="scratchSep" aria-hidden="true"></span>'+
+   '<span class="scratchDots" role="group" aria-label="墨色">'+
+    '<button type="button" data-s="color" data-v="ink" aria-label="墨黑"></button>'+
+    '<button type="button" data-s="color" data-v="red" aria-label="朱红"></button>'+
+    '<button type="button" data-s="color" data-v="blue" aria-label="靛蓝"></button>'+
+   '</span>'+
+   '<button type="button" data-s="width" data-v="1">中</button>'+
+   '<span class="scratchSep" aria-hidden="true"></span>'+
+   '<button type="button" data-s="undo">撤销</button>'+
+   '<button type="button" data-s="clear">清空</button>'+
+   '<span class="scratchSep" aria-hidden="true"></span>'+
+   '<button type="button" data-s="hand" aria-pressed="false">手</button>'+
+   '<button type="button" data-s="export">存图</button>'+
+  '</div>'+
   '<button type="button" class="scratchClose" data-s="close" aria-label="收起草稿纸">×</button>'
+ const grip=scratchBar.querySelector('.scratchGrip')
+ if(grip){grip.addEventListener('pointerdown',scratchGripDown);grip.addEventListener('keydown',scratchGripKey)}
  scratchBar.addEventListener('click',e=>{
   const b=e.target.closest('[data-s]')
   if(!b||b.disabled)return
@@ -478,6 +487,68 @@ function scratchShowCue(){
  }
 }
 
+function scratchApplyPosition(){
+ if(!scratchTopEl)return
+ if(!scratchPos){
+  scratchTopEl.style.left=''
+  scratchTopEl.style.top=''
+  scratchTopEl.style.bottom=''
+  scratchTopEl.style.transform=''
+  return
+ }
+ const r=scratchTopEl.getBoundingClientRect()
+ const w=r.width||1,h=r.height||1
+ const x=Math.max(4,Math.min(Math.max(4,innerWidth-w-4),scratchPos.x))
+ const y=Math.max(4,Math.min(Math.max(4,innerHeight-h-4),scratchPos.y))
+ scratchPos={x,y}
+ scratchTopEl.style.left=x+'px'
+ scratchTopEl.style.top=y+'px'
+ scratchTopEl.style.bottom='auto'
+ scratchTopEl.style.transform='none'
+}
+
+function scratchGripDown(e){
+ if(!scratchOn||!scratchTopEl||!e.isPrimary||(e.button!==undefined&&e.button!==0))return
+ e.preventDefault()
+ const grip=e.currentTarget
+ const r=scratchTopEl.getBoundingClientRect()
+ scratchPos={x:r.left,y:r.top}
+ scratchApplyPosition()
+ const startX=e.clientX,startY=e.clientY,left=r.left,top=r.top
+ grip.classList.add('dragging')
+ try{grip.setPointerCapture(e.pointerId)}catch{}
+ const move=ev=>{
+  scratchPos={x:left+ev.clientX-startX,y:top+ev.clientY-startY}
+  scratchApplyPosition()
+ }
+ const end=()=>{
+  grip.classList.remove('dragging')
+  grip.removeEventListener('pointermove',move)
+  grip.removeEventListener('pointerup',end)
+  grip.removeEventListener('pointercancel',end)
+  scratchSaveNow()
+ }
+ grip.addEventListener('pointermove',move)
+ grip.addEventListener('pointerup',end)
+ grip.addEventListener('pointercancel',end)
+}
+
+function scratchGripKey(e){
+ if(!scratchOn||!scratchTopEl)return
+ const step=e.shiftKey?40:12
+ let dx=0,dy=0
+ if(e.key==='ArrowLeft')dx=-step
+ else if(e.key==='ArrowRight')dx=step
+ else if(e.key==='ArrowUp')dy=-step
+ else if(e.key==='ArrowDown')dy=step
+ else return
+ e.preventDefault()
+ const r=scratchTopEl.getBoundingClientRect()
+ scratchPos={x:r.left+dx,y:r.top+dy}
+ scratchApplyPosition()
+ scratchSaveNow()
+}
+
 function scratchClose(){
  if(!scratchOn)return
  scratchPersistNow()
@@ -501,7 +572,9 @@ function scratchDiscard(){
  scratchActions=[]
  scratchPoints=0
  scratchBase={w:0,h:0}
+ scratchPos=null
  scratchRemoveRecord()
+ scratchApplyPosition()
  if(scratchPadEl){
   scratchPadEl.hidden=true
   scratchPadEl.classList.remove('cue')
@@ -521,6 +594,7 @@ function scratchPrepare(id){
   scratchActions=[]
   scratchPoints=0
   scratchBase={w:0,h:0}
+  scratchPos=null
   scratchDraftId=''
  }
 }
@@ -542,6 +616,7 @@ function scratchOpen(){
    scratchPaper=SCRATCH_PAPERS.includes(rec.paper)?rec.paper:'rule'
    scratchActions=rec.actions.filter(a=>a&&(a.k==='c'||(a.k==='s'&&Array.isArray(a.p)&&a.p.length>=2)))
    scratchRecount()
+   scratchPos=rec.pos&&Number.isFinite(+rec.pos.x)&&Number.isFinite(+rec.pos.y)?{x:+rec.pos.x,y:+rec.pos.y}:null
   }else{
    scratchRemoveRecord()
    scratchDraftId=D.id
@@ -550,12 +625,14 @@ function scratchOpen(){
    scratchPaper='rule'
    scratchActions=[]
    scratchPoints=0
+   scratchPos=null
   }
  }
  scratchOn=true
  scratchPadEl.hidden=false
  scratchApplyUI()
  scratchResize()
+ scratchApplyPosition()
  scratchBindKeys()
  scratchShowCue()
  scratchPersistNow()

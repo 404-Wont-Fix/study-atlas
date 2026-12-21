@@ -74,6 +74,15 @@ html .exam .read6{display:inline-flex;align-items:center;gap:5px;border:1px soli
 html .exam .read6.playing{background:#245846;color:#fff4d4}
 .read6.playing span{display:none}.read6.playing:after{content:'停止'}
 .exam .side{border-radius:6px 13px 13px 6px}
+html .studio .exam{--exam-side:295px;row-gap:14px}
+html .studio .exam>.examHead{grid-column:1/-1;min-width:0;padding-right:calc(var(--exam-side) + 28px)}
+@media(max-width:1020px){html .studio .exam{--exam-side:228px}}
+@media(max-width:900px){
+ html .studio .exam{display:flex;flex-direction:column}
+ html .studio .exam>.examHead{padding-right:0;order:0}
+ html .studio .exam>.side{order:-1}
+ html .studio .exam>.stack{order:1}
+}
 @keyframes leaf6{from{opacity:.58;transform:translateY(4px)}}
 @media(max-width:860px){
  html body .depot5{grid-template-rows:auto auto auto}.prefs .studio6{grid-template-columns:1fr}
