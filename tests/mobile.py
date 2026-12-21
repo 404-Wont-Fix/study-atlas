@@ -56,12 +56,31 @@ try:
         assert l('.mobileTabs button').count() == 5
         assert not l('.indexRail').is_visible()
         snap('home')
+        assert l('.inline-wait').count() == 0
 
         click('nav:1')
         snap('papers')
         click('start:WORDS')
         l('#q0').wait_for()
         snap('exam')
+        t.evaluate("()=>{P.title='英语 Day 006 · 否定句专项与前七课综合阅读';redrawExam()}")
+        t.wait_for_timeout(300)
+        snap('exam-long')
+        vw = t.evaluate("()=>innerWidth")
+        icon_box = l('.mExamIcons .mIcon').last.bounding_box()
+        assert icon_box['x'] + icon_box['width'] <= vw + 1, (icon_box, vw)
+        assert l('.mExamPager .mPageNext').is_visible()
+        assert t.evaluate("()=>{const e=document.querySelector('.mExamTop');return e.scrollWidth<=e.clientWidth+1}")
+        dark = t.evaluate("()=>document.documentElement.classList.contains('dark')")
+        click('theme')
+        assert t.evaluate("()=>document.documentElement.classList.contains('dark')") != dark
+        click('theme')
+        assert t.evaluate("()=>document.documentElement.classList.contains('dark')") == dark
+        click('mode')
+        assert t.evaluate("()=>D.mode") == 'all'
+        click('mode')
+        assert t.evaluate("()=>D.mode") == 'one'
+        assert l('.mExamPager').is_visible()
 
         click('answerSheet')
         t.wait_for_timeout(300)
@@ -98,6 +117,17 @@ try:
             l('dialog[open]').wait_for()
             l('dialog[open] [data-a="' + a + '"]').click()
             snap(name)
+
+        click('nav:10')
+        snap('words2')
+        click('wcStart')
+        l('.work4').wait_for()
+        t.wait_for_timeout(600)
+        snap('practice')
+        assert not l('.mobileTabs').is_visible()
+        action_box = l('.actions4, .handInfo5').first.bounding_box()
+        assert action_box and action_box['y'] + action_box['height'] <= t.evaluate("()=>innerHeight") + 1, action_box
+        assert t.evaluate("()=>{const w=document.querySelector('.work4');return w.scrollHeight<=w.clientHeight+1}")
 
         assert not errors, errors
         print('Mobile passed')

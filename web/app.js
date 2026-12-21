@@ -74,7 +74,44 @@ function paperCard(p){
 let d=ds(p),c=count(p),i=H.subjects.findIndex(x=>x.s===p.s)
 return '<article class="paper f'+i%4+'">'+split('<b>'+E(subject(p.s))+'</b><small>'+E(p.p)+'　v'+p.v+'</small>')+'<h3>'+E(p.title)+'</h3><small>'+E(p.type)+'　/　'+p.n+' 题　/　'+p.total+' 分<br>'+date(p.created)+'</small>'+rich(p.note)+(d?bar(progress(d)*100/p.n):'')+'<div class=tear>'+split('<small>'+(d?(d.pending?'等待重试':'已答 '+progress(d)+' / '+p.n):c?'已完成 · '+c.times+' 次':'待完成')+'</small>'+row(btn(trash+'删除','remove:'+H.papers.indexOf(p),'removePaper')+(c?btn('历史','past:'+p.p,'link'):'')+btn(d?'继续答题':c?'再做一次':'开始答题','start:'+p.p,'primary')))+'</div></article>'}
 
-async function go(n){document.documentElement.classList.remove('sheetOpen');if(n!==page){stopSound();meter(true)}if(n===10&&!english()){n=6;noEnglish()}if(n!==8)stop();if(page===8&&n!==8&&typeof scratchDiscard==='function')scratchDiscard();page=n;++renderId;clearTimeout(searchTimer);let seq=++epoch;drafts=(await local('getAll','d:')).sort((a,b)=>b.updated-a.updated);if(seq!==epoch)return;shell();let view=$('#view'),html=await [dashboard,papers,historyView,errors,mastery,stats,teaching,settings,exam,result,wordDesk,studyTools,calendar][n]();if(seq!==epoch)return;view.innerHTML=html;renderRich();if(n===8)tick();if(n===10){focusGap();resumeFocus()};$('.indexRail .here')?.scrollIntoView({inline:'nearest',block:'nearest'})}
+async function go(n){
+ document.documentElement.classList.remove('sheetOpen')
+ document.querySelector('.exam')?.classList.remove('sheetOn')
+ if(n!==page){stopSound();meter(true)}
+ if(n===10&&!english()){n=6;noEnglish()}
+ if(n!==8)stop()
+ if(page===8&&n!==8&&typeof scratchDiscard==='function')scratchDiscard()
+ page=n;++renderId;clearTimeout(searchTimer)
+ let seq=++epoch
+ drafts=(await local('getAll','d:')).sort((a,b)=>b.updated-a.updated)
+ if(seq!==epoch)return
+ const prev=$('#view'),keep=prev?.innerHTML||'',keepY=prev?.scrollTop||0
+ shell()
+ if(seq!==epoch)return
+ const view=$('#view'),ws=view?.closest('.workspace')
+ if(!view)return
+ if(keep){view.innerHTML=keep;view.scrollTop=keepY}
+ if(ws)ws.classList.add('loading')
+ let timer
+ try{
+  const fn=[dashboard,papers,historyView,errors,mastery,stats,teaching,settings,exam,result,wordDesk,studyTools,calendar][n]
+  const html=await Promise.race([fn(),new Promise((_,no)=>{timer=setTimeout(()=>no(Error('页面加载时间过长，请重试')),12000)})])
+  if(seq!==epoch)return
+  view.innerHTML=html
+  view.scrollTop=0
+  renderRich()
+  if(n===8)tick()
+  if(n===10){focusGap();resumeFocus()}
+  $('.indexRail .here')?.scrollIntoView({inline:'nearest',block:'nearest'})
+ }catch(e){
+  if(seq!==epoch)return
+  view.innerHTML=card(E(e.message||'页面加载失败')+row(btn('重新加载','refresh','primary')+btn('回到学习桌','nav:0')))
+  toast(e.message||'页面加载失败')
+ }finally{
+  clearTimeout(timer)
+  if(seq===epoch)ws?.classList.remove('loading')
+ }
+}
 function metric(t,n,i,b){return card(row('<div class=tile style="background:var(--'+b+')">'+icon(i)+'</div><div><small>'+t+'</small><strong>'+n+'</strong></div>'),'metric')}
 function record(a){return '<div class="split line"><div><b>'+E(a.title)+'</b><br><small>'+E(a.p)+' · v'+a.v+' · '+date(a.created)+' · '+time(a.seconds)+'</small></div>'+row('<b>'+a.score+' / '+a.total+'</b>'+btn('查看结果','result:'+a.id))+'</div>'}
 function search(hint){return '<input id=query placeholder="'+hint+'" value="'+E(query)+'">'}
@@ -168,6 +205,8 @@ function repaint(i,anchor){
  refreshNumber(i)
  $('#progress').textContent='已答 '+progress(D)+' / '+P.q.length
  const mp=$('#mProgress');if(mp)mp.textContent='已答 '+progress(D)+' / '+P.q.length
+ const mb=$('#mBar');if(mb)mb.style.width=(progress(D)*100/P.q.length)+'%'
+ const mc=$('#mCardCount');if(mc)mc.textContent=progress(D)+'/'+P.q.length
  $('#bar').innerHTML=bar(progress(D)*100/P.q.length)
  if(nq){
   document.querySelectorAll('#view .question[data-now]').forEach(x=>x.removeAttribute('data-now'))
@@ -351,7 +390,7 @@ if(a==='more'){
  const act=page===8?1:page===9?2:page
  return modal('<h2>更多</h2><div class=moreGrid>'+items.map(([i,l])=>btn(icon(i>=10?i+2:i)+'<span>'+l+'</span>','nav:'+i,'moreItem'+(i===act?' here':''))).join('')+'</div>'+row(btn(icon(8)+'切换主题','theme')+btn('关闭','close','primary')))
 }
-if(a==='answerSheet'){const ex=$('.exam');if(!ex)return;ex.classList.toggle('sheetOn');document.documentElement.classList.toggle('sheetOpen',ex.classList.contains('sheetOn'));return}
+if(a==='answerSheet'){if(typeof scratchClose==='function')scratchClose();const ex=$('.exam');if(!ex)return;ex.classList.toggle('sheetOn');document.documentElement.classList.toggle('sheetOpen',ex.classList.contains('sheetOn'));return}
 if(a==='answerClose'){$('.exam')?.classList.remove('sheetOn');document.documentElement.classList.remove('sheetOpen');return}
 if(page!==8)return
 
@@ -627,7 +666,7 @@ function shell(){
  const mini=ls.getItem('desk.nav')==='mini'||(!ls.getItem('desk.nav')&&innerWidth<=1160)
  const nav=[0,12,1,2,3,4,10,11,5,6,7].map((i,j)=>btn(icon(i>=10?i+2:i)+'<span>'+labels[i]+'</span><i>'+serial(j)+'</i>','nav:'+i,(i===active?'here ':'')+(i===10&&!english()?'mutedWord':''),'aria-label="'+labels[i]+'" title="'+labels[i]+'"')).join('')
  const mobileTabs='<nav class=mobileTabs aria-label=主导航>'+[[0,'学习桌'],[1,'试卷夹'],[10,'记单词'],[5,'学习统计']].map(([i,label])=>btn(icon(i>=10?i+2:i)+'<span>'+label+'</span>','nav:'+i,(i===active?'here':''),'aria-label="'+label+'"')).join('')+btn('<span class=mobileMore>⋯</span><span>更多</span>','more',([0,1,10,5].includes(active)?'':'here'),'aria-label="更多"')+'</nav>'
- root.innerHTML='<div class="studio screen'+page+(mini?' mini':'')+'"><aside class=indexRail>'+brand+btn(mini?'»':'‹　收起目录','fold','fold','aria-expanded="'+!mini+'" aria-label="'+(mini?'展开目录':'收起目录')+'" title="'+(mini?'展开目录':'收起目录')+'"')+'<nav>'+nav+'</nav>'+btn(icon(8)+'<span>切换主题</span>','theme','shade','aria-label="切换主题"')+'</aside><div class=workspace><header class=deskHead>'+row(stampLabel('VOL. '+serial([0,12,1,2,3,4,10,11,5,6,7].indexOf(active)))+'<h1>'+E(labels[page]||names[page])+'</h1>')+row(([3,4,6].includes(page)&&sub?btn('← 学科目录','catalog','link'):'')+(selector?choose('sub',[['','全部学科'],...H.subjects.map(x=>[x.s,x.name])],sub):'')+([0,6].includes(page)?btn('＋ 新建学科','newSubject','addSubject'):'')+(page===0?dayButton():'')+(page!==7?btn(icon(9),'refresh','round','aria-label="刷新"'):''))+'</header><div id=tools></div><div id=view><div class=inline-wait>正在翻页…</div></div><div id=turn></div></div></div>'+mobileTabs
+ root.innerHTML='<div class="studio screen'+page+(mini?' mini':'')+'"><aside class=indexRail>'+brand+btn(mini?'»':'‹　收起目录','fold','fold','aria-expanded="'+!mini+'" aria-label="'+(mini?'展开目录':'收起目录')+'" title="'+(mini?'展开目录':'收起目录')+'"')+'<nav>'+nav+'</nav>'+btn(icon(8)+'<span>切换主题</span>','theme','shade','aria-label="切换主题"')+'</aside><div class=workspace><header class=deskHead>'+row(stampLabel('VOL. '+serial([0,12,1,2,3,4,10,11,5,6,7].indexOf(active)))+'<h1>'+E(labels[page]||names[page])+'</h1>')+row(([3,4,6].includes(page)&&sub?btn('← 学科目录','catalog','link'):'')+(selector?choose('sub',[['','全部学科'],...H.subjects.map(x=>[x.s,x.name])],sub):'')+([0,6].includes(page)?btn('＋ 新建学科','newSubject','addSubject'):'')+(page===0?dayButton():'')+(page!==7?btn(icon(9),'refresh','round','aria-label="刷新"'):''))+'</header><div id=tools></div><div id=view></div><div id=turn></div></div></div>'+mobileTabs
 }
 function pages(total,more=false,action='leaf',at=leaf){
  if(!$('#turn'))return
@@ -720,9 +759,16 @@ async function oldStats(){
 function exam(){
  endExamSound6()
  const i=D.index,one=D.mode==='one',offset=one?i:Math.floor(i/10)*10
- $('#tools').innerHTML=split('<strong class=shortTitle>'+E(P.title)+'</strong>'+row(btn(one?'切换整卷':'切换逐题','mode','primary')+btn('退出答题','nav:1')))+'<div class=examMobileBar>'+split('<span class=examMobileStat><b id=mProgress>已答 '+progress(D)+' / '+P.q.length+'</b><small id=mClock>'+time(D.seconds)+'</small></span>'+row(btn('答题卡','answerSheet')+btn('草稿纸','scratch','scratchOpen',D.pending?'disabled':'')+btn(D.pending?'重试交卷':'交卷','submit','primary')))+'</div>'
+ const pageAt=one?i:offset/10,pageTotal=Math.ceil(P.q.length/(one?1:10))
+ const mobileTop='<div class=mExamTop>'+
+  '<button type=button class="mIcon mBack" data-a="nav:1" aria-label="退出答题" title="退出答题">←</button>'+
+  '<div class=mExamInfo><b class=mExamTitle>'+E(P.title)+'</b><small><span id=mProgress>已答 '+progress(D)+' / '+P.q.length+'</span><span id=mClock>'+time(D.seconds)+'</span></small><div class=mExamLine><i id=mBar style="width:'+(progress(D)*100/P.q.length)+'%"></i></div></div>'+
+  '<div class=mExamIcons><button type=button class=mIcon data-a="scratch" aria-label="草稿纸" title="草稿纸">✎</button><button type=button class=mIcon data-a="mode" aria-label="'+(one?'切换整卷':'切换逐题')+'" title="'+(one?'切换整卷':'切换逐题')+'">'+(one?'☰':'▣')+'</button><button type=button class=mIcon data-a="theme" aria-label="切换主题" title="切换主题">◐</button></div></div>'
+ $('#tools').innerHTML='<div class=deskExamTools>'+split('<strong class=shortTitle>'+E(P.title)+'</strong>'+row(btn(one?'切换整卷':'切换逐题','mode','primary')+btn('退出答题','nav:1')))+'</div>'+mobileTop
  pages(Math.ceil(P.q.length/(one?1:10)),false,'turnExam',one?i:offset/10)
- const turns=$('#turn').innerHTML.replaceAll('上一页',one?'上一题':'上一页').replaceAll('下一页',one?'下一题':'下一页');$('#turn').innerHTML=''
+ const turns=$('#turn').innerHTML.replaceAll('上一页',one?'上一题':'上一页').replaceAll('下一页',one?'下一题':'下一页')
+ const mobilePager='<div class=mExamPager>'+btn(one?'‹ 上一题':'‹ 上一页','turnExam:'+(pageAt-1),'mPagePrev',pageAt?'':'disabled')+btn('<span>答题卡</span><small id=mCardCount>'+progress(D)+'/'+P.q.length+'</small>','answerSheet','mCardBtn')+btn(one?'下一题 ›':'下一页 ›','turnExam:'+(pageAt+1),'mPageNext',pageAt+1<pageTotal?'':'disabled')+'</div>'
+ $('#turn').innerHTML=mobilePager
  const html=one?question(i):P.q.slice(offset,offset+10).map((_,j)=>question(offset+j)).join('')
  return '<div class=exam><div class=examHead><div class=turn6>'+turns+'</div>'+(P.note?'<details><summary>试卷说明</summary>'+rich(P.note)+'</details>':'')+'</div><div class=stack>'+html+'</div>'+card(clipArt+btn('收起答题卡','answerClose','sheetClose')+split('<b id=progress>已答 '+progress(D)+' / '+P.q.length+'</b><b id=clock>'+time(D.seconds)+'</b>')+'<div id=bar>'+bar(progress(D)*100/P.q.length)+'</div><small id=saved>✓ 已存本机</small><div class=numbers>'+numbers()+'</div><small>✓ 已答　… 未填完　? 猜测　× 不会　★ 检查</small>'+btn('草稿纸','scratch','scratchOpen',D.pending?'disabled':'')+btn(D.pending?'重试交卷':'提交试卷','submit','primary')+(D.pending?'<p>已保留原提交，重试时不会重复计分。</p>':''),'side')+'<div class=sheetBack data-a="answerClose" aria-hidden="true"></div></div>'
 }
@@ -872,7 +918,7 @@ function editBlank(el){
  const x=Array.from($('#q'+i).querySelectorAll('[data-blank]'),v=>v.value)
  r.x=x.some(z=>z.trim())?x:[]
  if(r.c==='unknown'&&r.x.length){r.c='unmarked';$('#q'+i+' [data-a^="unknown"]').classList.remove('active')}
- D.index=i;refreshNumber(i);$('#progress').textContent='已答 '+progress(D)+' / '+P.q.length;const mp=$('#mProgress');if(mp)mp.textContent='已答 '+progress(D)+' / '+P.q.length;$('#bar').innerHTML=bar(progress(D)*100/P.q.length)
+ D.index=i;refreshNumber(i);$('#progress').textContent='已答 '+progress(D)+' / '+P.q.length;const mp=$('#mProgress');if(mp)mp.textContent='已答 '+progress(D)+' / '+P.q.length;const mb=$('#mBar');if(mb)mb.style.width=(progress(D)*100/P.q.length)+'%';const mc=$('#mCardCount');if(mc)mc.textContent=progress(D)+'/'+P.q.length;$('#bar').innerHTML=bar(progress(D)*100/P.q.length)
  run(save)
 }
 function uncertain(q,r,i,disabled){

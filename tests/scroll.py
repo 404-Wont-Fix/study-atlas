@@ -51,6 +51,7 @@ try:
         click('nav:1')
         click('start:WORDS')
         l('#q0').wait_for()
+        assert l('.inline-wait').count() == 0
         click('mode')
         l('#q1').wait_for()
 
