@@ -1,7 +1,7 @@
 # 拾页架构说明
 
-- 版本：Phase 1（2026-12-24）
-- 说明：本文区分“当前已实现”和“后续计划”。第一阶段只改当前实现的判定审计与已验证 Bug，不实现后续模块。
+- 版本：Phase 2（2026-12-24）
+- 说明：本文区分“当前已实现”和“后续计划”。第二阶段已实现后端构建链、九能力、FSRS、L0–L5、短语/词形、计划基础；AI/Analytics 仍为后续计划。
 
 ## 1. 当前目录与职责
 
@@ -188,3 +188,15 @@ backend/
 4. **旧数据兼容**：旧 `state` 键和旧字段保留；新表通过回填或镜像衔接；不伪造独立记录。
 5. **可回退**：每阶段独立提交；迁移只新增；AI/AE 可关闭；页面可回退上一部署。
 6. **前端保持经典脚本**：第一阶段不改构建方式，只做局部函数修复；避免大规模重构。
+
+## 9. Phase 2 实际实现
+
+- 源码：`backend/index.js` → `backend/app.js`；`backend/learning/abilities.js`、`reason.js`、`scheduler.js`、`mastery.js`、`engine.js`、`forms.js`。
+- 构建：`scripts/build-api.mjs` 用 esbuild 生成 `api/_worker.js`；提交 `package-lock.json`。
+- 新表：`word_ability`、`word_meta`、`word_events`、`learning_sessions`、`learner_settings`、`phrases`、`phrase_ability`、`word_forms`、`word_contexts`、`vocabulary_occurrences`。
+- 新流程：客户端发送 `session`/`round`/`ability`/`form`/`contextId`；`backend/learning/engine.js` 计算 reason、solo、分能力状态、FSRS、L0–L5；`backend/app.js` 以单条 JSON 批量写入 D1。
+- 调度：FSRS-6 负责 due；核心能力在 solo_days<2 时强制次日验证；L0–L5 只负责教学评价，不另设第二套调度。
+- 兼容：旧 `word_path.state` 继续写镜像；旧 `learning_batches` 继续写；新 `word_events` 并存。
+- 前端：默认“专升本应试”路线；结算页“新一轮复测”生成新 pass；短语入口；语境基础题；首页计划摘要。
+- 迁移/回滚：`database/upgrade-6.0.sql`、`database/rollback-6.0.sql`；`database/init.sql` 同步。
+- 未实现：Workers AI、Analytics Engine、真题覆盖、真实考试评估、策略评估、完整语境/易混词系统（后续阶段）。

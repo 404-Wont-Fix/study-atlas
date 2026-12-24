@@ -96,7 +96,7 @@ function shower6(root,ok){
 }
 async function smart6(){
  const pref=rule5()
- const p={...pref,mode:'fresh',order:'recent',counts:{},rounds:1,modes:presets5['完整学习'],flow:'ordered',retest:true}
+ const p={...pref,mode:'fresh',order:'recent',counts:{},rounds:1,modes:presets5['专升本应试'],flow:'ordered',retest:true}
  const limit=Math.max(1,Math.min(40,pref.size))
  const data=await api('folio?mode=fresh&order=recent&size='+limit)
  if(page!==10||readRound())return

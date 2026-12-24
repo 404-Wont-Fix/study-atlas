@@ -2,6 +2,43 @@
 
 原作者 **404-Wont-Fix** · [MIT License](LICENSE)
 
+## 6.0 Phase 2 · 学习内核
+
+本阶段把新版词汇从“七项中文状态 + 固定 180 秒 due”重构为：九项能力独立记账、FSRS-6 间隔调度、L0–L5 教学掌握、session/pass 生命周期、短语与固定搭配、词形变化和基础每日计划。
+
+- 能力：英选中、中选英、句中词义、听音选义、听音选词、字母补全、独立回忆、听写、自然拼读。
+- 掌握：L0 未学习、L1 已接触、L2 初步认识、L3 稳定识别、L4 语境掌握、L5 主动回忆；专升本以 L4 为主要目标。
+- 调度：FSRS 只决定“何时复习”；L0–L5 只决定“教学上掌握到什么程度”。核心能力在跨日验证前会安排次日复测。
+- 独立：初识、同轮、90 秒内、猜测、提示、订正、搁置都不计独立；结算是“新一轮复测”而不是订正。
+- 兼容：旧 `word_path.state` 和 `learning_batches` 继续保留并写镜像；历史普通正确不会迁移为独立正确。
+
+后端源码在 `backend/`，用 esbuild 打包到 `api/_worker.js`：
+
+```sh
+npm ci
+npm run build:api
+```
+
+数据库增量迁移：
+
+```sh
+npx wrangler d1 export study-atlas --remote --output=before-6.0.sql
+npx wrangler d1 execute study-atlas --remote --file=database/upgrade-6.0.sql
+npx wrangler d1 execute study-atlas --remote --file=database/help-6.sql
+```
+
+新库直接执行 `database/init.sql`。回退时先部署上一版 API/Web，再执行 `database/rollback-6.0.sql`；新表默认保留以保护事件。Phase 2 未接入 Workers AI 和 Analytics Engine。
+
+测试：
+
+```sh
+node tests/smart-learning.mjs
+node tests/fsrs-intervals.mjs
+node tests/simulate-30-days.mjs
+node tests/scale-learning.mjs
+python tests/phase2-ui.py
+```
+
 ## 5.3 · 词汇夜航
 
 英语试卷的题干、选项及阅读材料支持逐词高亮。音色缺少单词位置时按语速估算，并显示“估时”。练习场景随窗口高度调整留白，设置页在窄屏自动切为单列。

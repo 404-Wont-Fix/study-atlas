@@ -64,3 +64,9 @@ LIMIT 20;
 SELECT count(*) AS events_without_reason
 FROM learning_batches, json_each(events) j
 WHERE json_extract(j.value, '$.reason') IS NULL;
+
+-- Phase 2: ability and mastery distribution.
+SELECT ability, count(*) words, sum(n) answers, sum(solo) solo, sum(weak) weak, sum(streak>=2) passed
+FROM word_ability GROUP BY ability ORDER BY ability;
+SELECT mastery, count(*) n FROM word_meta GROUP BY mastery ORDER BY mastery;
+SELECT count(*) events, sum(solo) solo FROM word_events;

@@ -3,7 +3,7 @@ name: study-atlas
 description: 管理拾页学科、英语词库和题库，批量发布试卷、读取真实作答、复盘和复测。支持 Cloudflare 插件或 HTTPS API。
 compatibility: 需要获授权的 Cloudflare D1 连接，或可注入 Bearer 凭证的 HTTPS 工具。阅读公开文档无需凭证。
 metadata:
-  version: "5.0"
+  version: "6.0"
   schema: "1.0"
 ---
 
@@ -18,7 +18,7 @@ metadata:
 
 ## 每次只读相关主题
 
-- [分项词汇能力、到期词与统计](references/folio.md) · D1 主题 folio。新词仍用 words。
+- [九项能力、FSRS 到期、L0–L5 与统计](references/folio.md) · D1 主题 folio。短语与词形也见此处。新词仍用 words。
 - [学习日历、考试和专项练习](references/studio.md) · D1 主题 studio。仅读取，不代签、不代练。
 
 - [英语加词、查词与复习进度](references/words.md) · D1 主题 words。禁止代删词条或代练。

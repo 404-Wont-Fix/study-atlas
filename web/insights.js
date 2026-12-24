@@ -50,7 +50,7 @@ function atlas4(d){
   left=report('各题型 · 正确 / 总题数 · 独立率',types.map(t=>line(labels[t.type]||t.type,t.good+'/'+t.n+'　'+pct(t.solo,t.n),t.good,t.n)).join('')||note)
   right=report('学科表现',H.subjects.map(x=>{const a=ex.filter(y=>y.s===x.s),n=sum(a,'n'),g=sum(a,'good');return n?line(x.name,pct(g,n)+' · '+n+' 题',g,n):''}).join('')||note)
  }else if(chapter===2){
-  headline=ink('英语词库 · 全部',words.total,'未学 '+words.fresh)+ink('已接触',words.total-words.fresh,'本期初次接触 '+sum(toolRows,'fresh'))+ink('独立默写达标',words.passed,'连续两轮独立正确')+ink('待复习',words.due,'24 小时内另有 '+words.soon+' 词')
+  headline=ink('英语词库 · 全部',words.total,'未学 '+words.fresh)+ink('已接触',words.total-words.fresh,'本期初次接触 '+sum(toolRows,'fresh'))+ink('语境掌握达标',words.mastery4,'连续两轮独立正确')+ink('待复习',words.due,'24 小时内另有 '+words.soon+' 词')
   left=report('能力 · 正确 / 考察 · 独立答对次数',!englishOnly?'<p>切换至英语或全部学科查看训练。</p>':[...new Set([...skills4,...tested.map(x=>x.kind)])].map(k=>{
    const a=tested.filter(x=>x.kind===k),n=sum(a,'n'),g=sum(a,'good')
    return line(k,n?g+'/'+n+'　独立 '+sum(a,'solo'):'尚未考察',g,n)

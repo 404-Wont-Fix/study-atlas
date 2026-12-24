@@ -9,7 +9,7 @@ const stamps=['♠','♥','♣','♦']
 let browsing=false,storyBusy=false
 async function folioHome(data,r,html){
  if(browsing)return library5(data,r,html)
- return home5(await api('folio'),r)
+ const summary=await api('folio');let plan=null;try{plan=await api('study/plan')}catch{}return home5({...summary,plan},r)
 }
 function candidates(w,pool){
  const used=new Set(),list=[]
@@ -28,7 +28,10 @@ function nextSkill(w){
  const weak=skills4.filter(k=>s[k]?.weak).sort((a,b)=>s[a].due-s[b].due)
  if(weak.length)return weak[0]
  if(!w.seen)return '拼写'
+ const meaning=s['词义认读']
+ if(!meaning||Number(meaning.solo||0)<1)return '词义认读'
  const names=['词义认读','拼写','独立回忆','听音选词','听音选义','听写']
+ if(w.example&&Number(w.mastery)>=3)names.push('句中词义')
  if(w.info?.parts&&lesson(w).parts)names.push('自然拼读')
  return names.sort((a,b)=>(s[a]?.due||0)-(s[b]?.due||0))[0]
 }
@@ -45,6 +48,14 @@ function prompt4(r,i,kind,retry=false){
   if(!w.info?.parts||!parts)return null
   q.part=((prior?.n||0)+Number(retry))%parts.length
   q.labels=choices(parts[q.part][1],['-',...phonemes.map(x=>x.symbol)])
+ }
+ if(kind==='句中词义'){
+  const sentence=String(w.example||'').trim()
+  if(!sentence||!sentence.toLowerCase().includes(w.word.toLowerCase()))return null
+  q.context=true;q.sentence=sentence;q.contextId='ex:'+w.id+':'+sentence.length
+  q.opts=candidates(w,r.pool).map(({id,meaning,word})=>({id,meaning,word}))
+  q.reverse=false
+  if(q.opts.length<2)return null
  }
  if(q.kind==='拼写'){
   // 挖空比例分档：薄弱词 30% 起步 → 连对一次 50% → 阶段达标（连对两次）68%；
@@ -70,7 +81,7 @@ function radio4(){
 }
 function table4(q,w,lock){
  const audio=q.kind.startsWith('听音选'),parts=q.labels&&lesson(w).parts
- const message=audio?btn('▶ 收听','fxListen','listen4')+btn('慢放','fxSlow','listen4')+'<small id=soundStatus></small>':'<strong>'+E(parts?w.word+' · '+parts[q.part][0]:q.reverse?clean5(w.meaning):w.word)+'</strong>'
+ const message=audio?btn('▶ 收听','fxListen','listen4')+btn('慢放','fxSlow','listen4')+'<small id=soundStatus></small>':q.context?'<strong class=contextSentence>'+E(q.sentence)+'</strong>':'<strong>'+E(parts?w.word+' · '+parts[q.part][0]:q.reverse?clean5(w.meaning):w.word)+'</strong>'
  const options=q.labels||q.opts.map(t=>q.reverse||q.kind==='听音选词'?t.word:clean5(t.meaning))
  return '<div class=felt><div class=rim><div class=cloth><div class=plate>'+message+'</div><div class=fan>'+options.map((x,j)=>{
   const d=j-(options.length-1)/2,yes=q.labels?x===parts[q.part][1]:q.opts[j].id===w.id
@@ -112,9 +123,14 @@ function soundTwin(w,t){
  const a=lesson(w).ipa,b=lesson(t).ipa
  return (a&&b&&a.replace(/[.ˈˌ]/g,'')===b.replace(/[.ˈˌ]/g,''))||sameSound.some(g=>[w,t].every(x=>g.includes(x.word.toLowerCase())))
 }
+function ability4(q){
+ if(q.context||q.kind==='句中词义')return 'context'
+ if(q.kind==='词义认读')return q.reverse?'meaning_zh_en':'meaning_en_zh'
+ return {拼写:'spelling',独立回忆:'recall',听音选词:'audio_word',听音选义:'audio_meaning',听写:'dictation',自然拼读:'phonics',英选中:'meaning_en_zh',中选英:'meaning_zh_en'}[q.kind]||'meaning_en_zh'
+}
 function log4(r,i,kind,input,extra={}){
- const w=r.words[i]
- const e={fresh:!w.seen,id:w.id,rev:w.rev,base:w.tries,day:studyDay(),hour:new Date(Date.now()+28800000).getUTCHours(),at:Math.floor(Date.now()/1000),seconds:meter(true),kind,input,...extra}
+ const w=r.words[i],seconds=meter(true)
+ const e={fresh:!w.seen,id:w.id,rev:w.rev,base:w.tries,session:r.session,entryType:r.entryType||'word',day:studyDay(),hour:new Date(Date.now()+28800000).getUTCHours(),at:Math.floor(Date.now()/1000),seconds,kind,input,...extra}
  r.events.push(e);r.history.push(e)
 }
 function grade4(r,q,w,a,j){
@@ -141,7 +157,7 @@ function grade4(r,q,w,a,j){
   const reason=skip?'已搁置':unknown?'未想起':sameRound&&!q.retry&&!q.help&&!q.guess?'同轮练习':twin?'同音异拼 · 不计独立':q.guess?(ok?'猜对 · 继续练':'猜错 · 继续练'):q.help?(ok?'提示后完成':'提示后仍未答对'):q.retry?(ok?'已订正':'订正未通过'):q.study?'初识练习':tooSoon?'短间隔练习':!ok?'答错':'独立正确'
   const reasonCode=skip?'skipped':unknown?'incorrect':q.retry?(ok?'corrected':'retry'):q.guess?'guessed':(q.help||twin)?'hinted':!ok?'incorrect':sameRound?'same_round':q.study?'first_exposure':tooSoon?'too_soon':'independent_correct'
   r.lock={ok,pick:j,reason,...info}
-  log4(r,q.i,q.kind,input,{ok,stage:q.stage,part:q.part,study:q.study,guess:q.guess,help:q.help,retry:q.retry,skip,error:ok?'':info.error,solo:ok&&reasonCode==='independent_correct',reason:reasonCode,clientReason:reasonCode})
+  log4(r,q.i,q.kind,input,{ok,stage:q.stage,part:q.part,study:q.study,guess:q.guess,help:q.help,retry:q.retry,skip,error:ok?'':info.error,solo:ok&&reasonCode==='independent_correct',reason:reasonCode,clientReason:reasonCode,ability:ability4(q),form:q.form||'',contextId:q.contextId||''})
  if(r.plan?.retest!==false&&(!ok||q.guess||q.help)&&!q.retry&&r.history.length+r.queue.length<(r.total||200)+40){
   const j=r.queue.findIndex((t,i)=>i>=2&&i<6&&t.i!==q.i&&r.queue[i-1].i!==q.i)
   // prompt4 在自然拼读缺拆音时返回 null（练习中途资料被改），此时跳过本次复测，避免插入空题目
@@ -167,16 +183,16 @@ async function sync4(r,end,checkpoint=false){
  saveRound(r)
  if(r.events.length){
   const status=document.createElement('div');status.className='sync6';status.setAttribute('role','status');status.textContent=end?'正在保存并结算…':'正在保存进度…';document.body.append(status)
-  const data={batch:r.batch,round:r.round,events:r.events}
+   const data={batch:r.batch,round:r.round,session:r.session,events:r.events}
   try{
    const result=await api('folio',data)
    if(!result?.ok||!Array.isArray(result.rows))throw Error('服务器未确认保存，请重试')
    if(Array.isArray(result.reasons))result.reasons.forEach((x,i)=>{const e=r.events[i];if(e&&x.id===e.id&&x.kind===e.kind){e.reason=x.reason;e.solo=!!x.solo}})
    for(const w of r.words){
-    const saved=result.rows?.find(t=>t.id===w.id)
+    const saved=result.rows?.find(t=>t.id===w.id)||result.phrases?.find(t=>t.id===w.id)
     if(!saved)continue
     r.passed??=[]
-    for(const [k,t] of Object.entries(saved.state))if(t.streak>=2&&!(w.state[k]?.streak>=2))r.passed.push(w.word+' · '+k)
+    for(const [k,t] of Object.entries(saved.state||{}))if(t.streak>=2&&!(w.state[k]?.streak>=2))r.passed.push(w.word+' · '+k)
     Object.assign(w,saved)
    }
    r.nextDue=Math.min(...r.words.filter(w=>w.due&&r.history.some(e=>e.id===w.id)).map(w=>w.due))
@@ -203,8 +219,15 @@ async function folioAction(a,v,b){
   if(a==='fxConflict'){if($('dialog').open)$('dialog').close();return modal('<h2>放弃未同步的本轮记录？</h2><p>仅当词条已被修改或删除且无法重试时使用。云端已保存的记录会保留。</p>'+split(btn('取消','close')+btn('放弃本机本轮','wcDiscard','danger')))}
   if(a==='fxResume'){if(r.pending)return await sync4(r,false);r.paused=false;meter(true);return paint4(r)}
   
-  if(a==='fxPause'||a==='fxEnd'){if($('dialog').open)$('dialog').close();return await sync4(r,a==='fxEnd')}
-  if(['fxBook','fxDone','fxWeak'].includes(a)){
+   if(a==='fxPause'||a==='fxEnd'){if($('dialog').open)$('dialog').close();return await sync4(r,a==='fxEnd')}
+   if(a==='fxPass'){
+    if(r.events.length)return
+    const words=[...new Map(r.history.map(e=>[e.id,r.words.find(w=>w.id===e.id)]).filter(x=>x[1])).values()]
+    if(!words.length)return
+    const p={...rule5(),mode:'studied',size:Math.min(40,words.length),modes:['自适应'],rounds:1,session:r.session}
+    const next=compile5(p,{rows:words,pool:r.pool});next.replace=true;return start5(next)
+   }
+   if(['fxBook','fxDone','fxWeak'].includes(a)){
    if(r.events.length)return
    if(a==='fxWeak'){
     const weak=weak4(r).slice(0,200)

@@ -36,7 +36,14 @@ function roundVoice(){
  if(item&&r.phase==='front'&&!r.paused&&ls.sayNew!=='no'&&!r.wrong&&!$('dialog').open)pronounce(r.words[item.i].word)
 }
 function wordControls(){
- return '<div class=wordControls>'+choose('wordRange',[['all','全部状态'],['new','未学'],['due','待复习'],['weak','曾出错'],['studied','已学过'],['mastered','已过关']],wordFilter)+choose('wordOrder',[['added','录入顺序'],['az','按字母'],['errors','错得多优先'],['due','到期时间']],wordSort)+btn('批量管理','libBatch','link')+'</div>'
+ return '<div class=wordControls>'+choose('wordRange',[['all','全部状态'],['new','未学'],['due','待复习'],['weak','曾出错'],['studied','已学过'],['mastered','已过关']],wordFilter)+choose('wordOrder',[['added','录入顺序'],['az','按字母'],['errors','错得多优先'],['due','到期时间']],wordSort)+btn('短语','libPhrases','link')+btn('批量管理','libBatch','link')+'</div>'
+}
+let phraseLedger=[]
+async function phraseBook(){
+ const data=await api('phrases?mode=all&size=50')
+ phraseLedger=data.rows
+ const list=phraseLedger.map((p,i)=>split('<b>'+E(p.text)+'</b><span>'+E(p.meaning)+' · L'+(p.mastery||0)+'</span>'+btn('练习','libPhrase:'+i,'link'))).join('')
+ return modal('<h2>短语与固定搭配</h2><p>短语独立记录掌握与复习，不从组成单词继承。</p>'+(list||'<p>还没有短语。可在词库批量管理或教学 API 添加。</p>')+row(btn('关闭','close')))
 }
 function resumeControls(){
  return '<div class=resumeBox>'+row(btn('继续上次练习 →','libResume','primary')+btn('结束本轮','libEnd'))+'<small>已暂停。编辑或删除本轮词条前请先结束练习。</small></div>'
@@ -56,6 +63,16 @@ function batchBox(){
 }
 async function libraryAction(a,i,b){
  const w=ledger[i],r=readRound(),d=$('dialog')
+ if(a==='libPhrases')return phraseBook()
+ if(a==='libPhrase'){
+  const p=phraseLedger[i]
+  if(!p)return
+  const row={id:p.id,word:p.text,meaning:p.meaning,example:p.example,info:p.info||{},seen:!!p.seen,state:{},mastery:p.mastery||0,rev:p.rev,tries:0,level:0}
+  const pool=await pool5()
+  const r2=compile5({...rule5(),mode:'picked',size:1,modes:['英选中'],rounds:1,session:crypto.randomUUID()},{rows:[row],pool})
+  r2.entryType='phrase';r2.replace=true
+  return start5(r2)
+ }
  if(a==='libSpeak'){
   ls.sayNew=ls.sayNew==='no'?'yes':'no'
   b.textContent=ls.sayNew==='no'?'自动读 · 关':'自动读 · 开';if(ls.sayNew==='no')stopSound()
@@ -76,9 +93,11 @@ async function libraryAction(a,i,b){
  if(a==='libSound')return toolkit(2,w)
  if(a==='libBatch')return batchBox()
  if(a==='libResults'){
-  const rows=await api('skills?id='+encodeURIComponent(w.id))
-  const levels=JSON.parse(w.state||'{}')
-  const dates='<p>录入 '+date4(w.added)+' · 初识 '+date4(w.met)+'<br>最近 '+date4(w.last)+' · 下次 '+date4(w.due)+'</p>'+skills4.map(k=>split(k+'<b>'+(levels[k]?(levels[k].streak>=2?'阶段通过':'连对 '+levels[k].streak)+' · '+date4(levels[k].due):'尚未考察独立轮次')+'</b>')).join('')
+   const rows=await api('skills?id='+encodeURIComponent(w.id))
+   const smart=await api('skills?id='+encodeURIComponent(w.id)+'&smart=1')
+   const levels=JSON.parse(w.state||'{}')
+   const labels={meaning_en_zh:'英选中',meaning_zh_en:'中选英',context:'句中词义',audio_meaning:'听音选义',audio_word:'听音选词',spelling:'字母补全',recall:'独立回忆',dictation:'听写',phonics:'自然拼读'}
+   const dates='<p>掌握 L'+(w.mastery||0)+' · 录入 '+date4(w.added)+' · 初识 '+date4(w.met)+'<br>最近 '+date4(w.last)+' · 下次 '+date4(w.due)+'</p>'+(Array.isArray(smart)?smart.map(x=>split(E(labels[x.ability]||x.ability)+'<b>'+(x.streak>=2?'阶段通过':'连对 '+x.streak)+' · 正确 '+x.good+'/'+x.n+' · 下次 '+date4(x.due)+'</b>')).join(''):'')+skills4.map(k=>split(k+'<b>'+(levels[k]?(levels[k].streak>=2?'阶段通过':'连对 '+levels[k].streak)+' · '+date4(levels[k].due):'尚未考察独立轮次')+'</b>')).join('')
   return modal('<h2>'+E(w.word)+'</h2>'+dates+'<p>累计拼写独立正确 '+w.recalls+' 次 · 失误 '+w.errors+' 次</p><p>以下仅统计新版记录</p>'+rows.map(x=>split(E(x.kind)+'<b>正确 '+x.good+'/'+x.n+' · 独立 '+x.independent+'</b>')).join('')+row(btn('听力强化','kit:4')+btn('关闭','close')))
  }
  if(a==='libDelete'){

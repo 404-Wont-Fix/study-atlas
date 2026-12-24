@@ -11,6 +11,8 @@
 
 GET /words?mode=due 取到期词，mode 可选 all、new、weak（有过失误）、due、deck（练习顺序），q 按拼写或中文查找。默认每页 20 条，deck 最多 5 条。按 next 传 offset。summary 包括 total、fresh、due、mastered 和 upcoming。POST /words 发送 {"words":[...]}。回执 rows 是写入后读回的词和释义，核对后再报告，已有词不算新增。
 
+短语与固定搭配使用 POST /phrases（text、meaning、kind、example 可选），独立掌握，不从组成词继承；词形关系用 GET /forms?id=词条ID，手工补充用 POST /forms。6.0 的 word_ability 是九项能力权威数据，旧字段只作兼容。
+
 ## D1
 
 用参数化 SELECT word,level,streak,tries,errors,recalls,due FROM v_ai_words WHERE tries>0 AND due<=unixepoch() ORDER BY due LIMIT 10 查待复习。加词用 INSERT INTO add_words(payload) VALUES(?)，参数为上述数组 JSON 字符串。前后用 SELECT word,meaning FROM v_ai_words WHERE word IN (SELECT value FROM json_each(?))，参数为拼写数组 JSON。禁止直接改 vocabulary、代为提交练习或删除。

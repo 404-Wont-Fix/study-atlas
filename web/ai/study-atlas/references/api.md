@@ -49,6 +49,8 @@ atlas "$BASE/answers?id=$ID&detail=1&i=0"
 | /report?s=ds | totals、trend、weak。省略 s 看全部学科 |
 | /point?s=ds&k=栈 | 该知识点最近 40 条证据 |
 | /shelf?section=errors&s=ds | section 为 errors、mastery、history、tasks，每页分别 5、6、7、3 条。前两项必须带 s。可传 q 搜索、type 筛选状态或分类。history 的 type 为 YYYY-MM-DD，tz 为本地相对 UTC 的分钟偏移。返回 rows 与 more，下页 offset 加页长 |
+| /folio、/study/plan、/meta/learning | 6.0 词汇：/folio 返回词条、九项能力与 mastery；/study/plan 返回今日计划；/meta/learning 返回能力目录。size 1–40 |
+| /skills?id=词条ID&smart=1、/phrases、/forms?id=词条ID | 分能力明细、短语列表/练习资料、词形关系。旧 /skills 仍返回 legacy skill_totals |
 
 作答字段 i 是从 0 开始的题目序号，q 是题目 ID，chosen 是作答数组，earned 为所得分，original 为原判分。c 为 guessed 表示猜测，unknown 表示主动不会，unmarked 且空数组表示漏答。未标记不等于确认掌握。详见 [复盘](review.md)。
 
@@ -69,6 +71,7 @@ atlas "$BASE/answers?id=$ID&detail=1&i=0"
 
 - GET /health、/check、/home、/paper?p=&v=、/history、/result?id=、/errors、/mastery、/point?s=&k=、/export?table=。
 - GET /shelf、/catalog、/mistakes、/report，POST /subject、/category，供网页工作区使用。
+- 6.0 词汇 GET /folio、/study/plan、/meta/learning、/skills?id=&smart=1、/phrases、/forms?id=；POST /phrases、/forms 仅网页 Token。AI 不代练、不提交学习进度。
 - POST /attempt 提交 `{schema,id,p,v,seconds,answers:[{id,x,c,flag,pair?}]}`，id 为 UUID，答案按原题顺序。POST /rotate 使用空 JSON，立即轮换网页 Token。
 - GET /ai-key 只查看创建时间。POST /ai-key 使用 `{"action":"generate"}` 或 `{"action":"revoke"}`。
 - 网页专用 GET /subject-delete?s=学科编号 读取删除范围与 proof，POST /subject-delete 需 s、confirm（完整学科名）及 proof。POST /erase 仅删除指定试卷。删除入口分别在学科档案、试卷夹。数据变化时重新确认，禁止 AI 调用。

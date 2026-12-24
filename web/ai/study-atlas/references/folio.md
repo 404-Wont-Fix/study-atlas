@@ -1,11 +1,12 @@
-# 词汇与统计 5.0
+# 词汇与统计 6.0
 
-仅按用户要求查询。默认先读摘要。HTTP 使用 GET /folio，或 D1 查询 SELECT count(*) total,sum(NOT seen) fresh,sum(seen AND due<=unixepoch()) due FROM word_book。不要代签、代练、替用户提交进度。新增词条仍走 words.md 的同一个批量入口。
+仅按用户要求查询。默认先读摘要。HTTP 使用 GET /folio，或 D1 查询 `word_book`、`word_ability`、`word_meta`。不要代签、代练、替用户提交进度。新增词条仍走 words.md 的同一个批量入口。
 
-- 读到期词用 GET /folio?mode=due&size=8；mode 可选 fresh、due、weak、all、studied、mix。size 为 1 至 40。按需指定 offset。D1 用 SELECT word,meaning,due,state FROM word_book WHERE seen AND due<=unixepoch() ORDER BY due LIMIT 8。查未学词用 WHERE NOT seen ORDER BY added DESC,seq LIMIT 8。时间均为 Unix 秒，added 录入，met 首次接触，last 最近新版练习，due 到期。NULL 表示无记录，不推断日期。
-- state 在 D1 为 JSON 文本，/folio 返回对象。按词义认读、拼写、独立回忆、听音选词、听音选义、听写、自然拼读分别看 streak、weak、n、errors、at、due。未出现的键表示无该专项轮次证据。streak 达 2 是该能力阶段通过。旧版 level 只代表原拼写进度。工具箱练习和浏览不等同于词汇轮次通过。初识和复测不增加独立正确。
-- 仅需要综合分析时 GET /insights?days=28&s=en，或按需使用 history、evidence、skill_totals 和 study_events 查询。按北京时间统计，答题普通正确包含猜对，独立正确只计未标猜测或不会的正确答案。小时分布只涵盖带 hour 的词汇训练事件。累计词数、签到与知识点证据不受时间窗口限制。只在聊天中解释。
-
-- 摘要 done 为今日练过的在库不同词数，newDone 为当日首次接触的在库词数，recent 为最多五个最近练习词。英选中与中选英合并为词义认读，独立回忆用完整默写判分。听音选义独立统计。初识卡、错题回插、猜测和提示不能当作独立掌握。没有分项记录时写未测。仅在用户要求时读取学习进度。
-
-网页 5.2 的智能入口优先新词，用 mode=fresh 先今日再历史未学。每批 8 张仅为展示分页，干扰项不计入目标。今日目标已完成或没有未学词时，再次启动优先到期、薄弱及其他已学词。暂停或提前结算仅保存已发生的事件，未考察不能推断掌握。朗读偏好仅在本机保存。
+- 读到期词用 GET /folio?mode=due&size=8；mode 可选 fresh、due、weak、all、studied、mix。size 为 1 至 40。D1 查询 `SELECT word,meaning,due,state FROM word_book WHERE seen AND due<=unixepoch() ORDER BY due LIMIT 8`。查未学词用 `WHERE NOT seen ORDER BY added DESC,seq LIMIT 8`。时间均为 Unix 秒，added 录入，met 首次接触，last 最近练习，due 最早核心能力到期。
+- `word_book.state` 是旧版兼容镜像；新版权威数据在 `word_ability`。按词义认读、中选英、语境、拼写、独立回忆、听音选词、听音选义、听写、自然拼读分别看 `n/good/errors/solo/streak/solo_days/weak/lapses/due/mastered`。`form=''` 为原形；词形练习记录在 `word_forms` 关联下。
+- `word_meta.mastery` 为 L0–L5：未学习、已接触、初步认识、稳定识别、语境掌握、主动回忆。L4 需要不同例句的语境独立正确至少 2 次；L5 还需要主动回忆与拼写/听写。专升本以 L4 为主要目标。
+- 独立正确：初识、同轮、90 秒内、猜测、提示、订正、搁置不计；`word_events.reason` 是可追踪依据。历史普通正确不会自动迁移成独立。
+- `GET /study/plan` 返回当日新词/复习/薄弱/语境数量、逐项能力、时间估算与疲劳提示。`GET /skills?id=词条ID&smart=1` 返回九项能力明细。
+- 短语：`GET /phrases`、`POST /phrases`；`phrases` 与 `phrase_ability` 独立，不从组成单词继承。词形：`GET /forms?id=词条ID`。
+- 仅需要综合分析时 GET /insights?days=28&s=en，或按需使用 `word_events`、`learning_batches`、`study_events`。按北京时间统计；普通正确包含猜对，独立正确只计未标猜测或不会的正确答案。只在聊天中解释。
+- 不虚构未发生的学习、成绩或掌握；数据不足时写“尚未考察/数据积累中”。
