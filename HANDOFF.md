@@ -3,6 +3,8 @@
 - 项目：study-atlas（拾页）
 - 阶段：第二阶段（核心学习系统与记忆调度重构）
 - 状态：完成，待用户验收
+- 第二阶段提交：`3dbaadb`
+- 第二阶段压缩包：`dist/study-atlas-phase2-2026-12-24.zip`（SHA256 见同名 `.sha256`）
 - 授权边界：只完成第二阶段；未进入 Workers AI/Analytics Engine，未操作正式环境
 - 最后更新：2026-12-24
 
