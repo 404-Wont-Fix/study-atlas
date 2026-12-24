@@ -14,6 +14,8 @@
 
 后端源码在 `backend/`，用 esbuild 打包到 `api/_worker.js`：
 
+Pages 后端项目建议设置构建命令 `npm ci && npm run build:api`、输出目录 `api`、构建环境 `NODE_VERSION=24`；仓库也保留了已构建的 `api/_worker.js`，可直接上传部署。
+
 ```sh
 npm ci
 npm run build:api
