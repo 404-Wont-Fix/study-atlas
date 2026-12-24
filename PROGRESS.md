@@ -5,7 +5,8 @@
 - 第一阶段提交：`4573a0a`（文档更新 `3fd41f9`、`f422aa1`）
 - 第二阶段提交：`3dbaadb`
 - 第二阶段压缩包：`dist/study-atlas-phase2-2026-12-24.zip`（SHA256 见同名 `.sha256`）
-- 最后更新：2026-12-24
+- 补充验证：2026-12-25 已完成，工作区修改待验收提交
+- 最后更新：2026-12-25
 
 ## 已完成
 
@@ -25,8 +26,8 @@
    - `word_ability`、`word_meta`、`word_events`、`learning_sessions`、`learner_settings`；
    - `phrases`、`phrase_ability`、`word_forms`、`word_contexts`、`vocabulary_occurrences`；
    - `word_book` 扩展 `mastery`，新增 `v_ai_words_smart`、`v_ability_due`、`v_smart_events`；
-   - 旧 state 回填只复制次数，不复制 solo/streak；
-   - 旧事件回填到 `word_events`，保留原 solo；
+   - 旧 state 回填复制次数，并保留显式 `solo` 计数；普通 `good` 不转为独立；
+   - 旧事件回填到 `word_events`，保留原 solo；有日期证据的 solo 跨两日可到 L3；
    - 迁移可重复执行。
 4. 后端接口：
    - `/folio` POST 新事件处理，支持 word/phrase、session/pass、九能力、reason、FSRS；
@@ -38,7 +39,7 @@
    - `/study/context`、`/study/feedback` 基础语境接口。
 5. 前端：
    - 默认“专升本应试”路线（初识 + 英选中 + 拼写）；
-   - `session` 与 `pass`：结算页新增“新一轮复测”，90 秒后可产生独立正确；
+   - `session` 与 `pass`：结算页新增“新一轮复测”，90 秒后可产生独立正确；同日独立可到 L2，跨日稳定验证才到 L3；
    - 独立正确原因、L 等级、分能力明细；
    - 语境题（句中词义）基础题面；
    - 短语入口与短语练习；
@@ -48,6 +49,10 @@
    - `tests/smart-learning.mjs`：判定、FSRS、L0–L5、短语、词形、计划、迁移；
    - `tests/fsrs-intervals.mjs`：1/3/7/30 天间隔；
    - `tests/simulate-30-days.mjs`：30 天 ×10 新词；
+   - `tests/simulate-90-days.mjs`：60/75/85% 正确率，90 天；报告实际时间、完整到期复习、新词、核心/辅助积压、最久延期、掌握与保持率；
+   - `tests/independent-judgment.mjs`：同日 L2、跨日 L3、订正与薄弱入口判定；
+   - `tests/legacy-migration.mjs`：历史普通正确/有证据独立正确/仅计数状态；
+   - `tests/entry-consistency.mjs`：旧 `/practice` 与新 `/folio` 写入同一能力/事件状态；
    - `tests/scale-learning.mjs`：100/1000/3000 词；
    - `tests/phase2-ui.py`：浏览器完整流程自然达到 L2；
    - `tests/phase1-ui.py` 继续通过。
@@ -57,26 +62,49 @@
 - 新增表/视图见 `database/upgrade-6.0.sql`。
 - `database/init.sql` 已同步全部 Phase 2 schema。
 - 旧数据不删除、不重写；只回填新表。
-- 旧普通正确不会迁移为独立正确；旧事件保留原 `solo` 标记。
+- 旧普通正确不会迁移为独立正确；显式 legacy `solo` 计数保留为弱证据（最多 L2），有日期/事件证据的 solo 才可参与 L3。
 - 新表可保留用于回滚；`database/rollback-6.0.sql` 恢复旧 `word_book` 形状。
+- 旧 `/practice` 现在同时写入 `word_events`、`word_ability`、`word_path.state` 和版本号，避免新旧入口长期分叉。
 
+## 补充验证（2026-12-25）
+
+- 同日独立条件：可达到 L2；同日第二次独立仍为 L2，`solo_days=1`；跨日独立后才到 L3。
+- 90 天预算调度（10 新词/天，5 拼写 + 3 语境/天，25 分钟预算）：
+  - 60%：实际平均 23.97 / 最长 24.97 分钟；完整到期复习平均 86.6 / 最长 187.4 分钟；到期均值 399.7、最高 873；核心 due/安排/积压 247.2/79.7/167.5；辅助 152.5/11/141.5；最久延期 all/core/aux 22/10/22 天；L0–L5 = 0/88/245/443/124/0；reviewed/all 保持率 0.873/0.753，目标占比 53.8%。
+  - 75%：实际平均 23.61 / 最长 24.98 分钟；完整到期复习平均 46.9 / 最长 104.4 分钟；到期均值 203.9、最高 446；核心 103.6/70.4/33.1；辅助 100.4/12.4/87.9；最久延期 18/6/18 天；L0–L5 = 0/24/73/590/213/0；保持率 0.924/0.848，目标占比 78.9%。
+  - 85%：实际平均 22.52 / 最长 24.98 分钟；完整到期复习平均 20.1 / 最长 41 分钟；到期均值 93.8、最高 186；核心 63.9/55.8/8；辅助 30/16.9/13.1；最久延期 6/5/6 天；L0–L5 = 0/14/47/590/249/0；保持率 0.943/0.911，目标占比 90.7%。
+  - 实际时间包含新词；完整到期复习量不含新词。60/75% 核心或辅助积压无法在 25 分钟 + 10 新词下清零，报告取舍，不伪造通过。60% 主要原因是核心 due 超量、24 小时内短期重排、同词多能力 due；辅助保留 10% 时间份额只防止饥饿，不能解决核心超载。
+  - 耗时是模拟估算：新卡 50 秒，英选中 8 秒、拼写 15 秒、句中词义 20 秒；L5 为 0 因为本次模拟没有独立回忆/听写。
+- 旧 `/practice` 正确盲拼按旧 `solo` 条件保留独立证据；新 `/folio` 继续写同一 `word_ability`/`word_events`，两入口状态一致。
+- 迁移测试：普通正确 `good=3, solo=0` → 仍 L1；有两条跨日 solo 事件 → L3；只有 legacy solo 计数、无日期证据 → L2，不冒充 L3。
+
+## 每日预算调度（2026-12-25）
+
+- `backend/learning/plan.js`：固定每日 10 新词目标；默认 25 分钟预算（5–180 可调）；FSRS due 与每日任务分离。
+- 核心能力（词义、语境、独立回忆）优先，辅助能力（拼写、听写、听音、拼读）保留 10% 时间份额；按过期天数、遗忘风险、weak/lapses、exam_weight 动态评分；每个词每核心/辅助桶最多一个任务，避免重复题。
+- `/study/plan` GET 返回 items、budget、new、due（core/aux 积压、oldest、fullDue）、deferred；POST `/study/plan` 可调整 `dailyMinutes`/`dailyNew`，新词不得低于 10。
+- 前端首页新增“按今日计划开始”，计划预排不自动追加复测；设置面板增加每日分钟预算。
 ## 测试结果
 
 - PASS：`node tests/ai.mjs`、`learning.mjs`、`studio.mjs`、`folio.mjs`、`solo-reasons.mjs`、`compile-plan.mjs`。
 - PASS：`node tests/smart-learning.mjs`。
 - PASS：`node tests/fsrs-intervals.mjs`。
 - PASS：`node tests/simulate-30-days.mjs`：10 新词/天，5 拼写/天，3 语境/天，85% 正确；30 天最高约 84–87 个待复习项，约 21–25 分钟，积压 0。
-- PASS：`node tests/scale-learning.mjs`：100/1000/3000 词，计划/词库查询 16 条 SQL，本地毫秒级。
-- PASS（浏览器）：`python tests/phase2-ui.py`，第一轮无独立，90 秒后新一轮达到 L2；`python tests/phase1-ui.py` 通过。
+- PASS：`node tests/scale-learning.mjs`：100/1000/3000 词，计划/词库查询共 15 条 SQL，本地毫秒级。
+- PASS：`node tests/simulate-90-days.mjs`：三档正确率、90 天、实际时间/完整到期/核心辅助积压/延期/掌握/保持率。
+- PASS：`node tests/plan-scheduler.mjs`：预算、10 新词、核心优先、辅助延后、due 不改。
+- PASS：`node tests/independent-judgment.mjs`、`legacy-migration.mjs`、`entry-consistency.mjs`。
+- PASS（浏览器）：`python tests/phase2-ui.py`，第一轮无独立，90 秒后新一轮达到 L2；`python tests/phase2-weak-ui.py`，薄弱入口在真实间隔后产生独立；`python tests/phase2-plan-ui.py`，从调度计划进入发牌；`python tests/phase1-ui.py` 通过。
 - PASS（本地 Pages）：`wrangler pages dev` 成功编译；健康、check、folio 在手动初始化的本地 D1 上 200。
 - FAIL（既有）：主 `tests/browser.py` 仍有基线可复现的自定义路线/窄屏选择器失败，未作为 Phase 2 通过依据。
 - BLOCKED：Cloudflare QA/正式环境部署未执行；当前主账户无 study-atlas 项目/D1。
 
 ## 已知问题
 
+- 60%/75% 正确率下 25 分钟 + 每天 10 新词的预算不足以清零到期量；系统选择优先核心、保留 10% 辅助份额并报告积压/延期/保持率取舍，不修改 FSRS due 或记忆稳定性。
 - 语境内容目前只有基础示例题；多条不同例句、AI 语境题、易混词属于第五阶段。
 - 短语 UI 是基础入口；批量管理、完整短语路线、短语统计需后续完善。
-- 旧 `/practice` 入口仍走旧词汇阶梯，不会写入新 `word_ability`；旧轮次仅兼容。
+- 旧 `/practice` 已补兼容镜像；旧 `/training` 的工具训练仍只写 `learning_batches`/旧技能统计，不参与新 L 级判定（它是训练工具，不是词汇学习入口）。
 - `word_events` 中历史 `词义认读` 无法区分英选中/中选英，统一回填为 `meaning_en_zh`。
 - L4/L5 依赖足够的语境/回忆数据；内容不足时停留在 L3 是预期行为。
 - 主浏览器套件既有失败未修复。

@@ -717,7 +717,7 @@ var init_scheduler_B7ow3Zw2 = __esm({
         const _memoryState = getAttachedValue(card, parsedCardMemoryStateSymbol);
         if (!_memoryState) throw new Error("Parsed scheduler card is missing model memory state");
         const nextMemoryState = parse(this.schedulerDefinition.model.schema.memoryState, memoryState);
-        const candidate = this.createCandidate(_memoryState, elapsedDays, void 0, [grade, nextMemoryState], retention);
+        const candidate2 = this.createCandidate(_memoryState, elapsedDays, void 0, [grade, nextMemoryState], retention);
         const ctx = {
           instance: this,
           config: this.config,
@@ -728,7 +728,7 @@ var init_scheduler_B7ow3Zw2 = __esm({
           }),
           elapsedDays,
           scheduledDays: void 0,
-          candidate
+          candidate: candidate2
         };
         runMiddlewares(this.nextIntervalHandlers, ctx, (ctx2) => {
           const memoryState2 = ctx2.candidate.step(ctx2.input.grade);
@@ -2894,16 +2894,16 @@ var schedulerCostAdrMiddleware = defineMiddleware({
   schema: { config: costAdrConfigSchema },
   handlers: { nextInterval(ctx, next) {
     const { costAdrPolicy, goalCostWeight } = ctx.config;
-    const candidate = ctx.candidate;
-    candidate[costAdrRetentionsSymbol] ??= {
-      retentions: candidate.desiredRetention,
+    const candidate2 = ctx.candidate;
+    candidate2[costAdrRetentionsSymbol] ??= {
+      retentions: candidate2.desiredRetention,
       lastGrade: 0
     };
-    const cached = candidate[costAdrRetentionsSymbol];
+    const cached = candidate2[costAdrRetentionsSymbol];
     for (const grade of grades) {
       if (grade > ctx.input.grade) break;
       if (grade <= cached.lastGrade) continue;
-      cached.retentions[grade] = evaluateCostAdrRetention(costAdrPolicy, parse(FSRSMemoryStateSchema, candidate.step(grade)), goalCostWeight);
+      cached.retentions[grade] = evaluateCostAdrRetention(costAdrPolicy, parse(FSRSMemoryStateSchema, candidate2.step(grade)), goalCostWeight);
       cached.lastGrade = grade;
     }
     next();
@@ -2932,10 +2932,10 @@ var schedulerDesiredRetentionMiddleware = defineMiddleware({
   name: Symbol("ts-fsrs.desired-retention"),
   schema: { config: desiredRetentionConfigSchema },
   handlers: { nextInterval(ctx, next) {
-    const candidate = ctx.candidate;
-    if (ctx.input.desiredRetention === void 0 && !candidate[retentionInjectedSymbol]) {
-      for (const grade of grades) candidate.desiredRetention[grade] = ctx.config.desiredRetention[grade];
-      candidate[retentionInjectedSymbol] = true;
+    const candidate2 = ctx.candidate;
+    if (ctx.input.desiredRetention === void 0 && !candidate2[retentionInjectedSymbol]) {
+      for (const grade of grades) candidate2.desiredRetention[grade] = ctx.config.desiredRetention[grade];
+      candidate2[retentionInjectedSymbol] = true;
     }
     next();
   } }
@@ -2995,13 +2995,13 @@ function createSchedulerFuzzingMiddleware(options = {}) {
   const { fuzzingRange = FUZZ_RANGES, rng = fnv1aMulberry32Rng } = options;
   function decorateInterval(ctx, reps) {
     if (!ctx.config.enableFuzz) return;
-    const candidate = ctx.candidate;
-    if (candidate[fuzzingDecoratorSymbol]) return;
-    candidate[fuzzingDecoratorSymbol] = true;
-    const nextInterval = candidate.nextInterval;
+    const candidate2 = ctx.candidate;
+    if (candidate2[fuzzingDecoratorSymbol]) return;
+    candidate2[fuzzingDecoratorSymbol] = true;
+    const nextInterval = candidate2.nextInterval;
     const seed = `${ctx.input.card.cardId}${reps}`;
     let fuzzFactor;
-    candidate.nextInterval = (memoryState, desiredRetention) => {
+    candidate2.nextInterval = (memoryState, desiredRetention) => {
       const interval = nextInterval(memoryState, desiredRetention);
       if (interval < 2.5) return ctx.config.fractionalDays ? interval : Math.round(interval);
       const { minInterval, maxInterval } = getFuzzRange(interval, ctx.elapsedDays, ctx.config.maximumInterval, fuzzingRange);
@@ -3100,8 +3100,8 @@ function scheduleLearningSteps(ctx, next) {
   return resolved;
 }
 function resolveLearningSteps(ctx) {
-  const candidate = ctx.candidate;
-  const cached = candidate[resolvedStepsSymbol];
+  const candidate2 = ctx.candidate;
+  const cached = candidate2[resolvedStepsSymbol];
   if (cached) return cached;
   const { card } = ctx.input;
   const { config } = ctx;
@@ -3120,10 +3120,10 @@ function resolveLearningSteps(ctx) {
     stepIntervals,
     overridesStep: {}
   };
-  candidate[resolvedStepsSymbol] = resolved;
-  const nextInterval = candidate.nextInterval;
-  candidate.nextInterval = (memoryState, desiredRetention) => {
-    const grade = candidate.findGrade(memoryState);
+  candidate2[resolvedStepsSymbol] = resolved;
+  const nextInterval = candidate2.nextInterval;
+  candidate2.nextInterval = (memoryState, desiredRetention) => {
+    const grade = candidate2.findGrade(memoryState);
     if (grade === void 0) return nextInterval(memoryState, desiredRetention);
     const interval = getLearningStepInterval(resolved, grade, config, () => nextInterval(memoryState, desiredRetention));
     const stepInterval = resolved.stepIntervals[grade];
@@ -3960,6 +3960,246 @@ function formsFor(word) {
   return regularForms(w);
 }
 
+// backend/learning/plan.js
+var PLAN_CORE_ABILITIES = ["meaning_en_zh", "meaning_zh_en", "context", "recall"];
+var PLAN_AUX_ABILITIES = ["spelling", "dictation", "audio_word", "audio_meaning", "phonics"];
+var PLAN_ABILITIES = [...PLAN_CORE_ABILITIES, ...PLAN_AUX_ABILITIES];
+var PLAN_ESTIMATE = {
+  meaning_en_zh: 8,
+  meaning_zh_en: 10,
+  context: 20,
+  recall: 25,
+  spelling: 15,
+  dictation: 15,
+  audio_word: 12,
+  audio_meaning: 12,
+  phonics: 10
+};
+var NEW_CARD_SECONDS = 50;
+var DEFAULT_DAILY_MINUTES = 25;
+var DEFAULT_DAILY_NEW = 10;
+var PLAN_KIND = {
+  meaning_en_zh: "\u82F1\u9009\u4E2D",
+  meaning_zh_en: "\u4E2D\u9009\u82F1",
+  context: "\u53E5\u4E2D\u8BCD\u4E49",
+  recall: "\u72EC\u7ACB\u56DE\u5FC6",
+  spelling: "\u62FC\u5199",
+  dictation: "\u542C\u5199",
+  audio_word: "\u542C\u97F3\u9009\u8BCD",
+  audio_meaning: "\u542C\u97F3\u9009\u4E49",
+  phonics: "\u81EA\u7136\u62FC\u8BFB"
+};
+var BASE_PRIORITY = {
+  meaning_en_zh: 1e3,
+  meaning_zh_en: 850,
+  context: 920,
+  recall: 720,
+  spelling: 120,
+  dictation: 90,
+  audio_word: 70,
+  audio_meaning: 65,
+  phonics: 50
+};
+var isCore = (ability) => PLAN_CORE_ABILITIES.includes(ability);
+var number = (value, fallback = 0) => Number.isFinite(Number(value)) ? Number(value) : fallback;
+var clamp2 = (value, min, max) => Math.max(min, Math.min(max, value));
+function planEstimate(ability) {
+  return PLAN_ESTIMATE[ability] || 12;
+}
+function planPriority(row, now2) {
+  const ability = row.ability;
+  if (!BASE_PRIORITY[ability]) return 0;
+  const due = number(row.due);
+  const ageDays = Math.max(0, (number(now2) - due) / 86400);
+  const lastAt = number(row.last_at);
+  const gap = lastAt > 0 ? Math.max(0, (due - lastAt) / 86400) : 0;
+  const retrievability = row.retrievability === null || row.retrievability === void 0 ? 0 : clamp2(number(row.retrievability), 0, 1);
+  const risk = row.last_review ? 1 - retrievability : 0.85;
+  const examWeight = clamp2(number(row.exam_weight, 1) || 1, 0, 10);
+  const weak = row.weak ? 1 : 0;
+  const lapses = Math.min(10, number(row.lapses));
+  const errors = Math.min(20, number(row.errors));
+  const contextReady = row.ability !== "context" || row.context_ready !== 0;
+  return BASE_PRIORITY[ability] + examWeight * 35 + ageDays * 18 + risk * 45 + weak * 30 + lapses * 8 + errors * 2 + (contextReady ? 8 : -1e3) + Math.min(12, gap) * 2;
+}
+function candidate(row, now2) {
+  const ability = String(row.ability || "");
+  if (!PLAN_ESTIMATE[ability]) return null;
+  const due = number(row.due);
+  if (!(due > 0)) return null;
+  return {
+    id: String(row.id || row.word_id || ""),
+    word: String(row.word || ""),
+    meaning: String(row.meaning || ""),
+    entryType: "word",
+    ability,
+    kind: PLAN_KIND[ability] || ability,
+    due,
+    last_at: row.last_at ?? null,
+    last_solo_at: row.last_solo_at ?? null,
+    retrievability: row.retrievability ?? 0,
+    stability: number(row.stability),
+    difficulty: number(row.difficulty),
+    lapses: number(row.lapses),
+    errors: number(row.errors),
+    weak: number(row.weak),
+    mastery: number(row.mastery),
+    exam_weight: number(row.exam_weight, 1) || 1,
+    context_ready: row.context_ready,
+    estimateSec: planEstimate(ability),
+    ageDays: Math.max(0, (now2 - due) / 86400),
+    priority: planPriority(row, now2),
+    core: isCore(ability)
+  };
+}
+function buildDailyPlan({ now: now2, settings = {}, newWords = [], due = [], dueStats = [], newDone = 0, date = "" }) {
+  const targetNew = Math.max(DEFAULT_DAILY_NEW, Math.min(50, Math.floor(number(settings.dailyNew, DEFAULT_DAILY_NEW))));
+  const dailyMinutes = clamp2(number(settings.dailyMinutes, DEFAULT_DAILY_MINUTES), 5, 180);
+  const budgetSec = Math.round(dailyMinutes * 60);
+  const done = Math.max(0, Math.floor(number(newDone)));
+  const freshTake = Math.max(0, targetNew - done);
+  const fresh = newWords.slice(0, freshTake);
+  const all = due.map((row) => candidate(row, now2)).filter(Boolean);
+  const duplicateKeys = /* @__PURE__ */ new Set();
+  const unique = all.filter((row) => {
+    const key = row.id + "|" + row.ability;
+    if (duplicateKeys.has(key)) return false;
+    duplicateKeys.add(key);
+    return true;
+  });
+  const corePool = unique.filter((row) => isCore(row.ability)).sort((a, b) => b.priority - a.priority || a.due - b.due);
+  const auxPool = unique.filter((row) => !isCore(row.ability)).sort((a, b) => b.priority - a.priority || a.due - b.due);
+  const items = fresh.map((row) => ({
+    id: String(row.id),
+    word: String(row.word || ""),
+    meaning: String(row.meaning || ""),
+    entryType: "word",
+    bucket: "new",
+    ability: "meaning_en_zh",
+    kind: "\u521D\u8BC6",
+    estimateSec: NEW_CARD_SECONDS,
+    due: 0,
+    mastery: number(row.mastery),
+    weak: 0,
+    priority: 1100,
+    ageDays: 0,
+    core: true
+  }));
+  const selectedKeys = /* @__PURE__ */ new Set();
+  const usedCoreWords = /* @__PURE__ */ new Set();
+  const usedAuxWords = /* @__PURE__ */ new Set();
+  let usedSec = items.reduce((n, item) => n + item.estimateSec, 0);
+  const add2 = (row, bucket, maxSec) => {
+    if (row.ability === "context" && row.context_ready === 0) return false;
+    if (usedSec + row.estimateSec > maxSec) return false;
+    const usedWords = bucket === "core" ? usedCoreWords : bucket === "aux" ? usedAuxWords : null;
+    if (usedWords?.has(row.id)) return false;
+    selectedKeys.add(row.id + "|" + row.ability);
+    usedWords?.add(row.id);
+    usedSec += row.estimateSec;
+    items.push({ ...row, bucket });
+    return true;
+  };
+  const auxReserve = auxPool.length ? Math.min(Math.max(0, budgetSec - usedSec), Math.floor(budgetSec * 0.1)) : 0;
+  for (const row of corePool) add2(row, "core", budgetSec - auxReserve);
+  let auxUsed = 0;
+  const auxAllowance = Math.max(0, budgetSec - usedSec);
+  for (const row of auxPool) {
+    if (auxUsed + row.estimateSec > auxAllowance) continue;
+    const before = usedSec;
+    if (add2(row, "aux", budgetSec)) auxUsed += usedSec - before;
+  }
+  const selectedCore = items.filter((item) => item.bucket === "core").length;
+  const selectedAux = items.filter((item) => item.bucket === "aux").length;
+  const stats = new Map((dueStats || []).map((item) => [String(item.ability), Math.max(0, Math.floor(number(item.count)))]));
+  const rawCoreDue = stats.size ? PLAN_CORE_ABILITIES.reduce((n, ability) => n + (stats.get(ability) || 0), 0) : all.filter((item) => isCore(item.ability)).length;
+  const rawAuxDue = stats.size ? PLAN_AUX_ABILITIES.reduce((n, ability) => n + (stats.get(ability) || 0), 0) : all.filter((item) => !isCore(item.ability)).length;
+  const coreDue = rawCoreDue;
+  const auxDue = rawAuxDue;
+  const deferred = unique.filter((item) => !selectedKeys.has(item.id + "|" + item.ability));
+  const deferredCore = deferred.filter((item) => isCore(item.ability));
+  const deferredAux = deferred.filter((item) => !isCore(item.ability));
+  const oldest = (list) => list.reduce((best, item) => item.ageDays > (best?.ageDays || 0) ? item : best, null);
+  const coreOldest = oldest(deferredCore);
+  const auxOldest = oldest(deferredAux);
+  const fullDueSec = stats.size ? PLAN_ABILITIES.reduce((n, ability) => n + (stats.get(ability) || 0) * planEstimate(ability), 0) : all.reduce((n, item) => n + item.estimateSec, 0);
+  const coreDueSec = stats.size ? PLAN_CORE_ABILITIES.reduce((n, ability) => n + (stats.get(ability) || 0) * planEstimate(ability), 0) : all.filter((item) => isCore(item.ability)).reduce((n, item) => n + item.estimateSec, 0);
+  const auxDueSec = stats.size ? PLAN_AUX_ABILITIES.reduce((n, ability) => n + (stats.get(ability) || 0) * planEstimate(ability), 0) : all.filter((item) => !isCore(item.ability)).reduce((n, item) => n + item.estimateSec, 0);
+  const shortInterval = all.filter((item) => item.last_at && item.due - item.last_at < 86400).length;
+  const selectedWordCount = new Set(items.map((item) => item.id)).size;
+  const counts = {
+    new: items.filter((item) => item.bucket === "new").length,
+    review: selectedCore + selectedAux,
+    core: selectedCore,
+    aux: selectedAux,
+    weak: items.filter((item) => item.weak).length,
+    context: items.filter((item) => item.ability === "context").length,
+    total: items.length
+  };
+  const overBudget = usedSec > budgetSec;
+  const coreBacklog = Math.max(0, coreDue - selectedCore);
+  const auxBacklog = Math.max(0, auxDue - selectedAux);
+  const deferredOldest = oldest(deferred);
+  return {
+    date,
+    settings: { ...settings, dailyNew: targetNew, dailyMinutes },
+    items,
+    counts,
+    totalSec: usedSec,
+    estimatedMinutes: Math.round(usedSec / 60 * 10) / 10,
+    budget: {
+      minutes: dailyMinutes,
+      seconds: budgetSec,
+      usedSeconds: usedSec,
+      remainingSeconds: Math.max(0, budgetSec - usedSec),
+      overBudget,
+      overBySeconds: Math.max(0, usedSec - budgetSec),
+      newSeconds: items.filter((item) => item.bucket === "new").reduce((n, item) => n + item.estimateSec, 0),
+      reviewSeconds: selectedCore + selectedAux ? usedSec - items.filter((item) => item.bucket === "new").reduce((n, item) => n + item.estimateSec, 0) : 0
+    },
+    new: {
+      target: targetNew,
+      done,
+      scheduled: fresh.length,
+      shortfall: Math.max(0, targetNew - done - fresh.length)
+    },
+    due: {
+      now: now2,
+      total: rawCoreDue + rawAuxDue,
+      core: coreDue,
+      aux: auxDue,
+      coreScheduled: selectedCore,
+      auxScheduled: selectedAux,
+      coreBacklog,
+      auxBacklog,
+      oldestCoreDays: coreOldest ? Math.round(coreOldest.ageDays * 10) / 10 : 0,
+      oldestAuxDays: auxOldest ? Math.round(auxOldest.ageDays * 10) / 10 : 0,
+      oldestDeferredDays: deferredOldest ? Math.round(deferredOldest.ageDays * 10) / 10 : 0,
+      fullDueSec,
+      fullDueMinutes: Math.round(fullDueSec / 60 * 10) / 10,
+      coreDueSec,
+      auxDueSec,
+      duplicateAbilities: Math.max(0, all.length - unique.length),
+      repeatedWordAbilities: Math.max(0, all.length - new Set(all.map((item) => item.id)).size),
+      shortInterval,
+      contextUnavailable: all.filter((item) => item.ability === "context" && item.context_ready === 0).length,
+      selectedWordCount,
+      candidateRows: all.length,
+      truncated: stats.size > 0 && rawCoreDue + rawAuxDue > all.length
+    },
+    deferred: deferred.slice(0, 30).map((item) => ({
+      id: item.id,
+      word: item.word,
+      ability: item.ability,
+      kind: item.kind,
+      due: item.due,
+      ageDays: Math.round(item.ageDays * 10) / 10,
+      priority: Math.round(item.priority),
+      core: item.core
+    }))
+  };
+}
+
 // backend/app.js
 var rates = /* @__PURE__ */ new Map();
 function allow(ip) {
@@ -4168,7 +4408,10 @@ var app_default = {
             check(p && (e.rev === void 0 || p.rev === e.rev), "\u77ED\u8BED\u5DF2\u5728\u5176\u4ED6\u8BBE\u5907\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u52A0\u8F7D", 409);
           }
         }
-        const result = await processLearningBatch({ events: events.map((e) => ({ ...e, entryType: e.entryType === "phrase" ? "phrase" : "word" })), entries, abilities, now: now2, batch, session: session || round, round });
+        const result = await processLearningBatch({ events: events.map((e) => {
+          const at = Math.max(1, Math.min(now2, Number(e.at) || now2));
+          return { ...e, at, day: dayAt(at), entryType: e.entryType === "phrase" ? "phrase" : "word" };
+        }), entries, abilities, now: now2, batch, session: session || round, round });
         const wordUpdates = result.updates.filter((u) => u.entryType === "word");
         const phraseUpdates = result.updates.filter((u) => u.entryType === "phrase");
         const wordChanges = wordUpdates.map((u) => {
@@ -4230,52 +4473,50 @@ var app_default = {
       if (path === "meta/learning" && !post) {
         return reply({ abilities: ABILITIES, reasons: REASON_LABELS, mastery: ["\u672A\u5B66\u4E60", "\u5DF2\u63A5\u89E6", "\u521D\u6B65\u8BA4\u8BC6", "\u7A33\u5B9A\u8BC6\u522B", "\u8BED\u5883\u638C\u63E1", "\u4E3B\u52A8\u56DE\u5FC6"], abilityLabels: ABILITY_LEVEL_LABELS });
       }
+      if (path === "study/plan" && post && !isAI) {
+        const raw = await first("SELECT json FROM learner_settings WHERE singleton=1");
+        const prev = { mode: "exam", dailyNew: 10, dailyMinutes: 25, reviewTarget: 20, weakTarget: 8, contextTarget: 8, desiredRetention: 0.9, fatigue: true, ...json(raw?.json, {}) };
+        const next = { ...prev };
+        const { dailyNew, dailyMinutes, desiredRetention, fatigue } = data;
+        if (dailyNew !== void 0) {
+          check(Number.isInteger(dailyNew) && dailyNew >= 10 && dailyNew <= 50, "\u6BCF\u65E5\u65B0\u8BCD\u4E0D\u5F97\u4F4E\u4E8E 10");
+          next.dailyNew = dailyNew;
+        }
+        if (dailyMinutes !== void 0) {
+          check(Number.isInteger(dailyMinutes) && dailyMinutes >= 5 && dailyMinutes <= 180, "\u6BCF\u65E5\u65F6\u95F4\u9884\u7B97\u9700\u4E3A 5\u2013180 \u5206\u949F");
+          next.dailyMinutes = dailyMinutes;
+        }
+        if (desiredRetention !== void 0) {
+          check(Number.isFinite(Number(desiredRetention)) && Number(desiredRetention) >= 0.7 && Number(desiredRetention) <= 0.99, "\u76EE\u6807\u4FDD\u6301\u7387\u9700\u5728 0.70\u20130.99");
+          next.desiredRetention = Number(desiredRetention);
+        }
+        if (fatigue !== void 0) {
+          check(typeof fatigue === "boolean");
+          next.fatigue = fatigue;
+        }
+        await stmt("INSERT INTO learner_settings(singleton,json) VALUES(1,?) ON CONFLICT(singleton) DO UPDATE SET json=excluded.json", JSON.stringify(next)).run();
+        return reply({ ok: true, settings: next });
+      }
       if (path === "study/plan" && !post) {
         const raw = await first("SELECT json FROM learner_settings WHERE singleton=1");
         const settings = { mode: "exam", dailyNew: 10, dailyMinutes: 25, reviewTarget: 20, weakTarget: 8, contextTarget: 8, desiredRetention: 0.9, fatigue: true, ...json(raw?.json, {}) };
         const now2 = Math.floor(Date.now() / 1e3);
-        const doneRow = await first("SELECT count(distinct entry_id) n FROM word_events WHERE fresh=1 AND day=? AND entry_type='word'", current);
         const todayNew = await first("SELECT count(distinct entry_id) n FROM word_events WHERE fresh=1 AND day=? AND entry_type='word' AND entry_id IN(SELECT id FROM vocabulary)", current);
-        const done = Number(todayNew?.n) || Number(doneRow?.n) || 0;
-        const newLimit = Math.max(0, Math.min(50, Number(settings.dailyNew) || 10) - done);
-        const fresh = newLimit ? await all("SELECT id,word,meaning,coalesce(mastery,0) mastery FROM word_book WHERE NOT seen ORDER BY added DESC,seq LIMIT ?", newLimit) : [];
-        const due = await all(`SELECT a.word_id id,v.word,v.meaning,a.ability,a.due,a.retrievability,a.weak,a.lapses,a.streak,coalesce(m.mastery,0) mastery
+        const done = Number(todayNew?.n) || 0;
+        const target = Math.max(10, Math.min(50, Number(settings.dailyNew) || 10));
+        const fresh = await all("SELECT v.id,v.word,v.meaning,coalesce(m.mastery,0) mastery FROM word_book v LEFT JOIN word_meta m ON m.word_id=v.id WHERE NOT v.seen ORDER BY v.added DESC,v.seq LIMIT ?", Math.max(1, target - done));
+        const due = await all(`SELECT a.word_id id,v.word,v.meaning,a.ability,a.due,a.retrievability,a.stability,a.difficulty,a.weak,a.lapses,a.errors,a.n,a.streak,a.last_at,a.last_solo_at,a.last_review,coalesce(m.mastery,0) mastery,coalesce(m.exam_weight,1) exam_weight,
+        CASE WHEN a.ability='context' AND NOT EXISTS(SELECT 1 FROM word_contexts c WHERE c.word_id=a.word_id AND c.status='verified') THEN 0 ELSE 1 END context_ready
         FROM word_ability a JOIN vocabulary v ON v.id=a.word_id LEFT JOIN word_meta m ON m.word_id=a.word_id
-        WHERE a.ability IN ('meaning_en_zh','meaning_zh_en','context','spelling','recall') AND a.due>0 AND a.due<=?
-        ORDER BY a.due LIMIT 80`, now2);
-        const weak = await all(`SELECT a.word_id id,v.word,v.meaning,a.ability,a.due,a.retrievability,a.weak,a.lapses,a.streak,coalesce(m.mastery,0) mastery
-        FROM word_ability a JOIN vocabulary v ON v.id=a.word_id LEFT JOIN word_meta m ON m.word_id=a.word_id
-        WHERE a.weak=1 AND a.due>0 AND a.due<=? ORDER BY a.errors DESC,a.due LIMIT 30`, now2);
-        const context = await all(`SELECT a.word_id id,v.word,v.meaning,'context' ability,a.due,a.retrievability,a.weak,a.lapses,a.streak,coalesce(m.mastery,0) mastery
-        FROM word_ability a JOIN vocabulary v ON v.id=a.word_id LEFT JOIN word_meta m ON m.word_id=a.word_id
-        WHERE a.ability='context' AND a.due<=? AND EXISTS(SELECT 1 FROM word_contexts c WHERE c.word_id=a.word_id AND c.status='verified')
-        ORDER BY a.due LIMIT 30`, now2);
-        const estimate = { meaning_en_zh: 8, meaning_zh_en: 10, context: 20, spelling: 15, recall: 25, audio_word: 12, audio_meaning: 12, dictation: 15, phonics: 10 };
-        const items = [], seen = /* @__PURE__ */ new Set();
-        const add2 = (row, bucket, ability, seconds) => {
-          if (!row || seen.has(row.id + "|" + ability)) return false;
-          seen.add(row.id + "|" + ability);
-          items.push({ id: row.id, word: row.word, meaning: row.meaning, entryType: "word", bucket, ability, estimateSec: seconds, due: row.due || 0, mastery: Number(row.mastery) || 0, weak: Number(row.weak) || 0 });
-          return true;
-        };
-        for (const row of fresh) add2(row, "new", "meaning_en_zh", 50);
-        let reviewCount = 0;
-        for (const row of due) {
-          if (reviewCount >= Number(settings.reviewTarget || 20)) break;
-          if (items.some((x) => x.id === row.id && x.bucket === "new")) continue;
-          if (add2(row, "review", row.ability, estimate[row.ability] || 12)) reviewCount++;
-        }
-        let weakCount = 0;
-        for (const row of weak) {
-          if (weakCount >= Number(settings.weakTarget || 8)) break;
-          if (add2(row, "weak", row.ability, estimate[row.ability] || 18)) weakCount++;
-        }
-        let contextCount = 0;
-        for (const row of context) {
-          if (contextCount >= Number(settings.contextTarget || 8)) break;
-          if (add2(row, "context", "context", estimate.context)) contextCount++;
-        }
-        const totalSec = items.reduce((n, x) => n + x.estimateSec, 0);
+        WHERE a.due>0 AND a.due<=? AND a.ability IN ('meaning_en_zh','meaning_zh_en','context','recall','spelling','dictation','audio_word','audio_meaning','phonics')
+        ORDER BY a.due LIMIT 2000`, now2);
+        const dueStats = await all("SELECT ability,count(*) count FROM word_ability WHERE due>0 AND due<=? AND ability IN ('meaning_en_zh','meaning_zh_en','context','recall','spelling','dictation','audio_word','audio_meaning','phonics') GROUP BY ability", now2);
+        const plan = buildDailyPlan({ now: now2, settings, newWords: fresh, due, dueStats, newDone: done, date: current });
+        const selectedIds = [...new Set(plan.items.map((item) => item.id))];
+        const wordRows = selectedIds.length ? await all("SELECT * FROM word_book WHERE id IN(SELECT value FROM json_each(?))", JSON.stringify(selectedIds)) : [];
+        const rowMap = new Map(wordRows.map((w) => [w.id, { ...w, state: json(w.state, {}), info: json(w.info, {}) }]));
+        plan.items = plan.items.map((item) => ({ ...item, row: rowMap.get(item.id) || null }));
+        const masteryRows = await all("SELECT mastery,count(*) n FROM word_book GROUP BY mastery");
         const recent = await all("SELECT ok,solo,seconds FROM word_events WHERE day=? ORDER BY seq DESC LIMIT 20", current);
         const last10 = recent.slice(0, 10);
         const fatigue = { level: "ok", suggestBreak: false, reason: "" };
@@ -4284,9 +4525,7 @@ var app_default = {
           fatigue.suggestBreak = true;
           fatigue.reason = "\u6700\u8FD1 10 \u9898\u9519\u8BEF\u8F83\u591A\uFF0C\u5EFA\u8BAE\u4F11\u606F\u6216\u5148\u505A\u4F4E\u96BE\u5EA6\u590D\u4E60\u3002";
         }
-        const masteryRows = await all("SELECT mastery,count(*) n FROM word_book GROUP BY mastery");
-        const counts = { new: items.filter((x) => x.bucket === "new").length, review: reviewCount, weak: weakCount, context: contextCount, total: items.length };
-        return reply({ date: current, settings, counts, items, totalSec, estimatedMinutes: Math.round(totalSec / 60), due: { now: Number(settings.reviewTarget || 20), available: due.length }, mastery: Object.fromEntries(masteryRows.map((x) => [String(x.mastery), x.n])), fatigue, dataWindow: { from: current, to: current } });
+        return reply({ ...plan, counts: plan.counts, due: { ...plan.due, available: plan.due.total }, mastery: Object.fromEntries(masteryRows.map((x) => [String(x.mastery), x.n])), fatigue, dataWindow: { from: current, to: current } });
       }
       if (path === "phrases" && !post) {
         const mode = param("mode") || "all", size = Math.max(1, Math.min(50, Number(param("size") || 20) || 20));
@@ -4526,11 +4765,12 @@ var app_default = {
         if (await first("SELECT 1 FROM learning_batches WHERE batch=? AND kind='\u62FC\u5199'", batch)) return reply({ ok: true });
         const recalled = /* @__PURE__ */ new Set();
         const log = [];
+        const compat = [];
         const ids = [...new Set(events.map((e) => e.id))];
         const rows = await all("SELECT v.* FROM vocabulary v JOIN subjects u USING(s) WHERE u.name='\u82F1\u8BED' AND v.id IN(SELECT value FROM json_each(?))", JSON.stringify(ids));
         check(rows.length === ids.length, "\u8BCD\u5E93\u5DF2\u53D8\u66F4\uFF0C\u8BF7\u91CD\u65B0\u5F00\u59CB", 409);
         if (rows.every((w) => w.lastBatch === batch)) return reply({ ok: true });
-        const now2 = Math.floor(Date.now() / 1e3), original = new Map(rows.map((w) => [w.id, w.tries]));
+        const now2 = Math.floor(Date.now() / 1e3), currentDay = dayAt(now2), original = new Map(rows.map((w) => [w.id, w.tries]));
         for (const e of events) {
           const w = rows.find((x) => x.id === e.id);
           check(e.tries === w.tries, "\u5176\u4ED6\u8BBE\u5907\u5DF2\u66F4\u65B0\u8FDB\u5EA6\uFF0C\u8BF7\u91CD\u65B0\u5F00\u59CB", 409);
@@ -4538,14 +4778,41 @@ var app_default = {
           if (e.day && e.blind && recalled.has(w.id)) e.blind = false;
           const ok = gradeWord(w, e, now2);
           if (e.blind && ok) recalled.add(w.id);
-          log.push({ day: realDay(e.day) ? e.day : current, key: w.id, seconds: Number.isInteger(e.seconds) ? Math.min(600, Math.max(0, e.seconds)) : 0, fresh, ok: +ok, solo: +(ok && e.blind && !e.help && !e.guess && !fresh) });
+          const day = realDay(e.day) ? e.day : currentDay;
+          const solo = +(ok && e.blind && !e.help && !e.guess && !fresh);
+          const reason = !ok ? "incorrect" : e.guess ? "guessed" : e.help ? "hinted" : fresh ? "first_exposure" : solo ? "independent_correct" : "legacy_unknown";
+          log.push({ day, at: now2, key: w.id, seconds: Number.isInteger(e.seconds) ? Math.min(600, Math.max(0, e.seconds)) : 0, fresh, ok: +ok, solo, reason });
+          compat.push({ event_key: batch + ":compat:" + compat.length, batch, session_id: null, round_id: null, entry_type: "word", entry_id: w.id, word_id: w.id, ability: "spelling", kind: "\u62FC\u5199", form: "", fresh, day, at: now2, ok: +ok, solo, reason, stage: null, seconds: Number.isInteger(e.seconds) ? Math.min(600, Math.max(0, e.seconds)) : 0, client_reason: reason, source: "legacy_practice" });
         }
         const changes = rows.map((w) => [w.id, original.get(w.id), w.tries, w.errors, w.level, w.streak, w.recalls, w.due]);
         const edit = stmt(`WITH edits AS (SELECT value j FROM json_each(?))
       UPDATE vocabulary AS v SET tries=j->>2,errors=j->>3,level=j->>4,streak=j->>5,recalls=j->>6,due=j->>7,lastBatch=?
       FROM edits WHERE v.id=j->>0 AND NOT EXISTS(SELECT 1 FROM edits e LEFT JOIN vocabulary z ON z.id=e.j->>0 WHERE z.tries IS NOT (e.j->>1))`, JSON.stringify(changes), batch);
+        const pathEdit = stmt("UPDATE word_path SET met=coalesce(met,?),last=?,rev=rev+1 WHERE id IN(SELECT value FROM json_each(?))", now2, now2, JSON.stringify(ids));
+        const lastByWord = new Map(compat.map((c) => [c.word_id, c]));
+        const stateOps = rows.map((w) => {
+          const last = lastByWord.get(w.id);
+          return stmt(`UPDATE word_path SET state=json_set(state,'$."\u62FC\u5199"',json_object('at',?,'round',?,'streak',?,'weak',?,'n',?,'solo',?,'errors',?,'due',?)) WHERE id=?`, now2, batch, w.streak, last && last.ok && last.solo ? 0 : 1, w.tries, w.recalls, w.errors, w.due, w.id);
+        });
+        const abilityOps = compat.map((c) => stmt(
+          `INSERT INTO word_ability(word_id,ability,form,n,good,errors,first_result,solo,streak,best_streak,last_at,last_solo_at,last_round,weak,due,legacy)
+      VALUES(?,'spelling','',1,?,?,?,?,?,?,?,?,?,?,?,1)
+      ON CONFLICT(word_id,ability,form) DO UPDATE SET n=word_ability.n+1,good=word_ability.good+excluded.good,errors=word_ability.errors+excluded.errors,first_result=CASE WHEN word_ability.first_result IS NULL THEN excluded.first_result ELSE word_ability.first_result END,solo=word_ability.solo+excluded.solo,streak=CASE WHEN excluded.solo=1 THEN word_ability.streak+1 ELSE 0 END,best_streak=max(word_ability.best_streak,CASE WHEN excluded.solo=1 THEN word_ability.streak+1 ELSE word_ability.streak END),last_at=excluded.last_at,last_solo_at=CASE WHEN excluded.solo=1 THEN excluded.last_solo_at ELSE word_ability.last_solo_at END,last_round=excluded.last_round,weak=CASE WHEN excluded.good=0 THEN 1 WHEN excluded.solo=1 THEN 0 ELSE word_ability.weak END,due=excluded.due,legacy=1,updated=CURRENT_TIMESTAMP`,
+          c.word_id,
+          c.ok,
+          c.ok ? 0 : 1,
+          c.ok,
+          c.solo,
+          c.solo,
+          c.solo,
+          c.at,
+          c.solo ? c.at : null,
+          c.batch,
+          c.ok && c.solo ? 0 : 1,
+          rows.find((w) => w.id === c.word_id).due
+        ));
         try {
-          await db.batch([edit, record(batch, "\u62FC\u5199", log)]);
+          await db.batch([edit, record(batch, "\u62FC\u5199", log), stmt(eventInsert(), JSON.stringify(compat)), ...abilityOps, pathEdit, ...stateOps]);
         } catch (e) {
           if (!await first("SELECT 1 FROM learning_batches WHERE batch=?", batch)) check(false, "\u8FDB\u5EA6\u51B2\u7A81\uFF0C\u8BF7\u5237\u65B0", 409);
         }
@@ -4846,8 +5113,11 @@ function gradeWord(w, event, now2) {
   }
   return ok;
 }
+function dayAt(at) {
+  return new Date((Number(at) + 28800) * 1e3).toISOString().slice(0, 10);
+}
 function cnDay() {
-  return new Date(Date.now() + 288e5).toISOString().slice(0, 10);
+  return dayAt(Math.floor(Date.now() / 1e3));
 }
 
 // backend/index.js

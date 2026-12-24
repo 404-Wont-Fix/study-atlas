@@ -3,6 +3,7 @@ import {processLearningBatch} from './learning/engine.js'
 import {ABILITIES} from './learning/abilities.js'
 import {ABILITY_LEVEL_LABELS} from './learning/mastery.js'
 import {formsFor} from './learning/forms.js'
+import {buildDailyPlan} from './learning/plan.js'
 import {REASON_LABELS} from './learning/reason.js'
 const rates = new Map();
 function allow(ip) {
@@ -186,7 +187,10 @@ export default {
           check(p&&(e.rev===undefined||p.rev===e.rev),'短语已在其他设备变化，请重新加载',409)
         }
       }
-      const result=await processLearningBatch({events:events.map(e=>({...e,entryType:e.entryType==='phrase'?'phrase':'word'})),entries,abilities,now,batch,session:session||round,round})
+      const result=await processLearningBatch({events:events.map(e=>{
+        const at=Math.max(1,Math.min(now,Number(e.at)||now))
+        return {...e,at,day:dayAt(at),entryType:e.entryType==='phrase'?'phrase':'word'}
+      }),entries,abilities,now,batch,session:session||round,round})
       const wordUpdates=result.updates.filter(u=>u.entryType==='word')
       const phraseUpdates=result.updates.filter(u=>u.entryType==='phrase')
       const wordChanges=wordUpdates.map(u=>{
@@ -235,52 +239,38 @@ export default {
     if(path==='meta/learning'&&!post){
       return reply({abilities:ABILITIES,reasons:REASON_LABELS,mastery:['未学习','已接触','初步认识','稳定识别','语境掌握','主动回忆'],abilityLabels:ABILITY_LEVEL_LABELS})
     }
+    if(path==='study/plan'&&post&&!isAI){
+      const raw=await first('SELECT json FROM learner_settings WHERE singleton=1')
+      const prev={mode:'exam',dailyNew:10,dailyMinutes:25,reviewTarget:20,weakTarget:8,contextTarget:8,desiredRetention:0.9,fatigue:true,...json(raw?.json,{})}
+      const next={...prev}
+      const {dailyNew,dailyMinutes,desiredRetention,fatigue}=data
+      if(dailyNew!==undefined){check(Number.isInteger(dailyNew)&&dailyNew>=10&&dailyNew<=50,'每日新词不得低于 10');next.dailyNew=dailyNew}
+      if(dailyMinutes!==undefined){check(Number.isInteger(dailyMinutes)&&dailyMinutes>=5&&dailyMinutes<=180,'每日时间预算需为 5–180 分钟');next.dailyMinutes=dailyMinutes}
+      if(desiredRetention!==undefined){check(Number.isFinite(Number(desiredRetention))&&Number(desiredRetention)>=0.7&&Number(desiredRetention)<=0.99,'目标保持率需在 0.70–0.99');next.desiredRetention=Number(desiredRetention)}
+      if(fatigue!==undefined){check(typeof fatigue==='boolean');next.fatigue=fatigue}
+      await stmt("INSERT INTO learner_settings(singleton,json) VALUES(1,?) ON CONFLICT(singleton) DO UPDATE SET json=excluded.json",JSON.stringify(next)).run()
+      return reply({ok:true,settings:next})
+    }
     if(path==='study/plan'&&!post){
       const raw=await first('SELECT json FROM learner_settings WHERE singleton=1')
       const settings={mode:'exam',dailyNew:10,dailyMinutes:25,reviewTarget:20,weakTarget:8,contextTarget:8,desiredRetention:0.9,fatigue:true,...json(raw?.json,{})}
       const now=Math.floor(Date.now()/1000)
-      const doneRow=await first("SELECT count(distinct entry_id) n FROM word_events WHERE fresh=1 AND day=? AND entry_type='word'",current)
       const todayNew=await first("SELECT count(distinct entry_id) n FROM word_events WHERE fresh=1 AND day=? AND entry_type='word' AND entry_id IN(SELECT id FROM vocabulary)",current)
-      const done=Number(todayNew?.n)||Number(doneRow?.n)||0
-      const newLimit=Math.max(0,Math.min(50,Number(settings.dailyNew)||10)-done)
-      const fresh=newLimit?await all('SELECT id,word,meaning,coalesce(mastery,0) mastery FROM word_book WHERE NOT seen ORDER BY added DESC,seq LIMIT ?',newLimit):[]
-      const due=await all(`SELECT a.word_id id,v.word,v.meaning,a.ability,a.due,a.retrievability,a.weak,a.lapses,a.streak,coalesce(m.mastery,0) mastery
+      const done=Number(todayNew?.n)||0
+      const target=Math.max(10,Math.min(50,Number(settings.dailyNew)||10))
+      const fresh=await all("SELECT v.id,v.word,v.meaning,coalesce(m.mastery,0) mastery FROM word_book v LEFT JOIN word_meta m ON m.word_id=v.id WHERE NOT v.seen ORDER BY v.added DESC,v.seq LIMIT ?",Math.max(1,target-done))
+      const due=await all(`SELECT a.word_id id,v.word,v.meaning,a.ability,a.due,a.retrievability,a.stability,a.difficulty,a.weak,a.lapses,a.errors,a.n,a.streak,a.last_at,a.last_solo_at,a.last_review,coalesce(m.mastery,0) mastery,coalesce(m.exam_weight,1) exam_weight,
+        CASE WHEN a.ability='context' AND NOT EXISTS(SELECT 1 FROM word_contexts c WHERE c.word_id=a.word_id AND c.status='verified') THEN 0 ELSE 1 END context_ready
         FROM word_ability a JOIN vocabulary v ON v.id=a.word_id LEFT JOIN word_meta m ON m.word_id=a.word_id
-        WHERE a.ability IN ('meaning_en_zh','meaning_zh_en','context','spelling','recall') AND a.due>0 AND a.due<=?
-        ORDER BY a.due LIMIT 80`,now)
-      const weak=await all(`SELECT a.word_id id,v.word,v.meaning,a.ability,a.due,a.retrievability,a.weak,a.lapses,a.streak,coalesce(m.mastery,0) mastery
-        FROM word_ability a JOIN vocabulary v ON v.id=a.word_id LEFT JOIN word_meta m ON m.word_id=a.word_id
-        WHERE a.weak=1 AND a.due>0 AND a.due<=? ORDER BY a.errors DESC,a.due LIMIT 30`,now)
-      const context=await all(`SELECT a.word_id id,v.word,v.meaning,'context' ability,a.due,a.retrievability,a.weak,a.lapses,a.streak,coalesce(m.mastery,0) mastery
-        FROM word_ability a JOIN vocabulary v ON v.id=a.word_id LEFT JOIN word_meta m ON m.word_id=a.word_id
-        WHERE a.ability='context' AND a.due<=? AND EXISTS(SELECT 1 FROM word_contexts c WHERE c.word_id=a.word_id AND c.status='verified')
-        ORDER BY a.due LIMIT 30`,now)
-      const estimate={meaning_en_zh:8,meaning_zh_en:10,context:20,spelling:15,recall:25,audio_word:12,audio_meaning:12,dictation:15,phonics:10}
-      const items=[],seen=new Set()
-      const add=(row,bucket,ability,seconds)=>{
-        if(!row||seen.has(row.id+'|'+ability))return false
-        seen.add(row.id+'|'+ability)
-        items.push({id:row.id,word:row.word,meaning:row.meaning,entryType:'word',bucket,ability,estimateSec:seconds,due:row.due||0,mastery:Number(row.mastery)||0,weak:Number(row.weak)||0})
-        return true
-      }
-      for(const row of fresh)add(row,'new','meaning_en_zh',50)
-      let reviewCount=0
-      for(const row of due){
-        if(reviewCount>=Number(settings.reviewTarget||20))break
-        if(items.some(x=>x.id===row.id&&x.bucket==='new'))continue
-        if(add(row,'review',row.ability,estimate[row.ability]||12))reviewCount++
-      }
-      let weakCount=0
-      for(const row of weak){
-        if(weakCount>=Number(settings.weakTarget||8))break
-        if(add(row,'weak',row.ability,estimate[row.ability]||18))weakCount++
-      }
-      let contextCount=0
-      for(const row of context){
-        if(contextCount>=Number(settings.contextTarget||8))break
-        if(add(row,'context','context',estimate.context))contextCount++
-      }
-      const totalSec=items.reduce((n,x)=>n+x.estimateSec,0)
+        WHERE a.due>0 AND a.due<=? AND a.ability IN ('meaning_en_zh','meaning_zh_en','context','recall','spelling','dictation','audio_word','audio_meaning','phonics')
+        ORDER BY a.due LIMIT 2000`,now)
+      const dueStats=await all("SELECT ability,count(*) count FROM word_ability WHERE due>0 AND due<=? AND ability IN ('meaning_en_zh','meaning_zh_en','context','recall','spelling','dictation','audio_word','audio_meaning','phonics') GROUP BY ability",now)
+      const plan=buildDailyPlan({now,settings,newWords:fresh,due,dueStats,newDone:done,date:current})
+      const selectedIds=[...new Set(plan.items.map(item=>item.id))]
+      const wordRows=selectedIds.length?await all('SELECT * FROM word_book WHERE id IN(SELECT value FROM json_each(?))',JSON.stringify(selectedIds)):[]
+      const rowMap=new Map(wordRows.map(w=>[w.id,{...w,state:json(w.state,{}),info:json(w.info,{})}]))
+      plan.items=plan.items.map(item=>({...item,row:rowMap.get(item.id)||null}))
+      const masteryRows=await all('SELECT mastery,count(*) n FROM word_book GROUP BY mastery')
       const recent=await all('SELECT ok,solo,seconds FROM word_events WHERE day=? ORDER BY seq DESC LIMIT 20',current)
       const last10=recent.slice(0,10)
       const fatigue={level:'ok',suggestBreak:false,reason:''}
@@ -289,9 +279,7 @@ export default {
         fatigue.suggestBreak=true
         fatigue.reason='最近 10 题错误较多，建议休息或先做低难度复习。'
       }
-      const masteryRows=await all('SELECT mastery,count(*) n FROM word_book GROUP BY mastery')
-      const counts={new:items.filter(x=>x.bucket==='new').length,review:reviewCount,weak:weakCount,context:contextCount,total:items.length}
-      return reply({date:current,settings,counts,items,totalSec,estimatedMinutes:Math.round(totalSec/60),due:{now:Number(settings.reviewTarget||20),available:due.length},mastery:Object.fromEntries(masteryRows.map(x=>[String(x.mastery),x.n])),fatigue,dataWindow:{from:current,to:current}})
+      return reply({...plan,counts:plan.counts,due:{...plan.due,available:plan.due.total},mastery:Object.fromEntries(masteryRows.map(x=>[String(x.mastery),x.n])),fatigue,dataWindow:{from:current,to:current}})
     }
     if(path==='phrases'&&!post){
       const mode=param('mode')||'all',size=Math.max(1,Math.min(50,Number(param('size')||20)||20))
@@ -523,11 +511,11 @@ export default {
       check(typeof batch==='string'&&/^[a-f0-9-]{36}$/.test(batch)&&Array.isArray(events)&&events.length>0&&events.length<=40)
       for(const e of events)check(e&&typeof e.id==='string'&&typeof e.input==='string'&&/^[A-Za-z]{0,48}$/.test(e.input)&&typeof e.blind==='boolean'&&Number.isSafeInteger(e.tries))
       if(await first("SELECT 1 FROM learning_batches WHERE batch=? AND kind='拼写'",batch))return reply({ok:true})
-      const recalled=new Set();const log=[];const ids=[...new Set(events.map(e=>e.id))]
+      const recalled=new Set();const log=[];const compat=[];const ids=[...new Set(events.map(e=>e.id))]
       const rows=await all("SELECT v.* FROM vocabulary v JOIN subjects u USING(s) WHERE u.name='英语' AND v.id IN(SELECT value FROM json_each(?))",JSON.stringify(ids))
       check(rows.length===ids.length,'词库已变更，请重新开始',409)
       if(rows.every(w=>w.lastBatch===batch))return reply({ok:true})
-      const now=Math.floor(Date.now()/1000),original=new Map(rows.map(w=>[w.id,w.tries]))
+      const now=Math.floor(Date.now()/1000),currentDay=dayAt(now),original=new Map(rows.map(w=>[w.id,w.tries]))
       for(const e of events){
         const w=rows.find(x=>x.id===e.id)
         check(e.tries===w.tries,'其他设备已更新进度，请重新开始',409)
@@ -535,13 +523,27 @@ export default {
         if(e.day&&e.blind&&recalled.has(w.id))e.blind=false
         const ok=gradeWord(w,e,now)
         if(e.blind&&ok)recalled.add(w.id)
-        log.push({day:realDay(e.day)?e.day:current,key:w.id,seconds:Number.isInteger(e.seconds)?Math.min(600,Math.max(0,e.seconds)):0,fresh,ok:+ok,solo:+(ok&&e.blind&&!e.help&&!e.guess&&!fresh)})
+        const day=realDay(e.day)?e.day:currentDay
+        const solo=+(ok&&e.blind&&!e.help&&!e.guess&&!fresh)
+        const reason=!ok?'incorrect':e.guess?'guessed':e.help?'hinted':fresh?'first_exposure':solo?'independent_correct':'legacy_unknown'
+        log.push({day,at:now,key:w.id,seconds:Number.isInteger(e.seconds)?Math.min(600,Math.max(0,e.seconds)):0,fresh,ok:+ok,solo,reason})
+        compat.push({event_key:batch+':compat:'+compat.length,batch,session_id:null,round_id:null,entry_type:'word',entry_id:w.id,word_id:w.id,ability:'spelling',kind:'拼写',form:'',fresh,day,at:now,ok:+ok,solo,reason,stage:null,seconds:Number.isInteger(e.seconds)?Math.min(600,Math.max(0,e.seconds)):0,client_reason:reason,source:'legacy_practice'})
       }
       const changes=rows.map(w=>[w.id,original.get(w.id),w.tries,w.errors,w.level,w.streak,w.recalls,w.due])
       const edit=stmt(`WITH edits AS (SELECT value j FROM json_each(?))
       UPDATE vocabulary AS v SET tries=j->>2,errors=j->>3,level=j->>4,streak=j->>5,recalls=j->>6,due=j->>7,lastBatch=?
       FROM edits WHERE v.id=j->>0 AND NOT EXISTS(SELECT 1 FROM edits e LEFT JOIN vocabulary z ON z.id=e.j->>0 WHERE z.tries IS NOT (e.j->>1))`,JSON.stringify(changes),batch)
-      try{await db.batch([edit,record(batch,'拼写',log)])}catch(e){
+      const pathEdit=stmt('UPDATE word_path SET met=coalesce(met,?),last=?,rev=rev+1 WHERE id IN(SELECT value FROM json_each(?))',now,now,JSON.stringify(ids))
+      const lastByWord=new Map(compat.map(c=>[c.word_id,c]))
+      const stateOps=rows.map(w=>{
+        const last=lastByWord.get(w.id)
+        return stmt(`UPDATE word_path SET state=json_set(state,'$."拼写"',json_object('at',?,'round',?,'streak',?,'weak',?,'n',?,'solo',?,'errors',?,'due',?)) WHERE id=?`,now,batch,w.streak,last&&last.ok&&last.solo?0:1,w.tries,w.recalls,w.errors,w.due,w.id)
+      })
+      const abilityOps=compat.map(c=>stmt(`INSERT INTO word_ability(word_id,ability,form,n,good,errors,first_result,solo,streak,best_streak,last_at,last_solo_at,last_round,weak,due,legacy)
+      VALUES(?,'spelling','',1,?,?,?,?,?,?,?,?,?,?,?,1)
+      ON CONFLICT(word_id,ability,form) DO UPDATE SET n=word_ability.n+1,good=word_ability.good+excluded.good,errors=word_ability.errors+excluded.errors,first_result=CASE WHEN word_ability.first_result IS NULL THEN excluded.first_result ELSE word_ability.first_result END,solo=word_ability.solo+excluded.solo,streak=CASE WHEN excluded.solo=1 THEN word_ability.streak+1 ELSE 0 END,best_streak=max(word_ability.best_streak,CASE WHEN excluded.solo=1 THEN word_ability.streak+1 ELSE word_ability.streak END),last_at=excluded.last_at,last_solo_at=CASE WHEN excluded.solo=1 THEN excluded.last_solo_at ELSE word_ability.last_solo_at END,last_round=excluded.last_round,weak=CASE WHEN excluded.good=0 THEN 1 WHEN excluded.solo=1 THEN 0 ELSE word_ability.weak END,due=excluded.due,legacy=1,updated=CURRENT_TIMESTAMP`,
+        c.word_id,c.ok,c.ok?0:1,c.ok,c.solo,c.solo,c.solo,c.at,c.solo?c.at:null,c.batch,c.ok&&c.solo?0:1,rows.find(w=>w.id===c.word_id).due))
+      try{await db.batch([edit,record(batch,'拼写',log),stmt(eventInsert(),JSON.stringify(compat)),...abilityOps,pathEdit,...stateOps])}catch(e){
         if(!await first('SELECT 1 FROM learning_batches WHERE batch=?',batch))check(false,'进度冲突，请刷新',409)
       }
       return reply({ok:true})
@@ -796,4 +798,5 @@ function gradeWord(w,event,now){
  return ok
 }
 
-function cnDay(){return new Date(Date.now()+28800000).toISOString().slice(0,10)}
+function dayAt(at){return new Date((Number(at)+28800)*1000).toISOString().slice(0,10)}
+function cnDay(){return dayAt(Math.floor(Date.now()/1000))}

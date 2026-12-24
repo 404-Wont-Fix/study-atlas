@@ -7,3 +7,4 @@ node_modules/
 .deveco/*
 .screenshots/*
 dist/
+__pycache__/

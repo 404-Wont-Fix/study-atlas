@@ -1,7 +1,7 @@
 // A round owns its prompts, inputs and events. Animation never awards credit.
 const skills4=['词义认读','拼写','独立回忆','听音选词','听音选义','听写','自然拼读']
 const folioKey=()=>prefix+'plan4'
-const plan4=()=>({size:12,goal:12,mode:'fresh',order:'recent',kind:'自适应',...JSON.parse(ls.getItem(folioKey())||'{}')})
+const plan4=()=>({size:10,goal:10,dailyMinutes:25,mode:'fresh',order:'recent',kind:'自适应',...JSON.parse(ls.getItem(folioKey())||'{}')})
 const scope4=[['mix','新词 + 到期'],['fresh','新词初识'],['due','到期复习'],['weak','薄弱强化'],['all','自由练习'],['studied','已学词']]
 const rank4=[['recent','最近录入优先'],['old','最早录入优先'],['az','字母顺序']]
 const date4=x=>x?new Date(x*1000).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'无记录'

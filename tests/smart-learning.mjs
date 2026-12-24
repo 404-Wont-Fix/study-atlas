@@ -160,7 +160,7 @@ const meta=await call('meta/learning')
 assert.equal(meta.abilities.length,9)
 assert.equal(meta.abilities.find(x=>x.code==='context').label,'句中词义')
 
-// Legacy migration: counts import, solo/streak do not, repeatable.
+// Legacy migration: ordinary counts import; only explicit solo evidence is preserved; repeatable.
 const legacy=new DatabaseSync(':memory:')
 legacy.exec(readFileSync('database/init.sql','utf8'))
 legacy.exec(`INSERT INTO vocabulary(s,word,meaning,example) VALUES('en','legacy','旧词','Legacy example.')`)

@@ -41,7 +41,7 @@ export function nextMasteryHint(level) {
   const n = Number(level) || 0
   if (n === 0) return '先完成初识发牌'
   if (n === 1) return '无提示识别一次词义'
-  if (n === 2) return '跨轮、跨日再独立识别一次'
+  if (n === 2) return '同日独立可到 L2；跨日独立验证后到 L3'
   if (n === 3) return '在不同例句中独立理解目标词 2 次'
   if (n === 4) return '完成稳定主动回忆与拼写'
   return '保持复习，防止遗忘'

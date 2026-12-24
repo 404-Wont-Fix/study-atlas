@@ -766,7 +766,7 @@ INSERT OR IGNORE INTO word_ability(word_id,ability,form) SELECT id,'recall','' F
 INSERT OR IGNORE INTO word_ability(word_id,ability,form) SELECT id,'dictation','' FROM vocabulary;
 INSERT OR IGNORE INTO word_ability(word_id,ability,form) SELECT id,'phonics','' FROM vocabulary;
 
--- One-time legacy state import. Only counts are imported; solo/streak stay zero.
+-- One-time legacy state import. Ordinary counts and explicit solo are imported; timestamped event evidence is merged below.
 UPDATE word_ability AS a SET
  n=coalesce(json_extract(p.state,'$."词义认读".n'),0),
  good=coalesce(json_extract(p.state,'$."词义认读".good'),0),
@@ -851,6 +851,72 @@ FROM word_path p
 WHERE a.word_id=p.id AND a.ability='phonics' AND json_type(p.state,'$."自然拼读"')='object'
  AND NOT EXISTS(SELECT 1 FROM smart_migrations WHERE id='phase2-backfill');
 
+UPDATE word_ability AS a SET
+ n=coalesce(json_extract(p.state,'$."中选英".n'),0),
+ good=coalesce(json_extract(p.state,'$."中选英".good'),0),
+ errors=coalesce(json_extract(p.state,'$."中选英".errors'),0),
+ last_at=json_extract(p.state,'$."中选英".at'),
+ due=coalesce(json_extract(p.state,'$."中选英".due'),0),
+ weak=coalesce(json_extract(p.state,'$."中选英".weak'),0),
+ legacy=1,legacy_merged=1
+FROM word_path p
+WHERE a.word_id=p.id AND a.ability='meaning_zh_en' AND json_type(p.state,'$."中选英"')='object'
+ AND NOT EXISTS(SELECT 1 FROM smart_migrations WHERE id='phase2-backfill');
+
+UPDATE word_ability AS a SET
+ n=coalesce(json_extract(p.state,'$."语境".n'),0),
+ good=coalesce(json_extract(p.state,'$."语境".good'),0),
+ errors=coalesce(json_extract(p.state,'$."语境".errors'),0),
+ last_at=json_extract(p.state,'$."语境".at'),
+ due=coalesce(json_extract(p.state,'$."语境".due'),0),
+ weak=coalesce(json_extract(p.state,'$."语境".weak'),0),
+ legacy=1,legacy_merged=1
+FROM word_path p
+WHERE a.word_id=p.id AND a.ability='context' AND json_type(p.state,'$."语境"')='object'
+ AND NOT EXISTS(SELECT 1 FROM smart_migrations WHERE id='phase2-backfill');
+
+-- `good` is ordinary correctness, not independent evidence. Preserve only
+-- explicit legacy solo counters here; timestamped event evidence is merged below.
+UPDATE word_ability AS a SET
+ solo=max(a.solo,CASE a.ability
+  WHEN 'meaning_en_zh' THEN coalesce(json_extract(p.state,'$."词义认读".solo'),0)
+  WHEN 'meaning_zh_en' THEN coalesce(json_extract(p.state,'$."中选英".solo'),0)
+  WHEN 'context' THEN coalesce(json_extract(p.state,'$."语境".solo'),0)
+  WHEN 'audio_word' THEN coalesce(json_extract(p.state,'$."听音选词".solo'),0)
+  WHEN 'audio_meaning' THEN coalesce(json_extract(p.state,'$."听音选义".solo'),0)
+  WHEN 'spelling' THEN coalesce(json_extract(p.state,'$."拼写".solo'),0)
+  WHEN 'recall' THEN coalesce(json_extract(p.state,'$."独立回忆".solo'),0)
+  WHEN 'dictation' THEN coalesce(json_extract(p.state,'$."听写".solo'),0)
+  WHEN 'phonics' THEN coalesce(json_extract(p.state,'$."自然拼读".solo'),0)
+  ELSE 0 END),
+ streak=max(a.streak,CASE a.ability
+  WHEN 'meaning_en_zh' THEN coalesce(json_extract(p.state,'$."词义认读".streak'),0)
+  WHEN 'meaning_zh_en' THEN coalesce(json_extract(p.state,'$."中选英".streak'),0)
+  WHEN 'context' THEN coalesce(json_extract(p.state,'$."语境".streak'),0)
+  WHEN 'audio_word' THEN coalesce(json_extract(p.state,'$."听音选词".streak'),0)
+  WHEN 'audio_meaning' THEN coalesce(json_extract(p.state,'$."听音选义".streak'),0)
+  WHEN 'spelling' THEN coalesce(json_extract(p.state,'$."拼写".streak'),0)
+  WHEN 'recall' THEN coalesce(json_extract(p.state,'$."独立回忆".streak'),0)
+  WHEN 'dictation' THEN coalesce(json_extract(p.state,'$."听写".streak'),0)
+  WHEN 'phonics' THEN coalesce(json_extract(p.state,'$."自然拼读".streak'),0)
+  ELSE 0 END),
+ best_streak=max(a.best_streak,CASE a.ability
+  WHEN 'meaning_en_zh' THEN coalesce(json_extract(p.state,'$."词义认读".streak'),0)
+  WHEN 'meaning_zh_en' THEN coalesce(json_extract(p.state,'$."中选英".streak'),0)
+  WHEN 'context' THEN coalesce(json_extract(p.state,'$."语境".streak'),0)
+  WHEN 'audio_word' THEN coalesce(json_extract(p.state,'$."听音选词".streak'),0)
+  WHEN 'audio_meaning' THEN coalesce(json_extract(p.state,'$."听音选义".streak'),0)
+  WHEN 'spelling' THEN coalesce(json_extract(p.state,'$."拼写".streak'),0)
+  WHEN 'recall' THEN coalesce(json_extract(p.state,'$."独立回忆".streak'),0)
+  WHEN 'dictation' THEN coalesce(json_extract(p.state,'$."听写".streak'),0)
+  WHEN 'phonics' THEN coalesce(json_extract(p.state,'$."自然拼读".streak'),0)
+  ELSE 0 END),
+ last_solo_at=CASE WHEN a.solo>0 THEN a.last_at ELSE a.last_solo_at END,
+ legacy=1,legacy_merged=1
+FROM word_path p
+WHERE a.word_id=p.id
+ AND NOT EXISTS(SELECT 1 FROM smart_migrations WHERE id='phase2-backfill');
+
 INSERT OR IGNORE INTO word_events(event_key,batch,session_id,round_id,entry_type,entry_id,word_id,ability,kind,form,fresh,day,at,ok,solo,reason,stage,seconds,client_reason,source)
  SELECT b.batch||':'||j.key,b.batch,NULL,json_extract(j.value,'$.round'),'word',coalesce(json_extract(j.value,'$.key'),''),coalesce(json_extract(j.value,'$.key'),''),
  CASE coalesce(json_extract(j.value,'$.kind'),'')
@@ -866,6 +932,40 @@ INSERT OR IGNORE INTO word_events(event_key,batch,session_id,round_id,entry_type
  coalesce(json_extract(j.value,'$.seconds'),0),json_extract(j.value,'$.clientReason'),'legacy_import'
  FROM learning_batches b,json_each(b.events) j
  WHERE NOT EXISTS(SELECT 1 FROM word_events e WHERE e.event_key=b.batch||':'||j.key);
+
+-- Merge only timestamped solo evidence. Ordinary `ok`/`good` values are not
+-- independent correctness and never promote a legacy row by themselves.
+UPDATE word_ability AS a SET
+ solo=max(a.solo,e.solo),
+ streak=CASE WHEN e.solo>0 THEN max(a.streak,CASE WHEN e.days>=2 THEN 2 ELSE 1 END) ELSE a.streak END,
+ best_streak=max(a.best_streak,CASE WHEN e.days>=2 THEN 2 ELSE e.solo END),
+ solo_days=max(a.solo_days,e.days),
+ last_solo_day=CASE WHEN e.solo>0 THEN e.last_day ELSE a.last_solo_day END,
+ last_solo_at=CASE WHEN e.solo>0 THEN e.last_at ELSE a.last_solo_at END,
+ context_solos=CASE WHEN a.ability='context' THEN max(a.context_solos,e.solo) ELSE a.context_solos END,
+ legacy=1,legacy_merged=1
+FROM (
+ SELECT word_id,ability,count(*) solo,count(distinct day) days,max(day) last_day,max(at) last_at
+ FROM word_events WHERE solo=1 AND source='legacy_import'
+ GROUP BY word_id,ability
+) e
+WHERE a.word_id=e.word_id AND a.ability=e.ability
+ AND NOT EXISTS(SELECT 1 FROM smart_migrations WHERE id='phase2-backfill');
+
+WITH evidence AS (
+ SELECT m.word_id,
+  (SELECT solo FROM word_ability WHERE word_id=m.word_id AND ability='meaning_en_zh') msolo,
+  (SELECT streak FROM word_ability WHERE word_id=m.word_id AND ability='meaning_en_zh') mstreak,
+  (SELECT solo_days FROM word_ability WHERE word_id=m.word_id AND ability='meaning_en_zh') mdays
+ FROM word_meta m
+)
+UPDATE word_meta AS m SET mastery=max(m.mastery,CASE
+ WHEN coalesce(e.msolo,0)>=1 THEN
+  CASE WHEN coalesce(e.mstreak,0)>=2 AND coalesce(e.mdays,0)>=2 THEN 3 ELSE 2 END
+ ELSE m.mastery END)
+FROM evidence e
+WHERE e.word_id=m.word_id AND m.legacy=1
+ AND NOT EXISTS(SELECT 1 FROM smart_migrations WHERE id='phase2-backfill');
 
 INSERT OR IGNORE INTO word_contexts(id,word_id,kind,sentence,translation,options,answer_key,source,status,checksum)
  SELECT 'ctx:'||v.id,v.id,'meaning',v.example,coalesce(json_extract(l.info,'$.translation'),''),'[]',v.meaning,'legacy_example',
@@ -885,8 +985,8 @@ INSERT INTO ai_help(topic,body) VALUES('folio','# 词汇与统计 6.0
 
 - 能力：word_ability 每个词 × 9 项能力独立记录 n/good/errors/solo/streak/solo_days/weak/lapses/due/mastered；ability 为 meaning_en_zh、meaning_zh_en、context、audio_meaning、audio_word、spelling、recall、dictation、phonics。form 为空表示原形。
 - 掌握：word_meta.mastery 0–5（未学习、已接触、初步认识、稳定识别、语境掌握、主动回忆）。L4 需要不同例句的语境独立正确；L5 还需要主动回忆与拼写/听写。专升本以 L4 为主要目标。
-- 独立：初识、同轮、90 秒内、猜测、提示、订正、搁置不计独立。word_events.reason 记录实际依据。
-- 到期：word_ability.due 是能力级 FSRS due；word_book.due 是核心能力最早 due。GET /study/plan 返回当日计划与时间估算。
+- 独立：初识、同轮、90 秒内、猜测、提示、订正、搁置不计独立；同日满足条件可到 L2，跨日 solo_days≥2 才到 L3。word_events.reason 记录实际依据。历史普通 good 不自动升级；显式 legacy solo 仅作弱证据。
+- 到期：word_ability.due 是能力级 FSRS due；word_book.due 是核心能力最早 due。GET /study/plan 按每日预算（默认 25 分钟，可 POST 调整 dailyMinutes）编排任务，每日新词目标 10；items 是实际任务，due/coreBacklog/auxBacklog/fullDueMinutes 是到期与延后量，不删除到期任务。
 - 短语：phrases 与 phrase_ability 独立掌握，不从组成词继承。词形：word_forms 关联原形，word_ability.form 保留独立记录。
 - GET /skills?id=词条ID&smart=1 返回分能力明细。GET /phrases、GET /forms?id= 读取短语/词形。不要把 AI 分析写回学习记录。
 ') ON CONFLICT(topic) DO UPDATE SET body=excluded.body;

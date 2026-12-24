@@ -12,6 +12,11 @@ node tests/compile-plan.mjs
 node tests/smart-learning.mjs
 node tests/fsrs-intervals.mjs
 node tests/simulate-30-days.mjs
+node tests/simulate-90-days.mjs
+node tests/plan-scheduler.mjs
+node tests/independent-judgment.mjs
+node tests/legacy-migration.mjs
+node tests/entry-consistency.mjs
 node tests/scale-learning.mjs
 ```
 
@@ -22,6 +27,8 @@ python tests/browser.py
 python tests/phase1-ui.py
 python tests/phase2-ui.py
 python tests/phase2-phrase-ui.py
+python tests/phase2-weak-ui.py
+python tests/phase2-plan-ui.py
 python tests/scratch.py
 python tests/scroll.py
 python tests/mobile.py

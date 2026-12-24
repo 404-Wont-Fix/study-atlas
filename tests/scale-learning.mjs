@@ -39,7 +39,11 @@ async function run(scale){
  const due=await call('folio?mode=due&size=40')
  const tFolio=performance.now()-t1
  assert.ok(Array.isArray(plan.items))
- assert.ok(plan.items.length<=60)
+ assert.ok(plan.items.length<=300, 'items '+plan.items.length+' due '+plan.due.available+' totalSec '+plan.totalSec)
+ assert.ok(plan.totalSec<=plan.budget.seconds, 'plan exceeds budget')
+ assert.ok(plan.new.scheduled<=10)
+ assert.equal(plan.new.target,10)
+ assert.ok(plan.due.core>=0&&plan.due.aux>=0)
  assert.ok(Array.isArray(due.rows))
  assert.ok(due.rows.length<=40)
  assert.ok(queries<=30,'query count '+queries)
