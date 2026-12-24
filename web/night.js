@@ -139,8 +139,7 @@ function compile5(p,data,only){
  r.plan=structuredClone(p);r.hand=0
  if(!only&&p.modes.includes('初识')){
   r.words=r.words.slice(0,p.counts['初识']||p.size)
-  // 发牌顺序也打乱，避免每轮第一张永远是录入序的第一个词
-  r.newIds=mix(r.words.map((_,i)=>i))
+  r.newIds=mix(r.words.map((_,i)=>i).filter(i=>!r.words[i].seen))
  }
  r.targets=r.words.map(w=>w.id)
  if(r.newIds.length)r.phase='deal'

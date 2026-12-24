@@ -16,6 +16,19 @@ async function hash(value) {
 function check(ok, msg='提交格式有误', status=400) {
   if (!ok) throw {status,msg};
 }
+function soloReason({firstLook,fresh,skip,retry,guess,help,ok,study,prev,w,at,round}) {
+  if (firstLook || fresh) return 'first_exposure';
+  if (skip) return 'skipped';
+  if (retry) return ok ? 'corrected' : 'retry';
+  if (guess) return 'guessed';
+  if (help) return 'hinted';
+  if (!ok) return 'incorrect';
+  if (prev.round === round) return 'same_round';
+  if (study) return 'first_exposure';
+  if (w.met && at - w.met < 90) return 'too_soon';
+  if (Number(prev.at) > 0 && at - Number(prev.at) < 90) return 'too_soon';
+  return 'independent_correct';
+}
 const tables=['subjects','points','attempts','responses','tasks','audit','system_meta','doubts','vocabulary','exam_clock','exam_plans','exam_pin','learning_batches','day_marks','lesson_notes','word_path','study_receipt'];
 export default {
  async fetch(req,env) {
@@ -108,11 +121,11 @@ export default {
       check([batch,round].every(x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x))&&Array.isArray(events)&&events.length&&events.length<=250)
       const digest=await hash(JSON.stringify(data))
       const receipt=()=>first('SELECT digest FROM study_receipt WHERE batch=?',batch)
-      const done4=async()=>reply({ok:true,rows:(await all("SELECT id,tries,rev,state,due,level,seen,met FROM word_book WHERE lastBatch=?",batch)).map(w=>({...w,state:JSON.parse(w.state)}))})
+      const done4=async(extra={})=>reply({ok:true,rows:(await all("SELECT id,tries,rev,state,due,level,streak,errors,recalls,seen,met FROM word_book WHERE lastBatch=?",batch)).map(w=>({...w,state:JSON.parse(w.state)})),...extra})
       const old=await receipt()
       if(old){check(old.digest===digest,'同步编号冲突',409);return await done4()}
       const words=await all('SELECT * FROM word_book WHERE id IN(SELECT value->>\'id\' FROM json_each(?))',JSON.stringify(events))
-      const now=Math.floor(Date.now()/1000),groups=new Map()
+      const now=Math.floor(Date.now()/1000),groups=new Map(),reasons=[]
       for(const w of words){w.state=JSON.parse(w.state);w.base=w.tries}
       for(const e of events){
         const w=words.find(t=>t.id===e.id)
@@ -122,7 +135,9 @@ export default {
         const prev=w.state[kind]||{},fresh=+!w.seen
         const ok=!firstLook&&(kind==='自然拼读'?JSON.parse(w.info||'{}').parts?.[e.part]?.[1]===e.input:e.input.toLowerCase()===w.word.toLowerCase())
         const at=Math.min(now,Number.isInteger(e.at)&&e.at>0?e.at:now)
-        const solo=!!ok&&!(w.met&&at-w.met<90)&&!e.study&&!e.help&&!e.guess&&!e.retry&&!e.skip&&prev.round!==round&&(!prev.at||at-prev.at>=90)
+        const reason=soloReason({firstLook,fresh,skip:!!e.skip,retry:!!e.retry,guess:!!e.guess,help:!!e.help,ok,study:!!e.study,prev,w,at,round})
+        const solo=!!ok&&reason==='independent_correct'
+        const clientReason=typeof e.reason==='string'?e.reason.slice(0,32):''
         if(fresh&&!w.tries)w.met=at
         w.seen=1;w.last=at
         if(!firstLook){
@@ -137,15 +152,28 @@ export default {
           }
         }
         if(!groups.has(kind))groups.set(kind,[])
-        groups.get(kind).push({key:w.id,day:e.day,seconds:e.seconds,fresh,ok:+ok,solo:+solo,receipt:batch,hour:e.hour,reason:firstLook?'view':e.study?'study':e.skip?'skip':e.help?'help':e.guess?'guess':e.retry?'retry':solo?'solo':ok?'practice':'error',error:ok||firstLook?null:String(e.error||'其他').slice(0,16)})
+        groups.get(kind).push({key:w.id,day:e.day,seconds:e.seconds,fresh,ok:+ok,solo:+solo,reason,clientReason,retry:+!!e.retry,receipt:batch,hour:e.hour,reasonLabel:firstLook?'view':e.study?'study':e.skip?'skip':e.help?'help':e.guess?'guess':e.retry?'retry':reason==='independent_correct'?'solo':ok?'practice':'error',error:ok||firstLook?null:String(e.error||'其他').slice(0,16)})
+        reasons.push({id:e.id,kind,reason,ok:+ok,solo:+solo})
       }
-      const changes=JSON.stringify(words.map(w=>({id:w.id,rev:w.rev,base:w.base,met:w.met,last:w.last,state:w.state,tries:w.tries,errors:w.errors,level:w.level,streak:w.streak,recalls:w.recalls,due:Math.min(...Object.values(w.state).map(x=>x.due),now+(Object.keys(w.state).length<3?600:604800))})))
+      const changes=JSON.stringify(words.map(w=>{
+        const dues=Object.values(w.state).map(x=>Number(x&&x.due)).filter(Number.isFinite)
+        const cap=now+(Object.keys(w.state).length<3?600:604800)
+        return {id:w.id,rev:w.rev,base:w.base,met:w.met,last:w.last,state:w.state,tries:w.tries,errors:w.errors,level:w.level,streak:w.streak,recalls:w.recalls,due:Math.min(dues.length?Math.min(...dues):cap,cap)}
+      }))
       const ops=[stmt("INSERT INTO study_receipt VALUES(?,?)",batch,digest),
       stmt(`WITH edits AS (SELECT value j FROM json_each(?)) UPDATE vocabulary AS v SET tries=j->>'tries',errors=j->>'errors',level=j->>'level',streak=j->>'streak',recalls=j->>'recalls',due=j->>'due',lastBatch=? FROM edits WHERE v.id=j->>'id' AND v.tries=j->>'base' AND coalesce((SELECT rev FROM word_path WHERE id=v.id),0)=j->>'rev'`,changes,batch),
       ...[...groups].map(([kind,items])=>record(kind==='拼写'?batch:'book:'+batch+':'+kind,kind,items)),
       stmt(`INSERT INTO word_path(id,met,last,rev,state) SELECT value->>'id',value->>'met',value->>'last',(value->>'rev')+1,value->'state' FROM json_each(?) WHERE 1 ON CONFLICT(id) DO UPDATE SET met=excluded.met,last=excluded.last,rev=excluded.rev,state=excluded.state`,changes)]
       try{await db.batch(ops)}catch(e){if((await receipt())?.digest!==digest)check(false,'同步未完成，请核对词库版本',409)}
-      return await done4()
+      return await done4({reasons})
+    }
+    if(path==='solo-audit'&&!post){
+      const days=Math.min(90,Math.max(1,Math.floor(Number(param('days')||7)||7)))
+      const from=new Date(Date.parse(current)-86400000*(days-1)).toISOString().slice(0,10)
+      const reasons=await all(`SELECT coalesce(json_extract(j.value,'$.reason'),'legacy_unknown') reason,coalesce(json_extract(j.value,'$.kind'),'unknown') kind,count(*) n,sum(CASE WHEN CAST(json_extract(j.value,'$.solo') AS INTEGER)=1 THEN 1 ELSE 0 END) solo,sum(CASE WHEN coalesce(json_extract(j.value,'$.clientReason'),'')<>'' AND coalesce(json_extract(j.value,'$.clientReason'),'')<>coalesce(json_extract(j.value,'$.reason'),'legacy_unknown') THEN 1 ELSE 0 END) mismatches FROM learning_batches,json_each(events) j WHERE json_extract(j.value,'$.day')>=? GROUP BY reason,kind ORDER BY n DESC`,from)
+      const words=await first('SELECT count(*) total,sum(seen) seen,sum(seen AND due<=unixepoch()) due,sum(CASE WHEN due IS NULL OR due<>due THEN 1 ELSE 0 END) invalidDue FROM word_book')
+      const wp=await first('SELECT min(met) minMet,max(met) maxMet,min(last) minLast,max(last) maxLast FROM word_path')
+      return reply({days,from,total:reasons.reduce((n,r)=>n+r.n,0),solo:reasons.reduce((n,r)=>n+r.solo,0),reasons,words,path:wp})
     }
     if(path==='insights'&&!post){
       const span=Number(param('days')||28),s=param('s')||''

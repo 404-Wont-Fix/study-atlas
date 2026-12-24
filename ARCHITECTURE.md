@@ -1,0 +1,190 @@
+# 拾页架构说明
+
+- 版本：Phase 1（2026-12-24）
+- 说明：本文区分“当前已实现”和“后续计划”。第一阶段只改当前实现的判定审计与已验证 Bug，不实现后续模块。
+
+## 1. 当前目录与职责
+
+| 路径 | 职责 |
+| --- | --- |
+| `web/` | 静态前端。`index.html` 顺序加载 classic script；`app.js` 是主应用；`folio.js`/`night.js`/`stage.js` 是新版词汇学习；`library.js` 是词库；`insights.js` 是统计；`quiz.js` 是学习工具；`calendar.js` 是日历；`refine.js` 是设置/偏好；`scratch.js` 是草稿纸。 |
+| `api/_worker.js` | Pages Functions 高级模式后端。负责 CORS、Token、AI 密钥、D1 读写、词汇同步、试卷、提交、统计。 |
+| `database/init.sql` | 全新 D1 建库：表、视图、触发器、AI 指引、初始学科。 |
+| `database/upgrade-*.sql` | 历史增量迁移。 |
+| `tests/*.mjs` | Node 24 + `node:sqlite` 内存库后端测试。 |
+| `tests/*.py` | Python Playwright 浏览器测试。 |
+
+## 2. 前端架构（当前）
+
+- 无构建步骤，classic script 按 `index.html` 顺序加载。
+- 页面路由为 `page` 变量（0 学习桌、1 试卷夹、2 答题记录、3 错题、4 知识点、5 统计、6 学科档案、7 设置、8 答题、10 记单词、11 学习工具、12 日历）。
+- 词汇页面 `page===10` 由 `folio.js` 渲染；`night.js` 负责路线/计划编译；`stage.js` 负责发牌、舞台和结算；`library.js` 负责词库。
+- 本地轮次保存于 `localStorage`（`atlas.plan4` 相关键），包含 `round`、`batch`、`events`、`queue`、`words`、`newIds`、`seen`、`history` 等。
+- 同步：`sync4()` 每约 180 个事件、暂停或结算时 POST `/folio`；服务端返回后合并词条状态。
+- 资源缓存：Service Worker stale-while-revalidate，通过 `?v=` 控制版本。
+
+## 3. 后端架构（当前）
+
+- 单文件 `api/_worker.js`，`export default { fetch(req, env) }`。
+- 入口流程：CORS → 限流（每 IP 60/分钟）→ 健康检查 → `/api/` 前缀 → 方法检查 → 鉴权 → 业务分支。
+- 鉴权：
+  - 网页：`Authorization: Bearer sy1_...`，与 `TOKEN`/`owner_auth` 摘要比较，支持轮换。
+  - 教学 AI：`Authorization: Bearer sai_...`，与 `atlas_ai_access.digest` 比较；只开放只读路由和 `words/publish/subject/category/regrade` 写路由。
+- 响应：`Response.json`，`Cache-Control: no-store`，`X-Content-Type-Options: nosniff`，`Vary: Origin`。
+- 数据库：`env.DB` D1；`stmt/first/all/batch` 包装；`cnDay()` 返回上海自然日。
+- 幂等：`study_receipt(batch,digest)`；同 batch 同 digest 返回已保存行；同 batch 不同 digest 409。
+- 并发：`word_path.rev` 乐观版本；`vocabulary.tries` 作为基础版本；更新条件不匹配则 409。
+
+## 4. 数据库（当前）
+
+### 核心表
+
+- `subjects`：学科（`s,name,rules,progress,goal`）。
+- `points`：知识点。
+- `papers(p,v)`：试卷版本，JSON `doc`。
+- `attempts`：交卷；`responses`：逐题作答；`reviews/corrections/tasks/doubts`。
+- `vocabulary`：英语词条与旧版字段 `level/streak/tries/errors/recalls/due`。
+- `word_path`：新版词汇路径 `added/met/last/rev/state`。
+- `lesson_notes`：词条教学资料 `info` JSON。
+- `learning_batches`：同步批次，`events` JSON 数组。
+- `study_receipt`：批次幂等回执。
+- `study_events` 视图：从 `learning_batches.events` 展开 `batch,kind,day,item,ok,fresh,seconds,solo`。
+- `skill_totals` 视图：按 `kind,item` 汇总训练次数、正确、独立。
+- `word_book` 视图：`vocabulary + lesson_notes + word_path`，`seen = tries>0 OR met IS NOT NULL`。
+
+### 当前学习状态
+
+- `word_path.state` 是 JSON，键为中文能力名：`词义认读、拼写、独立回忆、听音选词、听音选义、听写、自然拼读`。
+- 每个键包含 `at,round,streak,weak,n,errors,due`。
+- 旧 `vocabulary.level` 只表示拼写/独立回忆的旧阶梯；`streak/tries/errors/recalls` 也是旧版词级字段。
+- 统计视图 `study_events` 从服务端分组事件生成，`solo` 是服务端判定，不信任前端。
+
+## 5. 当前词汇学习数据流
+
+1. 前端 `smart6()`/`begin4()` 读取 `/folio` 或 `/words`，得到词条与 `state`。
+2. `compile5()` 生成本地轮次：`round`、`batch`、`queue`、`newIds`、`words`。
+3. 发牌阶段翻卡：每张卡写一条 `初识` 事件（`log4`）。
+4. 练习阶段：`prompt4()` 出题；`grade4()` 判分、写事件到 `r.events/r.history`。
+5. `sync4()` POST `/folio`，服务端逐条：
+   - 校验词条 `rev/base`；
+   - 计算 `ok`、`solo`；
+   - 更新 `w.state[kind]`；
+   - 更新旧 `vocabulary` 字段；
+   - 写 `learning_batches` 分组事件；
+   - 写 `word_path`；
+   - 返回 `rows`。
+6. 前端 `Object.assign(w,saved)` 合并状态。
+
+## 6. 当前独立正确判定（关键）
+
+服务端 `/folio` POST 中，每条非初识事件：
+
+```text
+solo = ok
+  && !(w.met && at - w.met < 90)
+  && !e.study
+  && !e.help
+  && !e.guess
+  && !e.retry
+  && !e.skip
+  && prev.round !== round
+  && (!prev.at || at - prev.at >= 90)
+```
+
+`prev = w.state[kind] || {}`。`w.met` 是词级首次接触；`round` 是前端轮次 UUID。
+
+### 当前行为解释
+
+- 首轮新词：发牌写 `初识`，`met=at`；后续同轮练习因 `at-met<90`、`e.study=true`、`prev.round===round`，不产生 solo。
+- 跨轮：新 round 且间隔足够时，可产生 solo；`tests/folio.mjs` 已验证。
+- `初识`：`firstLook=true`，不算 ok/solo，只记录接触和 `met`。
+- 猜测/提示/订正/搁置/答错：均不 solo。
+- 词级 `due`：取所有 state 的 `due` 最小值；非 solo 正确写 `now+180s`，所以大量词会在 3 分钟后到期。
+- `level`：`拼写` 和 `独立回忆` 连对 2 次后提升；不表示总掌握。
+
+### 已识别的设计问题（第二阶段处理）
+
+1. `met` 是词级，首轮所有能力共享 90 秒阴影。
+2. `study` 在 `compile5()` 中按词标记，首轮所有阶段都带 `study=true`。
+3. `round` 是整个轮次，不是 pass；没有把 1m/10m 学习步骤作为新 round 引导。
+4. “继续强化/只练薄弱项”全部 `retry=true`，永远不会 solo。
+5. due 取所有能力最小值 + 非 solo 180 秒，造成到期洪泛。
+6. 旧 `level/streak` 与新分项状态并存，语义容易混淆。
+7. 没有 reason 字段，无法区分上述原因。
+8. 九项能力、L0–L5、FSRS 尚未实现；当前仍是七项状态键 + 旧阶梯。
+
+### 第一阶段已验证/待修 Bug
+
+- 未接触词的第一条练习事件（无初识）可能因 `met` 为空、`study=false` 被判 solo；应加 `fresh` 保护。
+- `compile5()` 在 `modes` 含“初识”时把所有 `r.words` 都放进 `newIds`，已学词会被重新发牌并标记 `study`；应只包含 `!seen` 词。
+- `due: Math.min(...Object.values(w.state).map(x=>x.due), ...)` 遇到旧 state 缺 `due` 会产生 `NaN`；应过滤非有限值。
+- 事件没有 reason；应写入服务端 reason 和客户端 clientReason，提供审计接口。
+
+## 7. 目标架构（第二阶段及以后）
+
+### 后端模块化（第二阶段）
+
+```text
+backend/
+  index.js                 入口、CORS、鉴权、路由、ctx.waitUntil
+  core.js                  DB helper、hash、utcDay/cnDay、错误、响应
+  handlers/
+    folio.js               词汇/短语同步与查询
+    study.js               计划、语境、反馈
+    admin.js               AI/Analytics/学习设置
+  learning/
+    abilities.js           九能力、权重、标签、映射
+    scheduler.js           ts-fsrs 封装、评级、retrievability
+    events.js              事件校验、solo reason、批量写入
+    mastery.js             L0–L5、能力 mastered
+    plan.js                每日计划、去重、疲劳
+    context.js             语境选择/校验
+    spelling.js            编辑距离/挖空
+    confusions.js          易混关系
+    phrases.js             短语独立学习
+    forms.js               词形变化
+    coverage.js            真题覆盖
+    exams.js               真实考试评估
+    strategy.js            策略评估
+  ai/                      provider/budget/cache/prompts/validator/tasks/fallback
+  analytics/               emitter/queries
+```
+
+- `scripts/build-api.mjs` 用 esbuild 打包到 `api/_worker.js`；源码不再直接部署。
+- 依赖：`ts-fsrs`（FSRS-6）、`esbuild`；提交 `package-lock.json`。
+- 保留旧 `practice`、试卷、错题等 handler 行为。
+
+### 数据模型（第二阶段）
+
+新增：`word_ability`、`word_events`、`word_meta`、`word_contexts`、`word_confusions`、`learning_sessions`、`learner_settings`、`phrases`、`phrase_ability`、`word_forms`、`vocabulary_occurrences`、`exam_corpora`、`exam_corpus_tokens`、`exam_corpus_coverage`、`exam_sources`、`attempt_meta`、`strategy_snapshots`、`strategy_changes`、AI/AE/缓存/额度表。
+
+- `word_ability` 主键 `(word_id, ability, form)`；`form=''` 为原形。
+- `word_events` 是权威明细；`learning_batches` 保留兼容。
+- 迁移只新增表/视图，不 ALTER 旧表；旧字段保留。
+- 历史普通正确不迁移为 solo。
+
+### 调度与掌握（第二阶段）
+
+- FSRS 负责 `due/nextReview`；每能力/短语/词形一张 card。
+- L0–L5 由事件证据计算；只影响报告/计划/达标，不计算 due。
+- `sessionId` 一次会话；`roundId` 一次 pass；同 round 不 solo、不改长期 stability。
+- 1m/10m 学习步骤作为新 pass，引导用户获得跨轮独立正确。
+
+### AI / Analytics（第三、四阶段）
+
+- 统一 AI 服务层：唯一 `env.AI.run`，D1 原子预算/预留/结算、并发 1、缓存、validator、fallback。
+- AE 只做统计；D1 权威；绑定 `ANALYTICS`，查询用 SQL API + `_sample_interval`。
+- 正式/QA 隔离；AI/AE 均可关闭。
+
+### P1/P2（第五、六阶段）
+
+语境、易混、挖空、每日计划、跨课程复现、短语/词形训练、真题覆盖、真实考试评估、策略评估、报告、教学 AI 接口、管理界面。
+
+## 8. 关键技术决策
+
+1. **不在第一阶段引入 FSRS/AI/AE**：先修判定审计，避免把新算法叠加在未解释的旧状态上。
+2. **服务端权威**：solo、reason、掌握、due 由服务端计算；前端只预判/展示。
+3. **D1 权威**：AE 可采样、只保留 3 个月；成绩/掌握/复习时间以 D1 为准。
+4. **旧数据兼容**：旧 `state` 键和旧字段保留；新表通过回填或镜像衔接；不伪造独立记录。
+5. **可回退**：每阶段独立提交；迁移只新增；AI/AE 可关闭；页面可回退上一部署。
+6. **前端保持经典脚本**：第一阶段不改构建方式，只做局部函数修复；避免大规模重构。

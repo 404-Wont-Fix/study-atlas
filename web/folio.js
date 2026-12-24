@@ -135,10 +135,13 @@ function grade4(r,q,w,a,j){
  if(twin){q.help=true;input=answer}
  const ok=!skip&&input.toLowerCase()===answer.toLowerCase()
  const info=ok||skip||unknown||q.opts||q.labels?{bad:[],error:unknown?'未想起':skip?'已搁置':q.labels?'音素 '+answer:'选项不符',diff:''}:diff4(input,answer)
- const prior=w.state[q.kind]
- const reason=r.history.some(e=>e.id===w.id&&e.kind===q.kind)&&!q.retry&&!q.help&&!q.guess?'同轮练习':twin?'同音异拼 · 不计独立':q.guess?'猜对 · 继续练':q.help?'提示后完成':q.study?'初识练习':q.retry?'已订正':Math.max(prior?.at||0,w.met||0)>Date.now()/1000-90?'短间隔练习':'独立正确'
- r.lock={ok,pick:j,reason,...info}
- log4(r,q.i,q.kind,input,{ok,stage:q.stage,part:q.part,study:q.study,guess:q.guess,help:q.help,retry:q.retry,skip,error:ok?'':info.error,solo:ok&&reason==='独立正确'})
+  const prior=w.state[q.kind]
+  const sameRound=r.history.some(e=>e.id===w.id&&e.kind===q.kind)
+  const tooSoon=Math.max(prior?.at||0,w.met||0)>Date.now()/1000-90
+  const reason=skip?'已搁置':unknown?'未想起':sameRound&&!q.retry&&!q.help&&!q.guess?'同轮练习':twin?'同音异拼 · 不计独立':q.guess?(ok?'猜对 · 继续练':'猜错 · 继续练'):q.help?(ok?'提示后完成':'提示后仍未答对'):q.retry?(ok?'已订正':'订正未通过'):q.study?'初识练习':tooSoon?'短间隔练习':!ok?'答错':'独立正确'
+  const reasonCode=skip?'skipped':unknown?'incorrect':q.retry?(ok?'corrected':'retry'):q.guess?'guessed':(q.help||twin)?'hinted':!ok?'incorrect':sameRound?'same_round':q.study?'first_exposure':tooSoon?'too_soon':'independent_correct'
+  r.lock={ok,pick:j,reason,...info}
+  log4(r,q.i,q.kind,input,{ok,stage:q.stage,part:q.part,study:q.study,guess:q.guess,help:q.help,retry:q.retry,skip,error:ok?'':info.error,solo:ok&&reasonCode==='independent_correct',reason:reasonCode,clientReason:reasonCode})
  if(r.plan?.retest!==false&&(!ok||q.guess||q.help)&&!q.retry&&r.history.length+r.queue.length<(r.total||200)+40){
   const j=r.queue.findIndex((t,i)=>i>=2&&i<6&&t.i!==q.i&&r.queue[i-1].i!==q.i)
   // prompt4 在自然拼读缺拆音时返回 null（练习中途资料被改），此时跳过本次复测，避免插入空题目
@@ -168,6 +171,7 @@ async function sync4(r,end,checkpoint=false){
   try{
    const result=await api('folio',data)
    if(!result?.ok||!Array.isArray(result.rows))throw Error('服务器未确认保存，请重试')
+   if(Array.isArray(result.reasons))result.reasons.forEach((x,i)=>{const e=r.events[i];if(e&&x.id===e.id&&x.kind===e.kind){e.reason=x.reason;e.solo=!!x.solo}})
    for(const w of r.words){
     const saved=result.rows?.find(t=>t.id===w.id)
     if(!saved)continue
