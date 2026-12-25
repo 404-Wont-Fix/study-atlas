@@ -1,0 +1,27 @@
+dialog.practiceDialog{width:min(620px,95vw);padding:0;max-height:90dvh;overflow:auto;border-radius:22px}
+.atlasPractice{padding:clamp(18px,4vw,32px);border-top:4px solid #b98d4d;color:var(--ink);overflow-wrap:anywhere}
+.atlasPractice header{display:flex;justify-content:space-between;align-items:center}
+.atlasPractice small{letter-spacing:.12em;color:var(--accent);font-weight:700}
+.atlasPractice h2{font:700 27px Georgia,serif;margin:14px 0}
+.atlasPractice h3{text-align:center;font-size:24px;padding:16px 0}
+.atlasPractice p{color:var(--soft);font-size:14px;line-height:1.7}
+.atlasPractice .tiles,.atlasPractice .metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}
+.atlasPractice .tiles button{width:100%;text-align:left;min-height:54px;margin:4px 0;white-space:normal}
+.atlasPractice button,.inkLaunch{padding:10px 14px;min-height:42px;font-weight:600;border-radius:12px;margin:3px;border:1px solid var(--line);color:var(--ink);background:var(--card);cursor:pointer}
+.inkLaunch,.atlasPractice button:hover:not(:disabled),.atlasPractice button[aria-pressed=true]{color:var(--accent);background:var(--tint);border-color:var(--accent)}
+.atlasPractice button:disabled{opacity:.35}
+.atlasPractice button.solid{background:#155647;color:white}
+.atlasPractice .pieces{text-align:center;margin:12px 0 28px}
+.atlasPractice .pieces button{min-width:44px;font-size:20px;box-shadow:0 3px 0 var(--line)}
+.atlasPractice .slots{min-height:60px;padding:14px;text-align:center;font-size:22px;background:var(--bg);border-radius:14px}
+.atlasPractice progress{accent-color:var(--accent);height:8px;width:100%}
+.atlasPractice .right,.atlasPractice .wrong{background:var(--tint);border-left:4px solid #269b63;padding:18px;margin:14px 0;border-radius:12px;font-size:18px}
+.atlasPractice .wrong{background:var(--rose);border-color:#d8504b}
+.atlasPractice .metrics{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+.atlasPractice .metrics div{padding:12px;background:var(--bg);border-radius:12px;color:var(--soft);font-size:13px}
+.atlasPractice strong{display:block;font-size:21px;margin-top:6px;color:var(--ink)}
+.atlasPractice .bars{display:flex;align-items:end;gap:2px;height:86px}
+.atlasPractice .bars i{background:var(--accent);flex:1;border-radius:4px 4px 0 0}
+.atlasPractice label{display:block;margin:8px 0}
+.atlasPractice input{display:block;width:100%;margin-top:5px}
+@media(prefers-reduced-motion:no-preference){.atlasPractice .right,.atlasPractice .wrong{animation:inkReveal .25s ease-out}@keyframes inkReveal{from{opacity:0;transform:translateY(5px)}}}

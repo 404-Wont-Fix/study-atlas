@@ -119,7 +119,7 @@ function legacyFields(rows, entry) {
   }
 }
 
-export async function processLearningBatch({events, entries, abilities, now, batch, session, round}) {
+export async function processLearningBatch({events, entries, abilities, desiredRetention=0.9, now, batch, session, round}) {
   const logs = []
   const reasons = []
   const entryRows = new Map()
@@ -215,7 +215,7 @@ export async function processLearningBatch({events, entries, abilities, now, bat
       })
       const effective = !event.skip && !event.unknown && !event.retry && !event.study && reason !== 'same_round' && reason !== 'too_soon'
       if (effective) {
-        const reviewed = await reviewAbility(ability, row, {
+        const reviewed = await reviewAbility(ability, row, {desiredRetention,
           at,
           ok,
           solo,
@@ -278,7 +278,7 @@ export async function processLearningBatch({events, entries, abilities, now, bat
       mastery_before: masteryBefore,
       mastery_after: masteryAfter,
       client_reason: typeof event.reason === 'string' ? event.reason.slice(0, 32) : '',
-      source: event.source || 'study',
+      source: 'study',
     })
     reasons.push({id: event.id, kind: event.kind, ability: ability || 'exposure', reason, ok: +ok, solo: +solo, mastery: masteryAfter})
   }

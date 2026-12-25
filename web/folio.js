@@ -50,9 +50,9 @@ function prompt4(r,i,kind,retry=false){
   q.labels=choices(parts[q.part][1],['-',...phonemes.map(x=>x.symbol)])
  }
  if(kind==='句中词义'){
-  const sentence=String(w.example||'').trim()
+  const sentence=String(w.verifiedContext?.sentence||w.example||'').trim()
   if(!sentence||!sentence.toLowerCase().includes(w.word.toLowerCase()))return null
-  q.context=true;q.sentence=sentence;q.contextId='ex:'+w.id+':'+sentence.length
+  q.context=true;q.sentence=sentence;q.contextId=w.verifiedContext?.id||'ex:'+w.id+':'+sentence.length
   q.opts=candidates(w,r.pool).map(({id,meaning,word})=>({id,meaning,word}))
   q.reverse=false
   if(q.opts.length<2)return null
@@ -128,9 +128,10 @@ function ability4(q){
  if(q.kind==='词义认读')return q.reverse?'meaning_zh_en':'meaning_en_zh'
  return {拼写:'spelling',独立回忆:'recall',听音选词:'audio_word',听音选义:'audio_meaning',听写:'dictation',自然拼读:'phonics',英选中:'meaning_en_zh',中选英:'meaning_zh_en'}[q.kind]||'meaning_en_zh'
 }
+function qId4(r){return r.round+':'+r.history.length}
 function log4(r,i,kind,input,extra={}){
  const w=r.words[i],seconds=meter(true)
- const e={fresh:!w.seen,id:w.id,rev:w.rev,base:w.tries,session:r.session,entryType:r.entryType||'word',day:studyDay(),hour:new Date(Date.now()+28800000).getUTCHours(),at:Math.floor(Date.now()/1000),seconds,kind,input,...extra}
+ const e={actionId:crypto.randomUUID(),questionId:qId4(r),fresh:!w.seen,id:w.id,rev:w.rev,base:w.tries,session:r.session,entryType:r.entryType||'word',day:studyDay(),hour:new Date(Date.now()+28800000).getUTCHours(),at:Math.floor(Date.now()/1000),seconds,kind,input,...extra}
  r.events.push(e);r.history.push(e)
 }
 function grade4(r,q,w,a,j){
@@ -157,12 +158,12 @@ function grade4(r,q,w,a,j){
   const reason=skip?'已搁置':unknown?'未想起':sameRound&&!q.retry&&!q.help&&!q.guess?'同轮练习':twin?'同音异拼 · 不计独立':q.guess?(ok?'猜对 · 继续练':'猜错 · 继续练'):q.help?(ok?'提示后完成':'提示后仍未答对'):q.retry?(ok?'已订正':'订正未通过'):q.study?'初识练习':tooSoon?'短间隔练习':!ok?'答错':'独立正确'
   const reasonCode=skip?'skipped':unknown?'incorrect':q.retry?(ok?'corrected':'retry'):q.guess?'guessed':(q.help||twin)?'hinted':!ok?'incorrect':sameRound?'same_round':q.study?'first_exposure':tooSoon?'too_soon':'independent_correct'
   r.lock={ok,pick:j,reason,...info}
-  log4(r,q.i,q.kind,input,{ok,stage:q.stage,part:q.part,study:q.study,guess:q.guess,help:q.help,retry:q.retry,skip,error:ok?'':info.error,solo:ok&&reasonCode==='independent_correct',reason:reasonCode,clientReason:reasonCode,ability:ability4(q),form:q.form||'',contextId:q.contextId||''})
+  log4(r,q.i,q.kind,input,{ok,questionId:q.originalQuestion||qId4(r),stage:q.stage,part:q.part,study:q.study,guess:q.guess,help:q.help,retry:q.retry,skip,errorType:ok?null:info.error,error:ok?'':info.error,solo:ok&&reasonCode==='independent_correct',reason:reasonCode,clientReason:reasonCode,ability:ability4(q),form:q.form||'',contextId:q.contextId||''})
  if(r.plan?.retest!==false&&(!ok||q.guess||q.help)&&!q.retry&&r.history.length+r.queue.length<(r.total||200)+40){
   const j=r.queue.findIndex((t,i)=>i>=2&&i<6&&t.i!==q.i&&r.queue[i-1].i!==q.i)
   // prompt4 在自然拼读缺拆音时返回 null（练习中途资料被改），此时跳过本次复测，避免插入空题目
   const back=j>=0&&prompt4(r,q.i,q.kind,true)
-  if(back)r.queue.splice(j+1,0,{...back,stage:q.stage,reverse:q.reverse})
+  if(back)r.queue.splice(j+1,0,{...back,originalQuestion:r.history.at(-1).questionId,stage:q.stage,reverse:q.reverse})
  }
  stopSound();paint4(r);if(!skip){burst5(ok);if(ok?voice6.right:voice6.wrong)pronounce(w.word)}
 }
@@ -183,7 +184,7 @@ async function sync4(r,end,checkpoint=false){
  saveRound(r)
  if(r.events.length){
   const status=document.createElement('div');status.className='sync6';status.setAttribute('role','status');status.textContent=end?'正在保存并结算…':'正在保存进度…';document.body.append(status)
-   const data={batch:r.batch,round:r.round,session:r.session,events:r.events}
+   const data={route:r.plan?.mode==="plan"||r.title==="今日计划"?"plan":"extra",batch:r.batch,round:r.round,session:r.session,events:r.events}
   try{
    const result=await api('folio',data)
    if(!result?.ok||!Array.isArray(result.rows))throw Error('服务器未确认保存，请重试')

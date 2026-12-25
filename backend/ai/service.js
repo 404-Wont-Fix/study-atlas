@@ -62,30 +62,6 @@ async function ensureBudgetView(db, scope, userKey, period, limit, concurrency, 
   return {scope, user_key: userKey, period, reserved: 0, spent: 0, calls: 0, in_flight: 0, limit_neurons: limit, concurrency, call_limit: callLimit}
 }
 
-async function reserveScope(db, scope, userKey, period, amount, limit, concurrency, callLimit) {
-  const row = await budgetRow(db, scope, userKey, period)
-  if (row) {
-    const result = await run(db, `UPDATE ai_budget SET reserved=reserved+?, calls=calls+1, in_flight=in_flight+1, limit_neurons=?, concurrency=?, call_limit=?, updated=CURRENT_TIMESTAMP
-      WHERE scope=? AND user_key=? AND period=? AND reserved+spent+?<=? AND in_flight+1<=? AND (call_limit=0 OR calls+1<=?)`, amount, limit, concurrency, callLimit, scope, userKey, period, amount, limit, concurrency, callLimit)
-    return Number(result.meta?.changes) === 1
-  }
-  if (amount > limit || concurrency < 1 || (callLimit > 0 && 1 > callLimit)) return false
-  try {
-    await run(db, 'INSERT INTO ai_budget(scope,user_key,period,reserved,spent,calls,in_flight,limit_neurons,concurrency,call_limit) VALUES(?,?,?,?,0,1,1,?,?,?)', scope, userKey, period, amount, limit, concurrency, callLimit)
-    return true
-  } catch {
-    return false
-  }
-}
-
-async function releaseScope(db, scope, userKey, period, amount) {
-  await run(db, `UPDATE ai_budget SET reserved=CASE WHEN reserved>=? THEN reserved-? ELSE 0 END, in_flight=CASE WHEN in_flight>0 THEN in_flight-1 ELSE 0 END, updated=CURRENT_TIMESTAMP WHERE scope=? AND user_key=? AND period=?`, amount, amount, scope, userKey, period)
-}
-
-async function settleScope(db, scope, userKey, period, reserved, spent) {
-  await run(db, `UPDATE ai_budget SET reserved=CASE WHEN reserved>=? THEN reserved-? ELSE 0 END, spent=spent+?, in_flight=CASE WHEN in_flight>0 THEN in_flight-1 ELSE 0 END, updated=CURRENT_TIMESTAMP WHERE scope=? AND user_key=? AND period=?`, reserved, reserved, spent, scope, userKey, period)
-}
-
 async function costBudgetRow(db, providerId, period) {
   return first(db, 'SELECT * FROM ai_cost_budget WHERE provider_id=? AND period=?', providerId, period)
 }
@@ -109,9 +85,9 @@ async function getCostBudget(db, provider, period, config) {
   }
 }
 
-async function costUsageRow(db, providerId, period, allPeriods = false) {
-  const where = allPeriods ? 'provider_id=?' : 'provider_id=? AND period=?'
-  const args = allPeriods ? [providerId] : [providerId, period]
+async function costUsageRow(db, providerId, period, currency, allPeriods = false) {
+  const where = allPeriods ? 'provider_id=? AND currency=?' : 'provider_id=? AND currency=? AND period=?'
+  const args = allPeriods ? [providerId,currency] : [providerId,currency,period]
   return first(db, `SELECT count(*) calls,coalesce(sum(input_tokens),0) input_tokens,coalesce(sum(output_tokens),0) output_tokens,
     coalesce(sum(cached_tokens),0) cached_tokens,coalesce(sum(cost),0) cost FROM ai_cost_usage WHERE ${where}`, ...args)
 }
@@ -126,34 +102,30 @@ async function getCostUsage(db, provider, period) {
     cost: Number(row?.cost) || 0,
   })
   return {
-    period: {period, ...make(await costUsageRow(db, provider.id, period))},
-    total: make(await costUsageRow(db, provider.id, period, true)),
+    byCurrency:(await db.prepare("SELECT currency,sum(cost) cost,count(*) calls FROM ai_cost_usage WHERE provider_id=? GROUP BY currency").bind(provider.id).all()).results,
+    period: {period, ...make(await costUsageRow(db, provider.id, period,provider.currency))},
+    total: make(await costUsageRow(db, provider.id, period,provider.currency, true)),
   }
 }
 
-async function reserveCost(db, provider, period, amount, config) {
-  const row = await costBudgetRow(db, provider.id, period)
-  if (row) {
-    const result = await run(db, `UPDATE ai_cost_budget SET reserved_cost=reserved_cost+?, calls=calls+1, in_flight=in_flight+1, limit_cost=?, updated=CURRENT_TIMESTAMP
-      WHERE provider_id=? AND period=? AND reserved_cost+spent_cost+?<=? AND in_flight+1<=? AND calls+1<=?`,
-    amount, provider.dailyCostLimit, provider.id, period, amount, provider.dailyCostLimit, config.concurrency, config.maxCallsPerApp)
-    return Number(result.meta?.changes) === 1
+async function recover(db,now){
+  await run(db,`UPDATE ai_leases SET state=CASE state WHEN 'held' THEN 'released' ELSE 'unknown' END,
+    actual=CASE state WHEN 'held' THEN 0 ELSE amount END WHERE state IN ('held','sent') AND deadline<=?`,now)
+  await run(db,`UPDATE ai_requests SET status='error',error='expired' WHERE status='pending' AND unixepoch(created)<? AND NOT EXISTS(SELECT 1 FROM ai_leases l WHERE l.request_key=ai_requests.request_key)`,now-300)
+}
+
+async function hold(db,key,p,period,amount,c,now,billing){
+  if(billing==='neurons'){
+    await run(db,`INSERT INTO ai_budget(scope,user_key,period,limit_neurons,concurrency,call_limit) VALUES('app','',?,?,?,?)
+    ON CONFLICT(scope,user_key,period) DO UPDATE SET limit_neurons=excluded.limit_neurons,concurrency=excluded.concurrency,call_limit=excluded.call_limit`,period,c.appDailyNeurons,c.concurrency,c.maxCallsPerApp)
+  }else{
+    await run(db,`INSERT INTO ai_cost_budget(provider_id,period,currency,limit_cost) VALUES(?,?,?,?)
+     ON CONFLICT(provider_id,period) DO UPDATE SET limit_cost=excluded.limit_cost,currency=excluded.currency WHERE calls=0 OR currency=excluded.currency`,p.id,period,p.currency,p.dailyCostLimit)
   }
-  if (amount > provider.dailyCostLimit || config.concurrency < 1 || config.maxCallsPerApp < 1) return false
-  try {
-    await run(db, 'INSERT INTO ai_cost_budget(provider_id,period,currency,reserved_cost,spent_cost,calls,in_flight,limit_cost) VALUES(?,?,?,?,0,1,1,?)', provider.id, period, provider.currency, amount, provider.dailyCostLimit)
+  try{
+    await run(db,"INSERT INTO ai_leases VALUES(?,?,?,?,?,?,'held',NULL)",key,p.id,period,billing==='neurons'?'NEURONS':p.currency,amount,now+180)
     return true
-  } catch {
-    return false
-  }
-}
-
-async function releaseCost(db, providerId, period, amount) {
-  await run(db, `UPDATE ai_cost_budget SET reserved_cost=CASE WHEN reserved_cost>=? THEN reserved_cost-? ELSE 0 END, in_flight=CASE WHEN in_flight>0 THEN in_flight-1 ELSE 0 END, updated=CURRENT_TIMESTAMP WHERE provider_id=? AND period=?`, amount, amount, providerId, period)
-}
-
-async function settleCost(db, providerId, period, reserved, spent) {
-  await run(db, `UPDATE ai_cost_budget SET reserved_cost=CASE WHEN reserved_cost>=? THEN reserved_cost-? ELSE 0 END, spent_cost=spent_cost+?, in_flight=CASE WHEN in_flight>0 THEN in_flight-1 ELSE 0 END, updated=CURRENT_TIMESTAMP WHERE provider_id=? AND period=?`, reserved, reserved, spent, providerId, period)
+  }catch(e){if(/budget_app|budget_provider|currency changed/.test(e.message))return false;throw e}
 }
 
 function costFor(provider, {promptTokens, completionTokens, cachedTokens = 0}) {
@@ -218,6 +190,7 @@ async function getBudget(db, period, config) {
 export async function getAIStatus({db, env, now = Math.floor(Date.now() / 1000)}) {
   const config = await loadAIConfig(db)
   const period = utcDay(now)
+  await recover(db,now)
   const app = await getBudget(db, period, config)
   const providers = await listProviders(db, config.defaultProviderId)
   let provider = null
@@ -289,6 +262,7 @@ export async function runAITask({db, env, task, input, requestId = '', now = Mat
     const reason = error.code === 'AI_GEMINI_RESERVED' ? 'provider_reserved' : error.code === 'AI_PRICE_UNKNOWN' ? 'price_unknown' : error.code === 'AI_PRICE_LIMIT' ? 'price_limit' : 'provider_error'
     return fallback(reason, {providerError: error.code || error.message})
   }
+  await recover(db,now)
   const model = provider.model
   const prompt = buildMessages(task, clean, config)
   const inputJSON = JSON.stringify(clean)
@@ -322,15 +296,15 @@ export async function runAITask({db, env, task, input, requestId = '', now = Mat
     return fallback('unpriceable')
   }
   const period = utcDay(now)
-  const budgetOk = billing === 'neurons'
-    ? await reserveScope(db, 'app', '', period, reserve, config.appDailyNeurons, config.concurrency, config.maxCallsPerApp)
-    : await reserveCost(db, provider, period, reserve, config)
+  const budgetOk=await hold(db,requestKey,provider,period,reserve,config,now,billing)
   if (!budgetOk) {
     const error = billing === 'neurons' ? 'app_budget' : 'provider_budget'
     await run(db, "UPDATE ai_requests SET status='error',error=?,updated=CURRENT_TIMESTAMP WHERE request_key=?", error, requestKey)
     return fallback(billing === 'neurons' ? 'budget_app' : 'budget_provider')
   }
 
+  const sent=await run(db,"UPDATE ai_leases SET state='sent' WHERE request_key=? AND state='held'",requestKey)
+  if(!sent.meta.changes)return fallback('lease_expired')
   let raw
   let usage = null
   let status = 'success'
@@ -354,15 +328,17 @@ export async function runAITask({db, env, task, input, requestId = '', now = Mat
     result = null
   }
 
-  if (billing === 'neurons') await settleScope(db, 'app', '', period, reserve, actual)
-  else await settleCost(db, provider.id, period, reserve, actual)
-  await run(db, "UPDATE ai_requests SET status=?,result_json=?,error=?,spent=?,updated=CURRENT_TIMESTAMP WHERE request_key=?", status, result ? JSON.stringify(result) : null, reason || null, actual, requestKey)
+  const writes=[]
+  const add=(sql,...args)=>writes.push(db.prepare(sql).bind(...args))
+  add("UPDATE ai_leases SET state='settled',actual=? WHERE request_key=? AND state='sent'",actual,requestKey)
+  add("UPDATE ai_requests SET status=?,result_json=?,error=?,spent=?,updated=CURRENT_TIMESTAMP WHERE request_key=?", status, result ? JSON.stringify(result) : null, reason || null, actual, requestKey)
   if (billing === 'neurons') {
-    await run(db, 'INSERT INTO ai_usage(request_key,user_key,task,model,period,input_tokens,output_tokens,neurons,status) VALUES(?,?,?,?,?,?,?,?,?)', requestKey, 'owner', task, model, period, Number(usage?.prompt_tokens) || inputTokens, Number(usage?.completion_tokens) || 0, actual, status)
+    add('INSERT INTO ai_usage(request_key,user_key,task,model,period,input_tokens,output_tokens,neurons,status) VALUES(?,?,?,?,?,?,?,?,?)', requestKey, 'owner', task, model, period, Number(usage?.prompt_tokens) || inputTokens, Number(usage?.completion_tokens) || 0, actual, status)
   } else {
-    await run(db, 'INSERT INTO ai_cost_usage(request_key,provider_id,task,currency,period,input_tokens,output_tokens,cached_tokens,input_price_per_m,output_price_per_m,cached_input_price_per_m,cost,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)', requestKey, provider.id, task, provider.currency, period, Number(usage?.prompt_tokens) || inputTokens, Number(usage?.completion_tokens) || 0, cachedTokenCount(usage), provider.inputPricePerM, provider.outputPricePerM, provider.cachedInputPricePerM, actual, status)
+    add('INSERT INTO ai_cost_usage(request_key,provider_id,task,currency,period,input_tokens,output_tokens,cached_tokens,input_price_per_m,output_price_per_m,cached_input_price_per_m,cost,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)', requestKey, provider.id, task, provider.currency, period, Number(usage?.prompt_tokens) || inputTokens, Number(usage?.completion_tokens) || 0, cachedTokenCount(usage), provider.inputPricePerM, provider.outputPricePerM, provider.cachedInputPricePerM, actual, status)
   }
 
+  await db.batch(writes)
   if (status === 'success') {
     const ttl = Math.max(1, Number(config.cacheTtlDays) || 14) * 86400
     await run(db, `INSERT INTO ai_cache(cache_key,task,model,prompt_version,result_json,expires) VALUES(?,?,?,?,?,?)

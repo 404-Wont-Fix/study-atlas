@@ -20,7 +20,7 @@ const call=async(path,data,token=env.TOKEN)=>{
   const r=await worker.fetch(new Request('https://example.org/api/'+path,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined}),env)
   const json=await r.json();return {status:r.status,json}
 }
-const direct=(userKey,requestId,input='alpha',meaning='阿尔法')=>runAITask({db:env.DB,env,task:'example',input:{word:input,meaning},requestId,now:1798137600})
+const direct=(userKey,requestId,input='alpha',meaning='阿尔法')=>runAITask({db:env.DB,env,task:'example',input:{word:input,meaning},requestId,now:Math.floor(Date.now()/1000)})
 
 const disabled=await call('ai-service/status')
 assert.equal(disabled.status,200)
@@ -29,7 +29,7 @@ const config=await call('ai-service/config',{enabled:true,concurrency:1,appDaily
 assert.equal(config.status,200,JSON.stringify(config.json))
 const status=await call('ai-service/status')
 assert.equal(status.json.enabled,true)
-assert.equal(status.json.period,'2026-12-25')
+assert.equal(status.json.period,new Date().toISOString().slice(0,10))
 
 const first=await call('ai-service/task',{task:'example',input:{word:'alpha',meaning:'阿尔法'},requestId:'smoke-1'})
 assert.equal(first.status,200,JSON.stringify(first.json))
@@ -92,11 +92,11 @@ assert.equal((await noAI.json()).enabled,false)
 const fallback=await worker.fetch(new Request('https://example.org/api/ai-service/task',{method:'POST',headers:{Authorization:'Bearer '+env.TOKEN,'Content-Type':'application/json'},body:JSON.stringify({task:'example',input:{word:'foxtrot',meaning:'福克斯'}})}),{...env,AI:undefined,AI_ENABLED:'false'})
 assert.equal((await fallback.json()).degraded,true)
 
-const statusA=await getAIStatus({db:env.DB,env,now:1798137600})
+const statusA=await getAIStatus({db:env.DB,env,now:Math.floor(Date.now()/1000)})
 assert.equal(statusA.app.scope,'app')
 assert.ok(statusA.app.spent>0)
 assert.equal(statusA.user,undefined)
-const nextPeriod=await getAIStatus({db:env.DB,env,now:1798838400})
+const nextPeriod=await getAIStatus({db:env.DB,env,now:Math.floor(Date.now()/1000)+86400})
 assert.notEqual(nextPeriod.period,statusA.period)
 assert.equal(nextPeriod.app.spent,0)
 env.AI.run=async(model,payload)=>{const w=JSON.parse(payload.messages[1].content).word;return {response:JSON.stringify({sentence:w+' is here.',translation:'翻译'}),usage:{prompt_tokens:20,completion_tokens:10}}}

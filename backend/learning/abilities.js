@@ -4,8 +4,8 @@ export const ABILITIES = [
   {code: 'context', label: '句中词义', weight: 25, legacyKey: '语境', legacyKind: '词义认读', core: true},
   {code: 'audio_meaning', label: '听音选义', weight: 5, legacyKey: '听音选义', legacyKind: '听音选义', core: false},
   {code: 'audio_word', label: '听音选词', weight: 5, legacyKey: '听音选词', legacyKind: '听音选词', core: false},
-  {code: 'spelling', label: '字母补全', weight: 10, legacyKey: '拼写', legacyKind: '拼写', core: true},
-  {code: 'recall', label: '独立回忆', weight: 5, legacyKey: '独立回忆', legacyKind: '独立回忆', core: true},
+  {code: 'spelling', label: '字母补全', weight: 10, legacyKey: '拼写', legacyKind: '拼写', core: false},
+  {code: 'recall', label: '独立回忆', weight: 5, legacyKey: '独立回忆', legacyKind: '独立回忆', core: false},
   {code: 'dictation', label: '听写', weight: 5, legacyKey: '听写', legacyKind: '听写', core: false},
   {code: 'phonics', label: '自然拼读', weight: 0, legacyKey: '自然拼读', legacyKind: '自然拼读', core: false},
 ]

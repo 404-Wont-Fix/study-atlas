@@ -1,7 +1,7 @@
 // Shared plan compiler. The preview owns the exact prompts later committed to the round.
 const modes5=['初识','英选中','中选英','拼写','独立回忆','听音选词','听音选义','听写','自然拼读','句中词义']
 const presets5={
- '完整学习':modes5.slice(0,8),'专升本应试':['初识','英选中','拼写'],'只看卡片':['初识'],'双向匹配':['英选中','中选英'],'拼写与默写':['拼写','独立回忆'],'听力专项':modes5.slice(5,8),'语境专项':['句中词义'],'按薄弱项':['自适应']
+ '完整学习':modes5.slice(0,8),'专升本应试':['初识','英选中','中选英','拼写'],'只看卡片':['初识'],'双向匹配':['英选中','中选英'],'拼写与默写':['拼写','独立回忆'],'听力专项':modes5.slice(5,8),'语境专项':['句中词义'],'按薄弱项':['自适应']
 }
 const picks5=new Map()
 let select5=false,cache5,draft5,preview5
@@ -23,9 +23,9 @@ async function pool5(){
 }
 function home5(m,r){
  today51=m.newDone||0;const p=rule5(),done=m.newDone||0,old=Math.max(0,m.done-done)
- const fresh=m.fresh>0&&(done<p.goal||m.total===m.fresh),action=fresh?'开始新词学习':m.due?'开始到期复习':m.weak?'开始薄弱强化':'开始巩固练习'
+ const fresh=(m.plan?.new?.target??p.goal)>0&&m.fresh>0&&(done<p.goal||m.total===m.fresh),action=fresh?'开始新词学习':m.due?'开始到期复习':m.weak?'开始薄弱强化':'开始巩固练习'
  const ticket=(name,n,target)=>'<div><small>'+name+(n>target?' · 超额 '+(n-target):'')+'</small><b>'+n+' <sup>/ '+target+'</sup></b>'+bar(target?Math.min(100,n*100/target):100)+'</div>'
- return '<section class=depot5><article><div class=sky5><i></i><span>✦</span><span>✧</span></div><div class=dispatch5><small>✧　拾 页 夜 航　　 WORDS　/　07</small><h2>'+(r?'上次的灯还亮着':'今晚，从这里出发')+'</h2><p>'+E(r?'已保留上次的练习位置':!m.total?'词库为空，添加单词后即可学习':fresh?'今日未学优先　·　初识 → 匹配 → 拼写 → 听写':'仅复习已学词　·　到期优先，再练薄弱能力')+'</p>'+(m.plan?'<p>今日计划　'+m.plan.counts.new+'/'+m.plan.new.target+' 新词 · '+m.plan.counts.review+' 复习 · '+m.plan.counts.weak+' 薄弱 · '+m.plan.counts.context+' 语境 · '+m.plan.estimatedMinutes+' / 预算 '+m.plan.budget.minutes+' 分钟'+(m.plan.due.coreBacklog?' · 核心延后 '+m.plan.due.coreBacklog:'')+(m.plan.due.auxBacklog?' · 辅助延后 '+m.plan.due.auxBacklog:'')+(m.plan.new.shortfall?' · 词库缺 '+m.plan.new.shortfall+' 新词':'')+(m.plan.budget.insufficient?' · 完整约 '+m.plan.budget.requiredMinutes+' 分钟，超预算':'')+'</p>':'')+row(r?r.folio?btn('继续本轮 →','fxResume','primary')+btn('提前结算','fxEnd')+btn('自定路线','fxPlan'):resumeControls():(m.total?btn(action+' →','wcStart','primary')+btn('按今日计划开始','nxPlan'):btn('添加第一个词','wcAdd','primary'))+btn('自定路线','fxPlan')+(p.explicit51?btn('默认方案','nxDefault'):''))+'</div><div class=ticket5><small>BOARDING PASS　 /　'+studyDay()+'</small>'+ticket('今日新接触',done,m.plan?.new?.target??p.goal)+ticket('今日复习',old,p.review)+'<div class=barcode5></div></div></article><section><div><h3>选择一条路线</h3>'+[['fresh','初见新词',m.fresh,'今日录入优先'],['due','到期复习',m.due,'按等待时间'],['weak','薄弱强化',m.weak,'追踪失误和提示'],['all','自由练习',m.total,'从整个词库挑选']].map(([k,label,n,tip],i)=>btn('<i>0'+(i+1)+'</i><b>'+label+'</b><small>'+tip+'</small><strong>'+n+'　↗</strong>','nxRoute:'+k,'line5',r?'disabled':'')).join('')+'</div><div class=lexicon5><small>随身词典　/　LEXICON</small><h2>'+m.total+' <small>个词条</small></h2>'+btn('个人词库 →','fxLibrary','primary')+'<p>最近学过</p><b>'+((m.recent||[]).map(w=>E(w.word)).join(' · ')||'翻开第一张单词卡吧')+'</b></div></section>'+split(row(btn('手动加词','wcAdd')+btn('复制加词指令','wcPrompt'))+row(btn('自动读 · '+(ls.sayNew==='no'?'关':'开'),'libSpeak','link')+btn('学习轨迹 ↗','nav:5','link')))+'</section>'
+ return '<section class=depot5><article><div class=sky5><i></i><span>✦</span><span>✧</span></div><div class=dispatch5><small>✧　拾 页 夜 航　　 WORDS　/　07</small><h2>'+(r?'上次的灯还亮着':'今晚，从这里出发')+'</h2><p>'+E(r?'已保留上次的练习位置':!m.total?'词库为空，添加单词后即可学习':fresh?'今日未学优先　·　初识 → 匹配 → 拼写 → 听写':'仅复习已学词　·　到期优先，再练薄弱能力')+'</p>'+(m.plan?'<p>今日计划　'+m.plan.counts.new+'/'+m.plan.new.target+' 新词 · '+m.plan.counts.review+' 复习 · '+m.plan.counts.weak+' 薄弱 · '+m.plan.counts.context+' 语境 · '+m.plan.estimatedMinutes+' / 预算 '+m.plan.budget.minutes+' 分钟'+(m.plan.due.coreBacklog?' · 核心延后 '+m.plan.due.coreBacklog:'')+(m.plan.due.auxBacklog?' · 辅助延后 '+m.plan.due.auxBacklog:'')+(m.plan.new.shortfall?' · 词库缺 '+m.plan.new.shortfall+' 新词':'')+(m.plan.budget.insufficient?' · 完整约 '+m.plan.budget.requiredMinutes+' 分钟，超预算':'')+'</p>':'')+row(r?r.folio?btn('继续本轮 →','fxResume','primary')+btn('提前结算','fxEnd')+btn('自定路线','fxPlan'):resumeControls():(m.total?btn(action+' →','wcStart','primary')+btn('按今日计划开始','nxPlan')+(m.plan?.suggestReview?btn('积压较多 · 先复习','nxReviewFirst'):''):btn('添加第一个词','wcAdd','primary'))+btn('自定路线','fxPlan')+(p.explicit51?btn('默认方案','nxDefault'):''))+'</div><div class=ticket5><small>BOARDING PASS　 /　'+studyDay()+'</small>'+ticket('今日新接触',done,m.plan?.new?.target??p.goal)+ticket('今日复习',old,p.review)+'<div class=barcode5></div></div></article><section><div><h3>选择一条路线</h3>'+[['fresh','初见新词',m.fresh,'今日录入优先'],['due','到期复习',m.due,'按等待时间'],['weak','薄弱强化',m.weak,'追踪失误和提示'],['all','自由练习',m.total,'从整个词库挑选']].map(([k,label,n,tip],i)=>btn('<i>0'+(i+1)+'</i><b>'+label+'</b><small>'+tip+'</small><strong>'+n+'　↗</strong>','nxRoute:'+k,'line5',r?'disabled':'')).join('')+'</div><div class=lexicon5><small>随身词典　/　LEXICON</small><h2>'+m.total+' <small>个词条</small></h2>'+btn('个人词库 →','fxLibrary','primary')+'<p>最近学过</p><b>'+((m.recent||[]).map(w=>E(w.word)).join(' · ')||'翻开第一张单词卡吧')+'</b></div></section>'+split(row('<button type=button class=inkLaunch data-lab=menu>✦ 趣味练习</button>'+btn('手动加词','wcAdd')+btn('复制加词指令','wcPrompt'))+row(btn('自动读 · '+(ls.sayNew==='no'?'关':'开'),'libSpeak','link')+btn('学习轨迹 ↗','nav:5','link')))+'</section>'
 }
 function library5(data,r,html){
  const lead=html
@@ -33,7 +33,7 @@ function library5(data,r,html){
  const lastPicked=JSON.parse(ls.getItem(folioKey()+'picked')||'[]')
  if(!data.rows.length)return '<div class=shelf4>'+row(btn('← 学习空间','fxHome')+btn('手动加词','wcAdd')+btn('复制加词指令','wcPrompt'))+lead+'<p>暂时没有匹配的单词</p></div></div>'
  const starredIds=stars5()
- return '<div class=shelf4>'+split(btn('← 学习空间','fxHome')+row(btn('手动加词','wcAdd')+btn('复制加词指令','wcPrompt')+btn(select5?'退出多选':'多选','nxSelect')+(select5?btn('练习所选 · '+picks5.size,'nxPicked','primary',r?'disabled':''):'')+(!select5&&lastPicked.length?btn('练习上次所选 · '+lastPicked.length,'nxPickLast','',r?'disabled':''):'')))+lead+'<section class=lex5>'+data.rows.map((w,i)=>{
+ return '<div class=shelf4>'+split(btn('← 学习空间','fxHome')+row('<button type=button class=inkLaunch data-lab=menu>✦ 趣味练习</button>'+btn('手动加词','wcAdd')+btn('复制加词指令','wcPrompt')+btn(select5?'退出多选':'多选','nxSelect')+(select5?btn('练习所选 · '+picks5.size,'nxPicked','primary',r?'disabled':''):'')+(!select5&&lastPicked.length?btn('练习上次所选 · '+lastPicked.length,'nxPickLast','',r?'disabled':''):'')))+lead+'<section class=lex5>'+data.rows.map((w,i)=>{
  const x=lesson(w),s=ready5(w).state
  return '<div class="entry5">'+(select5?'<input type=checkbox aria-label="选择 '+E(w.word)+'" data-pick="'+i+'" '+(picks5.has(w.id)?'checked':'')+'>':'')+btn(voice5,'wcRead:'+i,'play5','aria-label="朗读 '+E(w.word)+'"')+'<details><summary><span><b>'+E(w.word)+'</b> <small>'+E(x.ipa?'/'+x.ipa+'/':'')+'</small></span><span>'+E([x.pos,w.meaning].filter(Boolean).join(' · '))+'</span>'+tag('L'+(w.mastery||0)+' · '+(w.tries?stages[w.level]:w.seen?'已初识':'未学'))+'</summary><p>'+E(w.example)+'</p>'+skills4.map(k=>'<small>'+k+' · '+(s[k]?'独立连对 '+s[k].streak+' / 错 '+s[k].errors:'未测')+'</small>').join('　')+'<p>初识 '+date4(w.met)+'　最近 '+date4(w.last)+'　下次 '+date4(w.due)+'</p>'+row(['拼读','资料','进度','编辑','删除'].map((t,j)=>btn(t,['libSound','libTeach','libResults','wcEdit','wcRemove'][j]+':'+i,j===4?'danger':'')).join(''))+'</details>'+btn(starredIds.has(w.id)?'★ 已收藏':'☆ 收藏','nxStar:'+i,'link')+btn('练习','nxSingle:'+i,'link',r?'disabled':'')+'</div>'
  }).join('')+'</section></div></div>'
@@ -63,7 +63,7 @@ function render5(){
  const p=draft5,d=$('dialog'),list=profiles5()
  const scopes=[...scope4,['starred','已收藏'],['today','今日录入'],['recent7','近七日录入'],['day','指定录入日'],['batch','同一录入时刻'],['yesterday','昨天最后练习'],['errors','曾经答错'],['passed','阶段达标'],...skills4.map(k=>['weak'+k,k+'薄弱'])]
  if(p.ids)scopes.push(['picked','手动选择'])
- const numeric=(k,t,min,max)=>'<label>'+t+'<input type=number min='+min+' max='+max+' data-num="'+k+'" value="'+(p[k]??'')+'" placeholder="不限时"></label>'
+ const numeric=(k,t,min,max)=>'<label>'+t+'<input type=number min='+min+' max='+max+' data-num="'+k+'" value="'+(k==='minutes'&&!p[k]?'':p[k]??'')+'" placeholder="不限时"></label>'
  const order=[...new Set(['初识',...p.modes,...modes5,'自适应'])]
  const presets=Object.entries(presets5).map(([t,arr],i)=>btn(t,'nxPreset:'+i,'','aria-pressed="'+(arr.join()===p.modes.join())+'"')).join('')
  const howMany=q=>selectWords5({...q,size:cache5.length},cache5).length
@@ -185,7 +185,7 @@ function compilePlan5(plan,pool){
   const kind=item.ability==='meaning_en_zh'||item.ability==='meaning_zh_en'?'词义认读':item.kind
   const q=prompt4(r,i,kind,false)
   if(!q)continue
-  if(item.ability==='meaning_zh_en')q.reverse=true
+  if(kind==="词义认读")q.reverse=item.ability==="meaning_zh_en"
   q.stage=item.kind
   q.planBucket=item.bucket
   r.queue.push(q)
@@ -206,8 +206,16 @@ function start5(r){
 async function begin4(mode,only){
  try{
  const p={...rule5(),mode}
- if(mode==='plan'){
-  const plan=await api('study/plan')
+ if(mode==='fresh'&&!p.explicit51){
+  const actual=await api('study/plan')
+  p.goal=actual.new.target;today51=actual.new.done
+ }
+ if(mode==='plan'||mode==='reviewFirst'){
+  const plan=await api(mode==='plan'?'study/plan':'study/plan?focus=review')
+  if(plan.budget?.overBudget&&plan.recommended?.length){
+   plan.items=plan.items.filter(x=>plan.recommended.some(([k,a])=>x.id===k&&x.ability===a))
+   toast('已按时间预算安排本轮，剩余目标可继续学习。')
+  }
   if(!plan.items?.length)return toast('今日计划没有可执行的词条。')
   return start5(compilePlan5(plan,await pool5()))
  }
@@ -231,6 +239,7 @@ async function nightAction(a,v,b){
  const d=$('dialog'),r=readRound()
  if(a==='nxContinue'){d.close();return folioAction('fxResume','',b)}
  if(a==='nxDefault'){if(storyBusy||r)return;storyBusy=true;try{return await begin4(rule5().mode)}finally{storyBusy=false}}
+ if(a==='nxReviewFirst'){if(storyBusy||r)return;storyBusy=true;try{return await begin4('reviewFirst')}finally{storyBusy=false}}
  if(a==='nxPlan'){if(storyBusy||r)return;storyBusy=true;try{return await begin4('plan')}finally{storyBusy=false}}
  if(a==='nxRoute')return configure5(v)
  if(a==='nxSelect'){select5=!select5;picks5.clear();return go(10)}

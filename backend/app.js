@@ -1,4 +1,5 @@
 // Study Atlas · Cloudflare Pages Functions (advanced mode)
+import {emit,overview,remoteUsage} from './learning/analytics.js'
 import {processLearningBatch} from './learning/engine.js'
 import {ABILITIES} from './learning/abilities.js'
 import {ABILITY_LEVEL_LABELS} from './learning/mastery.js'
@@ -34,9 +35,9 @@ function abilityUpsert(table,idColumn){
 }
 const EVENT_COLUMNS=['event_key','batch','session_id','round_id','entry_type','entry_id','word_id','ability','kind','form','fresh','day','at','ok','solo','reason','stage','question_id','context_id','input_len','seconds','duration_ms','gap_seconds','error_type','bad_positions','mastery_before','mastery_after','client_reason','source']
 function eventInsert(){
-  return `INSERT OR IGNORE INTO word_events(${EVENT_COLUMNS.join(',')}) SELECT ${EVENT_COLUMNS.map(c=>`value->>'${c}'`).join(',')} FROM json_each(?)`
+  return `INSERT INTO word_events(${EVENT_COLUMNS.join(',')}) SELECT ${EVENT_COLUMNS.map(c=>`value->>'${c}'`).join(',')} FROM json_each(?)`
 }
-const tables=['subjects','points','attempts','responses','tasks','audit','system_meta','doubts','vocabulary','exam_clock','exam_plans','exam_pin','learning_batches','day_marks','lesson_notes','word_path','study_receipt'];
+const tables=['subjects','points','attempts','responses','tasks','audit','system_meta','doubts','vocabulary','exam_clock','exam_plans','exam_pin','learning_batches','day_marks','lesson_notes','word_path','study_receipt','papers','reviews','corrections','word_ability','word_meta','word_events','learning_sessions','learner_settings','phrases','phrase_ability','word_forms','word_contexts','vocabulary_occurrences','event_evidence','game_attempts'];
 export default {
  async fetch(req,env) {
   const url=new URL(req.url),origin=req.headers.get('Origin');let path=url.pathname.slice(5);
@@ -51,7 +52,7 @@ export default {
     }
     if(req.method==='OPTIONS') return reply({});
     check(allow(req.headers.get('CF-Connecting-IP')||'local'),'请求频繁，请稍后重试',429);
-    if(url.pathname==='/'||url.pathname==='/api/health') return reply({service:'study-atlas-api',version:'1.0',api:1,release:'6.0-phase2'});
+    if(url.pathname==='/'||url.pathname==='/api/health') return reply({service:'study-atlas-api',version:'1.0',api:1,release:'6.2.0-rc.1'});
     check(url.pathname.startsWith('/api/'),'接口不存在',404);
     const post=req.method==='POST';
     check(post||req.method==='GET','方法无效',405);
@@ -94,7 +95,7 @@ export default {
       catch(e){check(false,e.message,e.status||400)}
     }
     if(path==='ai-service/task'&&post&&!isAI){
-      try{return reply(await runAITask({db,env,task:data.task,input:data.input,requestId:data.requestId}))}
+      try{const result=await runAITask({db,env,task:data.task,input:data.input,requestId:data.requestId});emit(env,result.degraded?'ai_degraded':result.cached?'ai_cache':'ai');return reply(result)}
       catch(e){check(false,e.message,e.status||500)}
     }
     const param=k=>url.searchParams.get(k), off=Number(param('offset')||0);
@@ -148,7 +149,7 @@ export default {
       const summary=await first(`SELECT count(*) total,count(*) FILTER(WHERE NOT seen) fresh,count(*) FILTER(WHERE seen AND due<=unixepoch()) due,count(*) FILTER(WHERE ${filters.weak}) weak,count(*) FILTER(WHERE NOT seen AND date(added,'unixepoch','+8 hours')=?) todayNew,(SELECT count(distinct item) FROM study_events WHERE day=? AND kind IN ('初识','拼写','独立回忆','词义认读','听写','听音选词','听音选义','近音词','自然拼读') AND item IN(SELECT id FROM vocabulary)) done FROM word_book`,current,current)
       const masteryRows=await all('SELECT mastery,count(*) n FROM word_book GROUP BY mastery')
       const mastery=Object.fromEntries(masteryRows.map(x=>[String(x.mastery),x.n]))
-      if(!param('mode')){const today=await first("SELECT count(distinct item) newDone FROM study_events WHERE fresh=1 AND day=? AND item IN(SELECT id FROM vocabulary)",current);return reply({...summary,mastery,...today,recent:await all('SELECT word FROM word_book WHERE last>0 ORDER BY last DESC LIMIT 5')})}
+      if(!param('mode')){const today=await first("SELECT count(distinct entry_id) newDone FROM word_events WHERE fresh=1 AND day=? AND entry_type='word' AND entry_id IN(SELECT id FROM vocabulary)",current);return reply({...summary,mastery,...today,recent:await all('SELECT word FROM word_book WHERE last>0 ORDER BY last DESC LIMIT 5')})}
       const take=(where,by,n)=>all('SELECT * FROM word_book WHERE '+where+' ORDER BY '+by+' LIMIT ? OFFSET ?',n,off)
       let rows
       if(mode==='mix'){
@@ -223,10 +224,16 @@ export default {
           check(p&&(e.rev===undefined||p.rev===e.rev),'短语已在其他设备变化，请重新加载',409)
         }
       }
+      const submittedContexts=events.filter(e=>e.ability==='context'||e.kind==='句中词义')
+      if(submittedContexts.length){
+        const verified=await all("SELECT id,word_id FROM word_contexts WHERE status='verified' AND id IN(SELECT value FROM json_each(?))",JSON.stringify(submittedContexts.map(e=>e.contextId)))
+        for(const e of submittedContexts)if(!verified.some(c=>c.id===e.contextId&&c.word_id===e.id))e.contextId=null
+      }
+      const prefs=json((await first('SELECT json FROM learner_settings WHERE singleton=1'))?.json,{})
       const result=await processLearningBatch({events:events.map(e=>{
         const at=Math.max(1,Math.min(now,Number(e.at)||now))
         return {...e,at,day:dayAt(at),entryType:e.entryType==='phrase'?'phrase':'word'}
-      }),entries,abilities,now,batch,session:session||round,round})
+      }),desiredRetention:prefs.desiredRetention,entries,abilities,now,batch,session:session||round,round})
       const wordUpdates=result.updates.filter(u=>u.entryType==='word')
       const phraseUpdates=result.updates.filter(u=>u.entryType==='phrase')
       const wordChanges=wordUpdates.map(u=>{
@@ -250,18 +257,30 @@ export default {
         })
       }
       const ops=[stmt("INSERT INTO study_receipt VALUES(?,?)",batch,digest)]
+      if(submittedContexts.length)ops.push(stmt("UPDATE word_contexts SET last_used=? WHERE id IN(SELECT value FROM json_each(?))",now,JSON.stringify(submittedContexts.map(e=>e.contextId))))
       if(wordChanges.length){
         ops.push(stmt(`WITH edits AS (SELECT value j FROM json_each(?)) UPDATE vocabulary AS v SET tries=j->>'tries',errors=j->>'errors',level=j->>'level',streak=j->>'streak',recalls=j->>'recalls',due=j->>'due',lastBatch=? FROM edits WHERE v.id=j->>'id' AND v.tries=j->>'base' AND coalesce((SELECT rev FROM word_path WHERE id=v.id),0)=j->>'rev'`,JSON.stringify(wordChanges),batch))
       }
       if(wordUpdates.length)ops.push(stmt(abilityUpsert('word_ability','word_id'),JSON.stringify(result.abilityRows.filter(a=>a.word_id))))
+      if(wordUpdates.length)ops.push(stmt(`INSERT INTO word_ability(word_id,ability,form,due)
+        SELECT j.value->>'id',c.value,'',? FROM json_each(?) j CROSS JOIN json_each('["meaning_en_zh","meaning_zh_en"]') c WHERE true
+        ON CONFLICT(word_id,ability,form) DO UPDATE SET due=excluded.due WHERE word_ability.due=0 AND word_ability.n=0`,now+600,JSON.stringify(wordChanges)))
       if(phraseUpdates.length)ops.push(stmt(abilityUpsert('phrase_ability','phrase_id'),JSON.stringify(result.abilityRows.filter(a=>a.phrase_id))))
       if(result.logs.length)ops.push(stmt(eventInsert(),JSON.stringify(result.logs)))
+      const evidence=result.logs.map((log,i)=>{
+        const e=events[i]
+        check(!e.actionId||/^[a-f0-9-]{36}$/.test(e.actionId),'事件编号错误')
+        return [log.event_key,e.actionId||log.event_key,log.retry,+!!e.help,+!!e.guess,e.retry?(e.questionId?2:null):1,now,
+          JSON.stringify({masteryVersion:2,questionType:e.kind,firstCorrect:e.retry?null:log.ok,route:data.route==='plan'?'plan':'extra'})]
+      })
+      ops.push(stmt(`INSERT INTO event_evidence(event_key,action_id,retry,helped,guessed,attempt_index,received_at,extensions)
+        SELECT value->>0,value->>1,value->>2,value->>3,value->>4,value->>5,value->>6,value->>7 FROM json_each(?)`,JSON.stringify(evidence)))
       if(wordUpdates.length)ops.push(stmt('INSERT INTO word_meta(word_id,mastery,legacy) SELECT value->>\'id\',value->>\'mastery\',1 FROM json_each(?) WHERE true ON CONFLICT(word_id) DO UPDATE SET mastery=excluded.mastery,updated=CURRENT_TIMESTAMP',JSON.stringify(wordUpdates)))
       for(const [kind,items] of groups)ops.push(record(kind.startsWith('短语')?batch+':phrase:'+kind:kind==='拼写'?batch:'book:'+batch+':'+kind,kind,items))
       if(wordChanges.length)ops.push(stmt(`INSERT INTO word_path(id,met,last,rev,state) SELECT value->>'id',value->>'met',value->>'last',(value->>'rev')+1,value->'state' FROM json_each(?) WHERE true ON CONFLICT(id) DO UPDATE SET met=excluded.met,last=excluded.last,rev=excluded.rev,state=excluded.state`,JSON.stringify(wordChanges)))
       if(phraseChanges.length)ops.push(stmt(`WITH edits AS (SELECT value j FROM json_each(?)) UPDATE phrases SET seen=j->>'seen',met=j->>'met',last=j->>'last',mastery=j->>'mastery',rev=rev+1,updated=CURRENT_TIMESTAMP FROM edits WHERE phrases.id=j->>'id'`,JSON.stringify(phraseChanges)))
-      if(session||round)ops.push(stmt(`INSERT INTO learning_sessions(session_id,started_at,ended_at,plan_json,stats_json,rounds) VALUES(?,?,?,'{}',?,1) ON CONFLICT(session_id) DO UPDATE SET ended_at=excluded.ended_at,stats_json=excluded.stats_json,rounds=rounds+1`,session||round,now,now,JSON.stringify(result.reasons)))
-      try{await db.batch(ops)}catch(e){if((await receipt())?.digest!==digest)check(false,'同步未完成，请核对词库版本',409)}
+      if(session||round)ops.push(stmt(`INSERT INTO learning_sessions(session_id,started_at,ended_at,plan_json,stats_json,rounds) VALUES(?,?,?,?,?,1) ON CONFLICT(session_id) DO UPDATE SET ended_at=excluded.ended_at,stats_json=excluded.stats_json,rounds=rounds+1`,session||round,now,now,JSON.stringify({version:2,dailyNew:prefs.dailyNew??10,minutes:prefs.dailyMinutes??25,route:data.route==="plan"?"plan":"extra",entryIds:[...wordIds,...phraseIds]}),JSON.stringify(result.reasons)))
+      try{await db.batch(ops);emit(env,'study',events.length,result.logs.filter(e=>e.solo).length,result.logs.reduce((s,e)=>s+e.seconds,0))}catch(e){if((await receipt())?.digest!==digest)check(false,'同步未完成，请核对词库版本',409)}
       return await done4({reasons:result.reasons})
     }
     if(path==='solo-audit'&&!post){
@@ -302,18 +321,27 @@ export default {
         WHERE a.due>0 AND a.due<=? AND a.ability IN ('meaning_en_zh','meaning_zh_en','context','recall','spelling','dictation','audio_word','audio_meaning','phonics')
         ORDER BY a.due LIMIT 2000`,now)
       const dueStats=await all("SELECT ability,count(*) count FROM word_ability WHERE due>0 AND due<=? AND ability IN ('meaning_en_zh','meaning_zh_en','context','recall','spelling','dictation','audio_word','audio_meaning','phonics') GROUP BY ability",now)
-      const plan=buildDailyPlan({now,settings,newWords:fresh,due,dueStats,newDone:done,date:current})
+      const pressure=dueStats.filter(x=>['meaning_en_zh','meaning_zh_en','context'].includes(x.ability)).reduce((t,x)=>t+Number(x.count),0)
+      const reviewFirst=param('focus')==='review'
+      const plan=buildDailyPlan({now,settings,newWords:reviewFirst?[]:fresh,due,dueStats,newDone:done,date:current})
+      plan.reviewFirst=reviewFirst
+      plan.suggestReview=pressure>0&&plan.budget.insufficient
+      if(reviewFirst){plan.new.shortfall=0;plan.new.deferred=fresh.length}
       plan.settings={...plan.settings,scope:'owner'}
 
       const selectedIds=[...new Set(plan.items.map(item=>item.id))]
       const wordRows=selectedIds.length?await all('SELECT * FROM word_book WHERE id IN(SELECT value FROM json_each(?))',JSON.stringify(selectedIds)):[]
       const rowMap=new Map(wordRows.map(w=>[w.id,{...w,state:json(w.state,{}),info:json(w.info,{})}]))
+      const contexts=selectedIds.length?await all(`SELECT id,word_id,sentence FROM word_contexts WHERE status='verified' AND word_id IN(SELECT value FROM json_each(?)) ORDER BY last_used,created,id`,JSON.stringify(selectedIds)):[]
+      for(const c of contexts){const w=rowMap.get(c.word_id);if(w&&!w.verifiedContext&&c.sentence.toLowerCase().includes(w.word.toLowerCase()))w.verifiedContext=c}
       plan.items=plan.items.map(item=>({...item,row:rowMap.get(item.id)||null}))
+      let spend=0
+      plan.recommended=plan.items.filter(item=>{if(spend+item.estimateSec>plan.budget.seconds)return false;spend+=item.estimateSec;return true}).map(item=>[item.id,item.ability])
       const masteryRows=await all('SELECT mastery,count(*) n FROM word_book GROUP BY mastery')
-      const recent=await all('SELECT ok,solo,seconds FROM word_events WHERE day=? ORDER BY seq DESC LIMIT 20',current)
+      const recent=await all("SELECT ok,solo,seconds FROM word_events WHERE day=? AND kind!='初识' ORDER BY seq DESC LIMIT 20",current)
       const last10=recent.slice(0,10)
       const fatigue={level:'ok',suggestBreak:false,reason:''}
-      if(last10.length>=5&&last10.filter(x=>!x.ok).length>=3){
+      if(settings.fatigue!==false&&last10.length>=5&&last10.filter(x=>!x.ok).length>=3){
         fatigue.level='tired'
         fatigue.suggestBreak=true
         fatigue.reason='最近 10 题错误较多，建议休息或先做低难度复习。'
@@ -401,8 +429,8 @@ export default {
        stmt("SELECT count(distinct p) papers FROM papers WHERE ?='' OR s=?",s,s),
        stmt("SELECT count(distinct p) done FROM history WHERE ?='' OR s=?",s,s),
        stmt("SELECT date(created,'+8 hours') day,sum(earned>0 AND c='unmarked') solo FROM grades WHERE (?='' OR s=?) AND date(created,'+8 hours')>=? GROUP BY day",s,s,prior),
-       stmt("SELECT CAST(j.value->>'hour' AS INTEGER)/6 slot,count(*) n FROM learning_batches,json_each(events) j WHERE j.value->>'hour' BETWEEN 0 AND 23 AND j.value->>'day'>=? GROUP BY slot",from),
-       stmt("SELECT j.value->>'error' reason,count(*) n FROM learning_batches,json_each(events) j WHERE kind IN ('拼写','独立回忆','听写') AND j.value->>'day'>=? AND j.value->>'error' IS NOT NULL GROUP BY reason ORDER BY n DESC LIMIT 6",from),
+       stmt("SELECT CAST(strftime('%H',at,'unixepoch','+8 hours') AS INTEGER)/6 slot,count(*) n FROM word_events WHERE day>=? GROUP BY slot",from),
+       stmt("SELECT error_type reason,count(*) n FROM word_events WHERE kind IN ('拼写','独立回忆','听写') AND day>=? AND error_type IS NOT NULL GROUP BY error_type ORDER BY n DESC LIMIT 6",from),
        stmt("SELECT s,k,sum(CASE WHEN date(created,'+8 hours')>=? THEN n ELSE 0 END) n,sum(CASE WHEN date(created,'+8 hours')>=? THEN good ELSE 0 END) good,sum(n) total,sum(good) allGood FROM evidence WHERE (?='' OR s=?) AND date(created,'+8 hours')>=? GROUP BY s,k HAVING total>sum(CASE WHEN date(created,'+8 hours')>=? THEN n ELSE 0 END) LIMIT 80",from,from,s,s,prior,from)
       ])
       const [exams,types,clock,tools,points,hard,[words],marks,[papers],[done],solo,hours,errors4,change4]=batch.map(x=>x.results)
@@ -798,7 +826,7 @@ export default {
         }
       }
       check(!old||old.h===h,'提交编号冲突，原记录已保留',409);
-      return reply({id});
+      if(!old)emit(env,'exam',1,0,seconds);return reply({id});
     }
     if(path==='result'){
       const id=param('id'),a=await first('SELECT * FROM history WHERE id=?',id);
@@ -808,6 +836,36 @@ export default {
     if(path==='point')return reply(await all('SELECT * FROM evidence WHERE s=? AND k=? ORDER BY seq DESC LIMIT 40',param('s'),param('k')));
     if(path==='mastery')return reply(await all('SELECT * FROM v_ai_mastery ORDER BY s,k LIMIT 101 OFFSET ?',off));
     if(path==='errors')return reply(await all("SELECT id,p,s,v,q,c,earned,chosen,pair,created,question FROM v_ai_attempt_details WHERE earned=0 OR c='guessed' ORDER BY seq DESC,i LIMIT 51 OFFSET ?",off));
+    if(path==='study/verify-example'&&post&&!isAI){
+      const {wordId,sentence,translation}=data
+      check(typeof wordId==='string'&&typeof sentence==='string'&&sentence.length<=240&&typeof translation==='string'&&translation.length<=240&&translation.trim().length>0)
+      const w=await first('SELECT word FROM vocabulary WHERE id=?',wordId)
+      check(w&&sentence.toLowerCase().split(/[^a-z]+/).includes(w.word.toLowerCase()),'例句中需要包含独立的目标单词')
+      const checksum=await hash(sentence.toLowerCase().trim().replace(/[^a-z]+/g,' '))
+      await db.batch([stmt(`INSERT INTO word_contexts(id,word_id,sentence,translation,source,status,checksum)
+       VALUES(?,?,?,?,'owner','verified',?) ON CONFLICT(word_id,checksum) DO UPDATE SET translation=excluded.translation,status='verified'`,crypto.randomUUID(),wordId,sentence,translation,checksum),
+       stmt("INSERT OR IGNORE INTO word_ability(word_id,ability,due) VALUES(?,'context',unixepoch())",wordId),
+       stmt("UPDATE word_ability SET due=unixepoch() WHERE word_id=? AND ability='context' AND n=0 AND due=0",wordId)])
+      return reply({ok:true})
+    }
+    if(path==='analytics-shadow'&&!isAI&&!post)return reply(await remoteUsage(env,Number(param('days')||28)))
+    if(path==='learning-report'&&!isAI&&!post){
+      const days=Number(param('days')||28);check([7,28,90].includes(days))
+      return reply(await overview(db,days))
+    }
+    if(path==='game-attempt'&&!isAI&&post){
+      const {id,session,word,game,ok,assisted,seconds}=data
+      check([id,session].every(x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x))&&typeof word==='string'&&word.length<=100)
+      check(['chunk','parts','letters','pairs','sentence','choice'].includes(game)&&typeof ok==='boolean'&&typeof assisted==='boolean'&&Number.isInteger(seconds)&&seconds>=0&&seconds<=600)
+      const r=await stmt("INSERT OR IGNORE INTO game_attempts(id,session,word_id,game,ok,assisted,seconds,day,received) SELECT ?,?,?,?,?,?,?,date('now','+8 hours'),unixepoch() WHERE EXISTS(SELECT 1 FROM vocabulary WHERE id=?)",id,session,word,game,+ok,+assisted,seconds,word).run()
+      if(r.meta.changes)emit(env,'game',1,+ok,seconds)
+      else check(await first('SELECT 1 FROM game_attempts WHERE id=? AND word_id=? AND game=? AND ok=? AND session=?',id,word,game,+ok,session),'练习记录冲突',409)
+      return reply({ok:true})
+    }
+    if(path==='backup-manifest'&&!isAI&&!post){
+      const pages=await db.batch(tables.map(t=>stmt('SELECT * FROM '+t+' ORDER BY rowid LIMIT 16')))
+      return reply({tables,version:'6.2.0-rc.1',data:Object.fromEntries(tables.map((t,i)=>[t,pages[i].results]))})
+    }
     if(path==='export'){
       const table=param('table');
       check(tables.includes(table));

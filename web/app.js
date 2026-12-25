@@ -251,11 +251,27 @@ return '<div class=p-local>'+row(icon(1)+'<span>已缓存试卷</span><strong>'+
 }
 async function settings(){
 let cached=(await local('getAll','p:')).length
-return '<div class=prefs><section class="p-panel p-preferences"><div class=p-title><h2>学习偏好</h2><small>'+icon(11)+' 自动保存到本机</small></div><h3>界面主题</h3><div class=p-swatches>'+swatch('light','浅色')+swatch('dark','深色')+swatch('auto','跟随系统')+'</div><h3>默认答题方式</h3><div class=p-layouts>'+layoutOption('one','逐题模式','每次专注一道题')+layoutOption('all','整卷模式','每页 10 题，随时切换')+'</div><small>新试卷使用此设置，已有草稿保留上次的答题方式。</small></section>'+source()+audioPanel6()+aiPanel()+'<section class="p-panel p-storage"><div class=p-title><h2>本机与备份</h2>'+btn(prefIcon('M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',16)+'导出学习记录','backup','p-export')+'</div><div id=vault>'+vaultRows(cached)+'</div><small>清除试卷缓存会保留草稿。请勿在交卷前清除浏览器站点数据。</small></section><section class="p-panel p-links"><h2>使用手册</h2>'+btn(icon(6)+'如何让 AI 出卷 <span>→</span>','guide')+'<a target="_blank" rel=noopener href="/ai/">'+icon(4)+'AI 使用目录 <span>↗</span></a><a target="_blank" rel=noopener href="/README.md">'+icon(1)+'操作与部署文档 <span>↗</span></a><a href="/LICENSE" target="_blank" rel=noopener>原作者 404-Wont-Fix · MIT <span>↗</span></a></section></div>'
+return '<div class=prefs><button class=inkLaunch data-lab=ai>智能学习 · 模型与预算</button><section class="p-panel p-preferences"><div class=p-title><h2>学习偏好</h2><small>'+icon(11)+' 自动保存到本机</small></div><h3>界面主题</h3><div class=p-swatches>'+swatch('light','浅色')+swatch('dark','深色')+swatch('auto','跟随系统')+'</div><h3>默认答题方式</h3><div class=p-layouts>'+layoutOption('one','逐题模式','每次专注一道题')+layoutOption('all','整卷模式','每页 10 题，随时切换')+'</div><small>新试卷使用此设置，已有草稿保留上次的答题方式。</small></section>'+source()+audioPanel6()+aiPanel()+'<section class="p-panel p-storage"><div class=p-title><h2>本机与备份</h2>'+btn(prefIcon('M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',16)+'导出学习记录','backup','p-export')+'</div><div id=vault>'+vaultRows(cached)+'</div><small>清除试卷缓存会保留草稿。请勿在交卷前清除浏览器站点数据。</small></section><section class="p-panel p-links"><h2>使用手册</h2>'+btn(icon(6)+'如何让 AI 出卷 <span>→</span>','guide')+'<a target="_blank" rel=noopener href="/ai/">'+icon(4)+'AI 使用目录 <span>↗</span></a><a target="_blank" rel=noopener href="/README.md">'+icon(1)+'操作与部署文档 <span>↗</span></a><a href="/LICENSE" target="_blank" rel=noopener>原作者 404-Wont-Fix · MIT <span>↗</span></a></section></div>'
 }
 
 function download(obj){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}));a.download='study-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-async function backup(){let out={schema:'1.0',at:new Date()};for(let t of ['subjects','points','attempts','responses','tasks','audit','system_meta','doubts','vocabulary','exam_clock','exam_plans','exam_pin','learning_batches','day_marks','lesson_notes']){let a=out[t]=[];while(true){let r=await api('export?table='+t+'&offset='+a.length);a.push(...r);if(r.length<100)break}}download(out)}
+async function backup(){
+ const {tables,version,data}=await api('backup-manifest')
+ const out={backup_version:2,schema_version:'6.2',application_version:version,created_at:new Date().toISOString(),counts:{},data:{}}
+ for(const t of tables){
+  const a=out.data[t]=data[t];if(a.length<16){out.counts[t]=a.length;continue}
+  while(true){
+    let r
+    try{r=await api('export?table='+t+'&offset='+a.length)}
+    catch(e){if(e.status!==429)throw e;await new Promise(resolve=>setTimeout(resolve,61000));r=await api('export?table='+t+'&offset='+a.length)}
+    a.push(...r);if(r.length<100)break
+  }
+  out.counts[t]=a.length
+ }
+ const payload=JSON.stringify(out.data)
+ out.sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload))),x=>x.toString(16).padStart(2,'0')).join('')
+ download(out)
+}
 const routeKey='atlas.ai.route'
 const usesHTTP=()=>ls.getItem(routeKey)==='http'
 function routePicker(){

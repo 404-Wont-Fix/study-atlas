@@ -1,3 +1,5 @@
+> **当前版本 6.2.0-rc.1**　请先读 [升级与使用说明](RELEASE-6.2.md) 和 [本地验证结果](verification/results.txt)。以下为历史记录。正式环境未更新。
+
 # 第三阶段交接说明
 
 - 项目：study-atlas（拾页）

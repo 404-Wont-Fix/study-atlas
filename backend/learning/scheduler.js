@@ -84,8 +84,8 @@ export function ratingFor({ok, solo, help, guess, durationMs, reps}) {
   return Rating.Good
 }
 
-export async function reviewAbility(ability, row, {at, ok, solo, help, guess, durationMs, cardKey}) {
-  const scheduler = await schedulerFor(retentionFor(ability))
+export async function reviewAbility(ability, row, {at, ok, solo, help, guess, durationMs, desiredRetention=0.9, cardKey}) {
+  const scheduler = await schedulerFor(Math.max(0.7,Math.min(0.99, retentionFor(ability)+Number(desiredRetention)-0.9)))
   const card = cardFromRow(row, cardKey)
   const now = new Date(at * 1000)
   const elapsed = card.lastReviewAt ? scheduler.chrono.difference(card.lastReviewAt, now) : 0

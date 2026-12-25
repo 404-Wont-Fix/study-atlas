@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 
 const db=new DatabaseSync(':memory:')
-db.exec(execFileSync('git',['show','4455776:database/init.sql'],{encoding:'utf8'}))
+db.exec(readFileSync('tests/fixtures/phase2.sql','utf8'))
 const upgrade=readFileSync('database/upgrade-6.1.sql','utf8')
 db.exec(upgrade)
 db.exec(upgrade)
@@ -25,7 +25,7 @@ db.prepare('INSERT INTO learner_settings_user(user_key,json) VALUES(?,?)').run('
 assert.equal(db.prepare('SELECT count(*) n FROM learner_settings_user').get().n,1)
 
 const preview=new DatabaseSync(':memory:')
-preview.exec(execFileSync('git',['show','a2a27d4:database/upgrade-6.1.sql'],{encoding:'utf8'}))
+preview.exec(readFileSync('tests/fixtures/preview.sql','utf8'))
 preview.prepare("INSERT INTO ai_providers(id,name,kind,base_url,model,api_key_cipher,params) VALUES('oldpreview','Old Preview','openai','https://old.example/v1','old-model','v1.x.y','{}')").run()
 preview.exec(readFileSync('database/upgrade-6.1-preview.sql','utf8'))
 preview.exec(upgrade)
@@ -36,3 +36,15 @@ assert.equal(repaired.input_price_per_m,null)
 assert.equal(repaired.free_confirmed,0)
 assert.ok(preview.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='ai_cost_budget'").get())
 console.log('Phase 3 migration is additive and repeatable (including preview repair)')
+const patch=readFileSync('database/upgrade-6.2.sql','utf8')
+db.exec(patch);db.exec(patch)
+const clean=new DatabaseSync(':memory:')
+clean.exec(readFileSync('database/init.sql','utf8'))
+for(const name of ['study_events','event_evidence','ai_leases','game_attempts']){
+ const schema=x=>x.prepare('SELECT sql FROM sqlite_master WHERE name=?').get(name).sql
+ assert.equal(schema(clean),schema(db))
+}
+const old=new DatabaseSync(':memory:')
+for(const path of ['tests/fixtures/phase2.sql','tests/fixtures/preview.sql','database/upgrade-6.1-preview.sql','database/upgrade-6.1.sql','database/upgrade-6.2.sql'])old.exec(readFileSync(path,'utf8'))
+assert.equal(old.prepare("SELECT count(*) n FROM smart_migrations WHERE id='6.2-evidence-v2'").get().n,1)
+console.log('Upgrade 6.2 / preview / idempotence passed')

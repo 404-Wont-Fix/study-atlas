@@ -1,6 +1,6 @@
 {
   "name": "study-atlas",
-  "version": "6.1.0-phase3",
+  "version": "6.2.0-rc.1",
   "private": true,
   "type": "module",
   "description": "Study Atlas - personal study system",
@@ -12,7 +12,9 @@
     "test:simulate": "node tests/simulate-30-days.mjs",
     "test:scale": "node tests/scale-learning.mjs",
     "test:fsrs": "node tests/fsrs-intervals.mjs",
-    "test:phase2": "node tests/smart-learning.mjs && node tests/fsrs-intervals.mjs && node tests/simulate-30-days.mjs && node tests/scale-learning.mjs"
+    "test:phase2": "node tests/smart-learning.mjs && node tests/fsrs-intervals.mjs && node tests/simulate-30-days.mjs && node tests/scale-learning.mjs",
+    "test": "node scripts/test-all.mjs --node",
+    "test:all": "node scripts/test-all.mjs"
   },
   "dependencies": {
     "ts-fsrs": "6.0.1"

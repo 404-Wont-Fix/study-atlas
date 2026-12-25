@@ -116,6 +116,11 @@ try{
   assert.equal(statusUsed.json.providerUsage.period.currency,'USD')
   assert.equal(statusUsed.json.providerUsage.total.calls,1)
 
+  const locked=await call('ai-service/providers',{name:'Mock Compatible',...paid,id:provider.id,currency:'EUR'})
+  assert.equal(locked.status,409)
+  await call('ai-service/config',{maxCallsPerApp:1})
+  assert.equal((await task('blocked-budget','golf')).json.reason,'budget_provider')
+  await call('ai-service/config',{maxCallsPerApp:200})
   const rotated=await call('ai-service/providers',{name:'Mock Compatible',...paid,id:provider.id,apiKey:'sk-rotated-value'})
   assert.equal(rotated.status,200,JSON.stringify(rotated.json))
   const cipher2=db.prepare('SELECT api_key_cipher FROM ai_providers WHERE id=?').get(provider.id).api_key_cipher
@@ -236,3 +241,4 @@ try{
   globalThis.fetch=originalFetch
 }
 console.log('AI provider registry, cost budgets, free/unknown pricing, key rotation, SSRF and redirect checks passed')
+assert.equal(db.prepare("SELECT count(*) n FROM ai_leases WHERE state IN ('held','sent')").get().n,0)

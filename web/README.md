@@ -1,3 +1,5 @@
+> 当前 6.2.0-rc.1。使用项目根目录 RELEASE-6.2.md 的迁移与构建步骤。下文为历史说明。
+
 # 拾页 · Study Atlas
 
 原作者 **404-Wont-Fix** · [MIT License](LICENSE)

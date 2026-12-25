@@ -72,7 +72,7 @@ r=await send(delta,{input:'delta',at:base+87000})
 assert.equal(r.reason.reason,'independent_correct')
 delta=r.item
 assert.equal(delta.abilities.meaning_en_zh.solo_days,2)
-assert.equal(delta.mastery,3)
+assert.equal(delta.mastery,2) // reverse evidence missing
 
 // Weak-entry answers are judged by the answer, not by the entry route.
 r=await send(echo,{kind:'初识',ability:null,input:'',at:base+100000})

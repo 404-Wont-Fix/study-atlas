@@ -53,6 +53,9 @@ assert.equal(alpha.abilities.meaning_en_zh.solo_days,1)
 assert.ok(alpha.abilities.meaning_en_zh.stability>0)
 assert.ok(alpha.abilities.meaning_en_zh.due>base+120)
 
+for(const offset of [360,86400-300]){
+ alpha=(await send(alpha,{kind:'词义认读',ability:'meaning_zh_en',input:'alpha',at:base+offset,round:uuid()})).item
+}
 r=await send(alpha,{kind:'词义认读',ability:'meaning_en_zh',input:'alpha',at:base+86400+120,round:uuid()})
 assert.equal(r.res.reasons[0].reason,'independent_correct')
 alpha=r.item

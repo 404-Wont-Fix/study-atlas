@@ -5,7 +5,7 @@ async function insights(){
  const data=await api('insights?days='+timeSpan+'&s='+encodeURIComponent(sub))
  if(page!==5)return ''
  insightData=data
- return atlas4(data)
+ return '<button class=inkLaunch data-lab=report>词汇学习分析 ↗</button>'+atlas4(data)
 }
 function insightAction(a,v){
  if(a==='ixTime'){timeSpan=+v;return go(5)}

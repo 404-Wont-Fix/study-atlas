@@ -1,0 +1,70 @@
+90-day budgeted scheduler simulation: 10 new words/day, 25-minute budget, 5 spelling + 3 context per cohort
+Time model: new card 50s; 英选中 8s, 中选英 10s, spelling 15s, context 20s; core is prioritized and one task per word/day.
+Active days 83 budget exceeded 0 new scheduled 830
+
+Accuracy 60%  (763 ms, 830 words)
+  day  1  new 10  actual  8.3 min  full     0 min  due   0  core backlog   0  aux backlog   0  oldest    0d
+  day 15  new 10  actual   25 min  full  47.8 min  due 247  core backlog 120  aux backlog  31  oldest    8d
+  day 30  new 10  actual   25 min  full  99.5 min  due 510  core backlog 318  aux backlog  92  oldest    9d
+  day 35  new 10  actual 24.9 min  full 116.2 min  due 605  core backlog 397  aux backlog 110  oldest   11d
+  day 43  new 10  actual   25 min  full 139.4 min  due 742  core backlog 520  aux backlog 121  oldest   17d
+  day 45  new 10  actual   25 min  full   141 min  due 739  core backlog 516  aux backlog 132  oldest   17d
+  day 60  new 10  actual   25 min  full 172.1 min  due 885  core backlog 619  aux backlog 171  oldest   14d
+  day 75  new 10  actual 24.9 min  full 224.4 min  due 1189  core backlog 864  aux backlog 225  oldest   17d
+  day 90  new 10  actual   25 min  full 286.6 min  due 1502  core backlog 1120  aux backlog 292  oldest   21d
+  actual avg/max 24.16 / 25 min; full due avg/max 140.3 / 286.6 min; new avg/min 10 / 10
+  due avg/max 731.4 / 1502; core due/scheduled 586.3/80.4; aux due/scheduled 145.1/10.4; core backlog avg/max 506 / 1120; aux backlog avg/max 134.7 / 292
+  oldest deferral all/core/aux avg 12.8/11.2/11.3 d; max 21/17/21 d
+  L0–L5: 0 / 125 / 512 / 140 / 53 / 0; expected retention reviewed/all mean 0.847/0.688 (coverage 0.813, target share 0.433, reviewed 1889/2324, core 0.857, aux 0.793)
+  causes: repeated-word ability due/day 367.5; short <24h due/day 329.9; selected aux share 0.121; over-budget days 0
+Active days 83 budget exceeded 0 new scheduled 830
+
+Accuracy 75%  (446 ms, 830 words)
+  day  1  new 10  actual  8.3 min  full     0 min  due   0  core backlog   0  aux backlog   0  oldest    0d
+  day 15  new 10  actual 24.9 min  full  35.1 min  due 183  core backlog  75  aux backlog  16  oldest    7d
+  day 30  new 10  actual 24.9 min  full  74.8 min  due 372  core backlog 196  aux backlog  81  oldest    8d
+  day 35  new 10  actual 24.9 min  full  82.6 min  due 419  core backlog 237  aux backlog  83  oldest    9d
+  day 43  new 10  actual   25 min  full 110.1 min  due 578  core backlog 381  aux backlog  99  oldest   17d
+  day 45  new 10  actual   25 min  full 108.4 min  due 567  core backlog 383  aux backlog 100  oldest   15d
+  day 60  new 10  actual 24.9 min  full 118.9 min  due 606  core backlog 371  aux backlog 139  oldest   11d
+  day 75  new 10  actual   25 min  full 164.3 min  due 842  core backlog 574  aux backlog 169  oldest   14d
+  day 90  new 10  actual   25 min  full 200.8 min  due 1040  core backlog 744  aux backlog 204  oldest   17d
+  actual avg/max 24.02 / 25 min; full due avg/max 102.4 / 200.8 min; new avg/min 10 / 10
+  due avg/max 525.6 / 1040; core due/scheduled 413.1/78.8; aux due/scheduled 112.6/10.2; core backlog avg/max 334.2 / 747; aux backlog avg/max 102.3 / 204
+  oldest deferral all/core/aux avg 10.4/8.9/9.3 d; max 17/17/17 d
+  L0–L5: 0 / 68 / 390 / 262 / 110 / 0; expected retention reviewed/all mean 0.901/0.775 (coverage 0.86, target share 0.639, reviewed 1999/2324, core 0.908, aux 0.865)
+  causes: repeated-word ability due/day 225.7; short <24h due/day 201.1; selected aux share 0.121; over-budget days 0
+Active days 83 budget exceeded 0 new scheduled 830
+
+Accuracy 85%  (417 ms, 830 words)
+  day  1  new 10  actual  8.3 min  full     0 min  due   0  core backlog   0  aux backlog   0  oldest    0d
+  day 15  new 10  actual 24.9 min  full  25.9 min  due 136  core backlog  42  aux backlog   4  oldest    5d
+  day 30  new 10  actual 24.9 min  full  53.5 min  due 270  core backlog 111  aux backlog  68  oldest    5d
+  day 35  new 10  actual 24.9 min  full  57.1 min  due 283  core backlog 111  aux backlog  81  oldest    7d
+  day 43  new 10  actual   25 min  full  86.9 min  due 446  core backlog 258  aux backlog  88  oldest   14d
+  day 45  new 10  actual 24.9 min  full  80.5 min  due 404  core backlog 217  aux backlog  92  oldest   14d
+  day 60  new 10  actual 24.9 min  full  73.6 min  due 355  core backlog 149  aux backlog 117  oldest    9d
+  day 75  new 10  actual 24.9 min  full 120.7 min  due 604  core backlog 358  aux backlog 145  oldest   12d
+  day 90  new 10  actual 24.9 min  full 151.7 min  due 766  core backlog 504  aux backlog 170  oldest   15d
+  actual avg/max 23.94333333333333 / 25 min; full due avg/max 72.9 / 151.7 min; new avg/min 10 / 10
+  due avg/max 364.3 / 766; core due/scheduled 268.6/76.9; aux due/scheduled 95.7/10.2; core backlog avg/max 191.6 / 504; aux backlog avg/max 85.5 / 170
+  oldest deferral all/core/aux avg 8.9/6.6/8 d; max 16/13/16 d
+  L0–L5: 0 / 40 / 263 / 365 / 162 / 0; expected retention reviewed/all mean 0.926/0.821 (coverage 0.886, target share 0.754, reviewed 2060/2324, core 0.934, aux 0.888)
+  causes: repeated-word ability due/day 136.1; short <24h due/day 120.7; selected aux share 0.123; over-budget days 0
+Active days 83 budget exceeded 0 new scheduled 830
+
+Accuracy 90%  (242 ms, 830 words)
+  day  1  new 10  actual  8.3 min  full     0 min  due   0  core backlog   0  aux backlog   0  oldest    0d
+  day 15  new 10  actual 24.9 min  full  24.6 min  due 131  core backlog  41  aux backlog   0  oldest    4d
+  day 30  new 10  actual   25 min  full  41.3 min  due 197  core backlog  50  aux backlog  60  oldest    5d
+  day 35  new 10  actual 24.9 min  full  39.8 min  due 192  core backlog  40  aux backlog  61  oldest    6d
+  day 43  new 10  actual 24.9 min  full  73.1 min  due 377  core backlog 206  aux backlog  70  oldest   14d
+  day 45  new 10  actual   25 min  full  69.6 min  due 347  core backlog 171  aux backlog  81  oldest   13d
+  day 60  new 10  actual   25 min  full  49.9 min  due 241  core backlog  71  aux backlog  81  oldest    6d
+  day 75  new 10  actual 24.9 min  full  90.6 min  due 450  core backlog 246  aux backlog 106  oldest   10d
+  day 90  new 10  actual   25 min  full 109.2 min  due 552  core backlog 334  aux backlog 130  oldest   11d
+  actual avg/max 23.84 / 25 min; full due avg/max 54.7 / 109.2 min; new avg/min 10 / 10
+  due avg/max 272.8 / 552; core due/scheduled 198.3/75.6; aux due/scheduled 74.5/10.4; core backlog avg/max 122.7 / 337; aux backlog avg/max 64.1 / 130
+  oldest deferral all/core/aux avg 7/5.3/6.1 d; max 14/14/14 d
+  L0–L5: 0 / 14 / 218 / 418 / 180 / 0; expected retention reviewed/all mean 0.938/0.859 (coverage 0.916, target share 0.812, reviewed 2128/2324, core 0.946, aux 0.898)
+  causes: repeated-word ability due/day 99.2; short <24h due/day 80.6; selected aux share 0.126; over-budget days 0

@@ -5,6 +5,15 @@ compatibility_date = "2026-12-24"
 
 [vars]
 AI_ENABLED = "false"
+ANALYTICS_ENABLED = "false"
+ANALYTICS_READ = "false"
+AE_STAGE = "qa"
+AE_DATASET = "atlas_qa_v1"
+AE_PER_MINUTE = "60"
+# For optional aggregate reads set AE_ACCOUNT and bind AE_TOKEN via secret.
+# [[analytics_engine_datasets]]
+# binding = "ANALYTICS"
+# dataset = "atlas_qa_v1"
 # AI_SECRET must be provided as a secret and must be at least 16 characters. It encrypts third-party provider API keys at rest.
 # Optional third-party providers are costed in their own currency and daily cost limit; they do not consume Workers AI Neurons.
 

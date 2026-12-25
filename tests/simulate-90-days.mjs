@@ -7,10 +7,10 @@ const HOUR = 3600
 const DAYS = 90
 const NEW_PER_DAY = 10
 const MINUTES = 25
-const ESTIMATE = {meaning_en_zh: 8, spelling: 15, context: 20}
+const ESTIMATE = {meaning_en_zh: 8, meaning_zh_en: 10, spelling: 15, context: 20}
 const NEW_CARD_SECONDS = 50
-const RATES = [0.60, 0.75, 0.85]
-const REPORT_DAYS = [1, 15, 30, 45, 60, 75, 90]
+const RATES = [0.60, 0.75, 0.85, 0.90]
+const REPORT_DAYS = [1, 15, 30, 35, 43, 45, 60, 75, 90]
 const FULL = process.argv.includes('--full')
 
 function seeded(seed) {
@@ -27,7 +27,7 @@ function dayOf(at) {
 
 function addWord(words, day, index, serial) {
   const word = {id: 'w' + serial, word: 'simword' + serial, meaning: '词' + serial, day, met: 1, cards: {}}
-  const abilities = ['meaning_en_zh']
+  const abilities = ['meaning_en_zh','meaning_zh_en']
   if (index < 5) abilities.push('spelling')
   if (index < 3) abilities.push('context')
   for (const ability of abilities) {
@@ -221,6 +221,7 @@ async function simulate(accuracy, seed) {
   const daily = []
   let serial = 0
   for (let day = 0; day < DAYS; day++) {
+    if(process.argv.includes("--gap") && day>=35 && day<42)continue
     const newWords = []
     for (let i = 0; i < NEW_PER_DAY; i++) newWords.push(addWord(words, day, i, ++serial))
     const result = await runDay(words, newWords, day, accuracy, random)
@@ -272,9 +273,10 @@ async function simulate(accuracy, seed) {
 }
 
 console.log('90-day budgeted scheduler simulation: 10 new words/day, 25-minute budget, 5 spelling + 3 context per cohort')
-console.log('Time model: new card 50s; meaning 8s, spelling 15s, context 20s; core is prioritized and one task per word/day.')
+console.log('Time model: new card 50s; 英选中 8s, 中选英 10s, spelling 15s, context 20s; core is prioritized and one task per word/day.')
 for (const accuracy of RATES) {
   const result = await simulate(accuracy, 20261225 + Math.round(accuracy * 1000))
+  console.log("Active days", result.daily.length, "budget exceeded",result.daily.filter(d=>d.actualSec>1500).length, "new scheduled",result.daily.reduce((s,d)=>s+d.newCount,0))
   console.log('')
   console.log('Accuracy ' + Math.round(accuracy * 100) + '%  (' + result.elapsedMs + ' ms, ' + result.words + ' words)')
   for (const row of result.daily.filter(x => FULL || REPORT_DAYS.includes(x.day))) {

@@ -142,6 +142,7 @@ export async function saveProvider({db, env, data}) {
   if (!/^[a-z0-9]{8,32}$/.test(id)) throw fail('服务商 ID 无效')
   const old = data.id ? await first(db, 'SELECT * FROM ai_providers WHERE id=?', id) : null
   if (data.id && !old) throw fail('服务商不存在', 404)
+  if(old && old.currency!==currency && await first(db,"SELECT 1 FROM ai_cost_budget WHERE provider_id=? AND (in_flight>0 OR (period=date('now') AND calls>0))",id))throw fail('当日已有调用或待结算请求，无法更换币种',409)
   let cipher = old?.api_key_cipher || null
   if (kind === 'openai' && Object.hasOwn(data, 'apiKey')) {
     const key = String(data.apiKey || '').trim()
