@@ -4417,6 +4417,8 @@ var json = (value, fallback2 = {}) => {
 };
 function sanitizeProvider(row, defaultProviderId = "") {
   if (!row) return null;
+  const workers = row.kind === "workers";
+  const priced = row.input_price_per_m !== null && row.input_price_per_m !== void 0 && row.output_price_per_m !== null && row.output_price_per_m !== void 0;
   return {
     id: row.id,
     name: row.name,
@@ -4426,8 +4428,15 @@ function sanitizeProvider(row, defaultProviderId = "") {
     hasKey: !!row.api_key_cipher,
     maskedKey: row.api_key_cipher ? "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" : "",
     params: json(row.params, {}),
-    inputNeuronsPerM: Number(row.input_neurons_per_m) || 0,
-    outputNeuronsPerM: Number(row.output_neurons_per_m) || 0,
+    billingType: workers ? "neurons" : "cost",
+    currency: workers ? "NEURONS" : row.currency || "USD",
+    inputPricePerM: row.input_price_per_m === null || row.input_price_per_m === void 0 ? null : Number(row.input_price_per_m),
+    outputPricePerM: row.output_price_per_m === null || row.output_price_per_m === void 0 ? null : Number(row.output_price_per_m),
+    cachedInputPricePerM: row.cached_input_price_per_m === null || row.cached_input_price_per_m === void 0 ? null : Number(row.cached_input_price_per_m),
+    pricingKnown: workers || priced,
+    pricingLabel: workers ? "neurons" : !priced ? "unknown" : Number(row.input_price_per_m) === 0 && Number(row.output_price_per_m) === 0 ? Number(row.free_confirmed) ? "free" : "unconfirmed" : "configured",
+    dailyCostLimit: Number(row.daily_cost_limit) || 0,
+    freeConfirmed: !!Number(row.free_confirmed),
     enabled: !!Number(row.enabled),
     default: row.id === defaultProviderId
   };
@@ -4435,6 +4444,39 @@ function sanitizeProvider(row, defaultProviderId = "") {
 async function listProviders(db, defaultProviderId = "") {
   const rows = await db.prepare("SELECT * FROM ai_providers ORDER BY updated DESC,id").all();
   return (rows.results || []).map((row) => sanitizeProvider(row, defaultProviderId));
+}
+function unsafeIpv4(host) {
+  const parts = host.split(".").map(Number);
+  if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return true;
+  const [a, b, c] = parts;
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  if (a === 192 && b === 0 && (c === 0 || c === 2)) return true;
+  if (a === 192 && b === 88 && c === 99) return true;
+  if (a === 198 && (b === 18 || b === 19)) return true;
+  if (a === 198 && b === 51 && c === 100) return true;
+  if (a === 203 && b === 0 && c === 113) return true;
+  if (a >= 224) return true;
+  return false;
+}
+function unsafeIpv6(host) {
+  const text2 = host.toLowerCase().replace(/%.*$/, "");
+  if (text2.startsWith("::") || text2.includes(":ffff:")) return true;
+  const first3 = parseInt(text2.split(":")[0], 16);
+  if (!Number.isInteger(first3) || first3 < 8192 || first3 > 16383) return true;
+  if (text2.startsWith("2001:db8:")) return true;
+  return false;
+}
+function unsafeHost(hostname) {
+  const host = String(hostname || "").replace(/\.$/, "").toLowerCase();
+  if (!host) return true;
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal") || host.endsWith(".home.arpa")) return true;
+  if (host.startsWith("[") && host.endsWith("]")) return unsafeIpv6(host.slice(1, -1));
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return unsafeIpv4(host);
+  return false;
 }
 function validateBase(value) {
   const text2 = String(value || "").trim();
@@ -4446,6 +4488,7 @@ function validateBase(value) {
     throw fail("Base URL \u65E0\u6548");
   }
   if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) throw fail("Base URL \u5FC5\u987B\u662F HTTPS \u4E14\u4E0D\u80FD\u5305\u542B\u51ED\u8BC1\u3001\u67E5\u8BE2\u6216\u7247\u6BB5");
+  if (unsafeHost(url.hostname)) throw fail("Base URL \u4E0D\u80FD\u6307\u5411\u672C\u673A\u3001\u5185\u7F51\u6216\u4FDD\u7559\u5730\u5740", 400, "AI_PROVIDER_URL");
   return text2.replace(/\/+$/, "");
 }
 function cleanParams(value) {
@@ -4476,9 +4519,16 @@ async function saveProvider({ db, env, data }) {
   const baseUrl = kind === "workers" ? "" : validateBase(data.baseUrl);
   if (kind === "openai" && !baseUrl) throw fail("OpenAI Compatible \u5FC5\u987B\u586B\u5199 Base URL\uFF08\u901A\u5E38\u4EE5 /v1 \u7ED3\u5C3E\uFF09");
   const params = cleanParams(data.params);
-  const input = Number.isInteger(data.inputNeuronsPerM) ? data.inputNeuronsPerM : kind === "openai" ? 1e5 : 0;
-  const output = Number.isInteger(data.outputNeuronsPerM) ? data.outputNeuronsPerM : kind === "openai" ? 3e5 : 0;
-  if (input < 0 || input > 1e9 || output < 0 || output > 1e9) throw fail("\u81EA\u5B9A\u4E49\u6210\u672C\u9700\u4E3A 0\u20131,000,000,000");
+  const currency = String(data.currency || "USD").toUpperCase();
+  if (!["USD", "CNY", "EUR", "JPY", "HKD"].includes(currency)) throw fail("\u5E01\u79CD\u4EC5\u652F\u6301 USD\u3001CNY\u3001EUR\u3001JPY\u3001HKD");
+  const price = (key) => data[key] === void 0 || data[key] === null || data[key] === "" ? null : Number(data[key]);
+  const input = price("inputPricePerM"), output = price("outputPricePerM"), cached = price("cachedInputPricePerM");
+  if ([input, output, cached].some((value) => value !== null && (!Number.isFinite(value) || value < 0 || value > 1e9))) throw fail("\u5355\u4EF7\u9700\u4E3A 0\u20131,000,000,000 / \u767E\u4E07 tokens");
+  if (input === null !== (output === null)) throw fail("\u8F93\u5165\u548C\u8F93\u51FA\u5355\u4EF7\u5FC5\u987B\u540C\u65F6\u586B\u5199\u6216\u540C\u65F6\u7559\u7A7A");
+  const freeConfirmed = !!data.freeConfirmed;
+  if (freeConfirmed && (input === null || input !== 0 || output !== 0 || cached !== null && cached !== 0)) throw fail("\u53EA\u6709\u8F93\u5165\u3001\u8F93\u51FA\u3001\u7F13\u5B58\u5355\u4EF7\u90FD\u4E3A 0 \u65F6\u624D\u80FD\u786E\u8BA4\u514D\u8D39\u63A5\u53E3");
+  const dailyCostLimit = data.dailyCostLimit === void 0 ? 0 : Number(data.dailyCostLimit);
+  if (!Number.isFinite(dailyCostLimit) || dailyCostLimit < 0 || dailyCostLimit > 1e9) throw fail("\u6BCF\u65E5\u8D39\u7528\u4E0A\u9650\u9700\u4E3A 0\u20131,000,000,000");
   const enabled = data.enabled === void 0 ? true : !!data.enabled;
   let id = data.id ? String(data.id) : crypto.randomUUID().replaceAll("-", "").slice(0, 24);
   if (!/^[a-z0-9]{8,32}$/.test(id)) throw fail("\u670D\u52A1\u5546 ID \u65E0\u6548");
@@ -4494,9 +4544,9 @@ async function saveProvider({ db, env, data }) {
   if (kind === "workers") cipher = null;
   await run2(
     db,
-    `INSERT INTO ai_providers(id,name,kind,base_url,model,api_key_cipher,params,input_neurons_per_m,output_neurons_per_m,enabled,updated)
-    VALUES(?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
-    ON CONFLICT(id) DO UPDATE SET name=excluded.name,kind=excluded.kind,base_url=excluded.base_url,model=excluded.model,api_key_cipher=excluded.api_key_cipher,params=excluded.params,input_neurons_per_m=excluded.input_neurons_per_m,output_neurons_per_m=excluded.output_neurons_per_m,enabled=excluded.enabled,updated=CURRENT_TIMESTAMP`,
+    `INSERT INTO ai_providers(id,name,kind,base_url,model,api_key_cipher,params,currency,input_price_per_m,output_price_per_m,cached_input_price_per_m,daily_cost_limit,free_confirmed,enabled,updated)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
+    ON CONFLICT(id) DO UPDATE SET name=excluded.name,kind=excluded.kind,base_url=excluded.base_url,model=excluded.model,api_key_cipher=excluded.api_key_cipher,params=excluded.params,currency=excluded.currency,input_price_per_m=excluded.input_price_per_m,output_price_per_m=excluded.output_price_per_m,cached_input_price_per_m=excluded.cached_input_price_per_m,daily_cost_limit=excluded.daily_cost_limit,free_confirmed=excluded.free_confirmed,enabled=excluded.enabled,updated=CURRENT_TIMESTAMP`,
     id,
     name,
     kind,
@@ -4504,8 +4554,12 @@ async function saveProvider({ db, env, data }) {
     model,
     cipher,
     JSON.stringify(params),
+    currency,
     input,
     output,
+    cached,
+    dailyCostLimit,
+    freeConfirmed ? 1 : 0,
     enabled ? 1 : 0
   );
   const row = await first(db, "SELECT * FROM ai_providers WHERE id=?", id);
@@ -4516,7 +4570,9 @@ async function deleteProvider(db, id) {
   if (!row) throw fail("\u670D\u52A1\u5546\u4E0D\u5B58\u5728", 404);
   await run2(db, "DELETE FROM ai_providers WHERE id=?", id);
   const config = await first(db, "SELECT json FROM ai_config WHERE singleton=1");
-  const next = { ...json(config?.json, {}), defaultProviderId: "" };
+  const current = json(config?.json, {});
+  if (current.defaultProviderId !== id) return { id };
+  const next = { ...current, defaultProviderId: "" };
   await run2(db, "INSERT INTO ai_config(singleton,json) VALUES(1,?) ON CONFLICT(singleton) DO UPDATE SET json=excluded.json,updated=CURRENT_TIMESTAMP", JSON.stringify(next));
   return { id };
 }
@@ -4542,12 +4598,14 @@ async function resolveProvider({ db, env, config }) {
     baseUrl: "",
     apiKey: "",
     params: {},
+    billingType: "neurons",
+    currency: "NEURONS",
     inputNeuronsPerM: priceFor(config.model).input,
     outputNeuronsPerM: priceFor(config.model).output,
     enabled: true
   };
 }
-async function providerFromRow(row, env) {
+async function providerFromRow(row, env, { requirePricing = true } = {}) {
   if (row.kind === "gemini") throw fail("Gemini \u539F\u751F\u534F\u8BAE\u5DF2\u9884\u7559\uFF0C\u5F53\u524D\u672A\u542F\u7528", 503, "AI_GEMINI_RESERVED");
   if (row.kind === "workers") {
     if (!env?.AI) throw fail("\u6CA1\u6709 Workers AI Binding", 503, "AI_BINDING");
@@ -4560,6 +4618,8 @@ async function providerFromRow(row, env) {
       baseUrl: "",
       apiKey: "",
       params: json(row.params, {}),
+      billingType: "neurons",
+      currency: "NEURONS",
       inputNeuronsPerM: priceFor(row.model).input,
       outputNeuronsPerM: priceFor(row.model).output,
       enabled: true
@@ -4567,6 +4627,13 @@ async function providerFromRow(row, env) {
   }
   if (!row.api_key_cipher) throw fail("\u670D\u52A1\u5546\u7F3A\u5C11 API Key", 409, "AI_KEY");
   const apiKey = await decryptSecret(row.api_key_cipher, env.AI_SECRET);
+  const inputPricePerM = row.input_price_per_m === null || row.input_price_per_m === void 0 ? null : Number(row.input_price_per_m);
+  const outputPricePerM = row.output_price_per_m === null || row.output_price_per_m === void 0 ? null : Number(row.output_price_per_m);
+  const cachedInputPricePerM = row.cached_input_price_per_m === null || row.cached_input_price_per_m === void 0 ? null : Number(row.cached_input_price_per_m);
+  const freeConfirmed = !!Number(row.free_confirmed);
+  const dailyCostLimit = Number(row.daily_cost_limit) || 0;
+  if (requirePricing && (inputPricePerM === null || outputPricePerM === null)) throw fail("\u670D\u52A1\u5546\u4EF7\u683C\u672A\u77E5\uFF0C\u7981\u6B62\u4ED8\u8D39\u8C03\u7528", 409, "AI_PRICE_UNKNOWN");
+  if (requirePricing && !freeConfirmed && dailyCostLimit <= 0) throw fail("\u670D\u52A1\u5546\u6BCF\u65E5\u8D39\u7528\u4E0A\u9650\u4E3A 0\uFF0C\u7981\u6B62\u4ED8\u8D39\u8C03\u7528", 409, "AI_PRICE_LIMIT");
   return {
     id: row.id,
     name: row.name,
@@ -4575,23 +4642,43 @@ async function providerFromRow(row, env) {
     baseUrl: row.base_url,
     apiKey,
     params: json(row.params, {}),
-    inputNeuronsPerM: Number(row.input_neurons_per_m) || 1e5,
-    outputNeuronsPerM: Number(row.output_neurons_per_m) || 3e5,
+    billingType: "cost",
+    currency: row.currency || "USD",
+    inputPricePerM,
+    outputPricePerM,
+    cachedInputPricePerM,
+    dailyCostLimit,
+    freeConfirmed,
     enabled: true
   };
 }
 function fetchWithTimeout(url, options, timeoutMs) {
-  return fetch(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
+  return fetch(url, { ...options, redirect: "manual", signal: AbortSignal.timeout(timeoutMs) });
+}
+function assertSafeRequestUrl(url) {
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw fail("\u670D\u52A1\u5546\u5730\u5740\u65E0\u6548", 400, "AI_PROVIDER_URL");
+  }
+  if (parsed.protocol !== "https:" || unsafeHost(parsed.hostname)) throw fail("\u670D\u52A1\u5546\u5730\u5740\u4E0D\u5B89\u5168\uFF0C\u5DF2\u963B\u6B62\u8BF7\u6C42", 400, "AI_PROVIDER_URL");
+}
+async function safeFetch(url, options, timeoutMs) {
+  assertSafeRequestUrl(url);
+  const response = await fetchWithTimeout(url, options, timeoutMs);
+  if (response.status >= 300 && response.status < 400) throw fail("\u670D\u52A1\u5546\u8FD4\u56DE\u91CD\u5B9A\u5411\uFF0C\u5DF2\u963B\u6B62\u4EE5\u907F\u514D\u6CC4\u9732 API Key", 502, "AI_PROVIDER_REDIRECT");
+  return response;
 }
 async function listProviderModels({ db, env, config, id }) {
   if (id) {
     const row = await recordProvider(db, id);
     if (row.kind === "gemini") return { provider: row.id, reserved: true, models: [] };
   }
-  const provider = id ? await providerFromRow(await recordProvider(db, id), env) : await resolveProvider({ db, env, config });
+  const provider = id ? await providerFromRow(await recordProvider(db, id), env, { requirePricing: false }) : await resolveProvider({ db, env, config });
   if (provider.kind === "workers") return { provider: provider.id, models: DEFAULT_ALLOWED_MODELS.filter(isPriced) };
   if (provider.kind === "gemini") return { provider: provider.id, reserved: true, models: [] };
-  const response = await fetchWithTimeout(provider.baseUrl + "/models", { headers: { Authorization: "Bearer " + provider.apiKey } }, Number(config.timeoutMs) || 12e3);
+  const response = await safeFetch(provider.baseUrl + "/models", { headers: { Authorization: "Bearer " + provider.apiKey } }, Number(config.timeoutMs) || 12e3);
   if (!response.ok) throw fail("\u670D\u52A1\u5546\u6A21\u578B\u5217\u8868\u8BF7\u6C42\u5931\u8D25\uFF1AHTTP " + response.status, 502, "AI_PROVIDER_HTTP");
   const data = await response.json().catch(() => null);
   const models = Array.isArray(data?.data) ? data.data.map((item) => String(item?.id || "")).filter(Boolean).slice(0, 200) : [];
@@ -4602,10 +4689,10 @@ async function testProvider({ db, env, config, id }) {
     const row = await recordProvider(db, id);
     if (row.kind === "gemini") return { ok: false, reserved: true, provider: row.id, kind: "gemini" };
   }
-  const provider = id ? await providerFromRow(await recordProvider(db, id), env) : await resolveProvider({ db, env, config });
+  const provider = id ? await providerFromRow(await recordProvider(db, id), env, { requirePricing: false }) : await resolveProvider({ db, env, config });
   if (provider.kind === "workers") return { ok: !!env.AI, provider: provider.id, kind: "workers", models: DEFAULT_ALLOWED_MODELS.filter(isPriced) };
   if (provider.kind === "gemini") return { ok: false, reserved: true, provider: provider.id, kind: "gemini" };
-  const response = await fetchWithTimeout(provider.baseUrl + "/models", { headers: { Authorization: "Bearer " + provider.apiKey } }, Number(config.timeoutMs) || 12e3);
+  const response = await safeFetch(provider.baseUrl + "/models", { headers: { Authorization: "Bearer " + provider.apiKey } }, Number(config.timeoutMs) || 12e3);
   if (!response.ok) throw fail("\u670D\u52A1\u5546\u8FDE\u63A5\u5931\u8D25\uFF1AHTTP " + response.status, 502, "AI_PROVIDER_HTTP");
   return { ok: true, provider: provider.id, kind: "openai" };
 }
@@ -4613,7 +4700,7 @@ async function chatProvider({ env, provider, messages, maxTokens, timeoutMs, par
   if (provider.kind === "gemini") throw fail("Gemini \u539F\u751F\u534F\u8BAE\u5DF2\u9884\u7559\uFF0C\u5F53\u524D\u672A\u542F\u7528", 503, "AI_GEMINI_RESERVED");
   if (provider.kind === "openai") {
     const body = { model: provider.model, messages, max_tokens: maxTokens, ...params };
-    const response = await fetchWithTimeout(provider.baseUrl + "/chat/completions", {
+    const response = await safeFetch(provider.baseUrl + "/chat/completions", {
       method: "POST",
       headers: { Authorization: "Bearer " + provider.apiKey, "Content-Type": "application/json" },
       body: JSON.stringify(body)
@@ -4715,6 +4802,92 @@ async function reserveScope(db, scope, userKey, period, amount, limit, concurren
 async function settleScope(db, scope, userKey, period, reserved, spent) {
   await run3(db, `UPDATE ai_budget SET reserved=CASE WHEN reserved>=? THEN reserved-? ELSE 0 END, spent=spent+?, in_flight=CASE WHEN in_flight>0 THEN in_flight-1 ELSE 0 END, updated=CURRENT_TIMESTAMP WHERE scope=? AND user_key=? AND period=?`, reserved, reserved, spent, scope, userKey, period);
 }
+async function costBudgetRow(db, providerId, period) {
+  return first2(db, "SELECT * FROM ai_cost_budget WHERE provider_id=? AND period=?", providerId, period);
+}
+async function getCostBudget(db, provider, period, config) {
+  const row = await costBudgetRow(db, provider.id, period);
+  const limit = Number(provider.dailyCostLimit) || 0;
+  return {
+    scope: "provider",
+    providerId: provider.id,
+    currency: provider.currency,
+    period,
+    limitCost: limit,
+    free: !!provider.freeConfirmed,
+    reservedCost: Number(row?.reserved_cost) || 0,
+    spentCost: Number(row?.spent_cost) || 0,
+    calls: Number(row?.calls) || 0,
+    inFlight: Number(row?.in_flight) || 0,
+    remainingCost: limit > 0 ? Math.max(0, limit - (Number(row?.reserved_cost) || 0) - (Number(row?.spent_cost) || 0)) : provider.freeConfirmed ? null : 0,
+    callLimit: config.maxCallsPerApp
+  };
+}
+async function costUsageRow(db, providerId, period, allPeriods = false) {
+  const where = allPeriods ? "provider_id=?" : "provider_id=? AND period=?";
+  const args = allPeriods ? [providerId] : [providerId, period];
+  return first2(db, `SELECT count(*) calls,coalesce(sum(input_tokens),0) input_tokens,coalesce(sum(output_tokens),0) output_tokens,
+    coalesce(sum(cached_tokens),0) cached_tokens,coalesce(sum(cost),0) cost FROM ai_cost_usage WHERE ${where}`, ...args);
+}
+async function getCostUsage(db, provider, period) {
+  const make = (row) => ({
+    currency: provider.currency,
+    calls: Number(row?.calls) || 0,
+    inputTokens: Number(row?.input_tokens) || 0,
+    outputTokens: Number(row?.output_tokens) || 0,
+    cachedTokens: Number(row?.cached_tokens) || 0,
+    cost: Number(row?.cost) || 0
+  });
+  return {
+    period: { period, ...make(await costUsageRow(db, provider.id, period)) },
+    total: make(await costUsageRow(db, provider.id, period, true))
+  };
+}
+async function reserveCost(db, provider, period, amount, config) {
+  const row = await costBudgetRow(db, provider.id, period);
+  if (row) {
+    const result = await run3(
+      db,
+      `UPDATE ai_cost_budget SET reserved_cost=reserved_cost+?, calls=calls+1, in_flight=in_flight+1, limit_cost=?, updated=CURRENT_TIMESTAMP
+      WHERE provider_id=? AND period=? AND reserved_cost+spent_cost+?<=? AND in_flight+1<=? AND calls+1<=?`,
+      amount,
+      provider.dailyCostLimit,
+      provider.id,
+      period,
+      amount,
+      provider.dailyCostLimit,
+      config.concurrency,
+      config.maxCallsPerApp
+    );
+    return Number(result.meta?.changes) === 1;
+  }
+  if (amount > provider.dailyCostLimit || config.concurrency < 1 || config.maxCallsPerApp < 1) return false;
+  try {
+    await run3(db, "INSERT INTO ai_cost_budget(provider_id,period,currency,reserved_cost,spent_cost,calls,in_flight,limit_cost) VALUES(?,?,?,?,0,1,1,?)", provider.id, period, provider.currency, amount, provider.dailyCostLimit);
+    return true;
+  } catch {
+    return false;
+  }
+}
+async function settleCost(db, providerId, period, reserved, spent) {
+  await run3(db, `UPDATE ai_cost_budget SET reserved_cost=CASE WHEN reserved_cost>=? THEN reserved_cost-? ELSE 0 END, spent_cost=spent_cost+?, in_flight=CASE WHEN in_flight>0 THEN in_flight-1 ELSE 0 END, updated=CURRENT_TIMESTAMP WHERE provider_id=? AND period=?`, reserved, reserved, spent, providerId, period);
+}
+function costFor(provider, { promptTokens, completionTokens, cachedTokens = 0 }) {
+  const input = Math.max(0, Number(promptTokens) || 0);
+  const cached = Math.min(input, Math.max(0, Number(cachedTokens) || 0));
+  const output = Math.max(0, Number(completionTokens) || 0);
+  const inputPrice = Number(provider.inputPricePerM) || 0;
+  const cachedPrice = provider.cachedInputPricePerM === null || provider.cachedInputPricePerM === void 0 ? inputPrice : Number(provider.cachedInputPricePerM) || 0;
+  const outputPrice = Number(provider.outputPricePerM) || 0;
+  return Math.max(0, ((input - cached) * inputPrice + cached * cachedPrice + output * outputPrice) / 1e6);
+}
+function cachedTokenCount(usage) {
+  const value = usage?.cached_tokens ?? usage?.prompt_tokens_details?.cached_tokens ?? usage?.prompt_cache_hit_tokens;
+  return Math.max(0, Number(value) || 0);
+}
+function conservativeCost(provider, { inputTokens, maxOutputTokens }) {
+  return Math.max(0, (Math.max(0, Number(inputTokens) || 0) * (Number(provider.inputPricePerM) || 0) + Math.max(0, Number(maxOutputTokens) || 0) * (Number(provider.outputPricePerM) || 0)) / 1e6);
+}
 function parseJSONResponse(raw) {
   let value = raw?.response ?? raw?.result ?? raw;
   if (value && typeof value === "object" && !Array.isArray(value)) value = value.response ?? value;
@@ -4752,9 +4925,15 @@ async function getAIStatus({ db, env, now: now2 = Math.floor(Date.now() / 1e3) }
   const providers = await listProviders(db, config.defaultProviderId);
   let provider = null;
   let providerError = "";
+  let providerBudget = null;
+  let providerUsage = null;
   try {
     const active = await resolveProvider({ db, env, config });
-    provider = { id: active.id, name: active.name, kind: active.kind, model: active.model };
+    provider = { id: active.id, name: active.name, kind: active.kind, model: active.model, billingType: active.billingType, currency: active.currency, pricingKnown: active.billingType === "neurons" || active.inputPricePerM !== null && active.outputPricePerM !== null, freeConfirmed: !!active.freeConfirmed, dailyCostLimit: active.dailyCostLimit || 0 };
+    if (active.billingType === "cost") {
+      providerBudget = await getCostBudget(db, active, period, config);
+      providerUsage = await getCostUsage(db, active, period);
+    }
   } catch (error) {
     providerError = error.code || error.message;
   }
@@ -4764,6 +4943,8 @@ async function getAIStatus({ db, env, now: now2 = Math.floor(Date.now() / 1e3) }
     envEnabled: env?.AI_ENABLED === "true",
     model: provider?.model || config.model,
     provider,
+    providerBudget,
+    providerUsage,
     providers,
     providerError,
     allowedModels: config.allowedModels,
@@ -4812,7 +4993,8 @@ async function runAITask({ db, env, task, input, requestId = "", now: now2 = Mat
   try {
     provider = await resolveProvider({ db, env, config });
   } catch (error) {
-    return fallback(error.code === "AI_GEMINI_RESERVED" ? "provider_reserved" : "provider_error", { providerError: error.code || error.message });
+    const reason2 = error.code === "AI_GEMINI_RESERVED" ? "provider_reserved" : error.code === "AI_PRICE_UNKNOWN" ? "price_unknown" : error.code === "AI_PRICE_LIMIT" ? "price_limit" : "provider_error";
+    return fallback(reason2, { providerError: error.code || error.message });
   }
   const model = provider.model;
   const prompt = buildMessages(task, clean, config);
@@ -4834,16 +5016,18 @@ async function runAITask({ db, env, task, input, requestId = "", now: now2 = Mat
   const inserted = await run3(db, "INSERT OR IGNORE INTO ai_requests(request_key,user_key,task,status,model,expires) VALUES(?,?,?,'pending',?,?)", requestKey, "owner", task, model, now2 + Math.max(3600, config.cacheTtlDays * 86400));
   if (Number(inserted.meta?.changes) !== 1) return fallback("duplicate_pending");
   const inputTokens = estimateTokens(prompt.messages.map((x) => x.content).join("\n")) + estimateTokens(inputJSON);
-  const reserve = provider.kind === "workers" ? conservativeNeurons(model, { inputTokens, maxOutputTokens: prompt.max_tokens }) : Math.max(1, Math.ceil(inputTokens * (Number(provider.inputNeuronsPerM) || 1e5) / 1e6 + prompt.max_tokens * (Number(provider.outputNeuronsPerM) || 3e5) / 1e6));
-  if (!reserve) {
+  const billing = provider.billingType === "cost" ? "cost" : "neurons";
+  const reserve = billing === "neurons" ? conservativeNeurons(model, { inputTokens, maxOutputTokens: prompt.max_tokens }) : conservativeCost(provider, { inputTokens, maxOutputTokens: prompt.max_tokens });
+  if (reserve === null || billing === "neurons" && !reserve) {
     await run3(db, "UPDATE ai_requests SET status='error',error='unpriceable',updated=CURRENT_TIMESTAMP WHERE request_key=?", requestKey);
     return fallback("unpriceable");
   }
   const period = utcDay(now2);
-  const appOk = await reserveScope(db, "app", "", period, reserve, config.appDailyNeurons, config.concurrency, config.maxCallsPerApp);
-  if (!appOk) {
-    await run3(db, "UPDATE ai_requests SET status='error',error='app_budget',updated=CURRENT_TIMESTAMP WHERE request_key=?", requestKey);
-    return fallback("budget_app");
+  const budgetOk = billing === "neurons" ? await reserveScope(db, "app", "", period, reserve, config.appDailyNeurons, config.concurrency, config.maxCallsPerApp) : await reserveCost(db, provider, period, reserve, config);
+  if (!budgetOk) {
+    const error = billing === "neurons" ? "app_budget" : "provider_budget";
+    await run3(db, "UPDATE ai_requests SET status='error',error=?,updated=CURRENT_TIMESTAMP WHERE request_key=?", error, requestKey);
+    return fallback(billing === "neurons" ? "budget_app" : "budget_provider");
   }
   let raw;
   let usage = null;
@@ -4855,8 +5039,8 @@ async function runAITask({ db, env, task, input, requestId = "", now: now2 = Mat
     raw = await chatProvider({ env, provider, messages: prompt.messages, maxTokens: prompt.max_tokens, timeoutMs: config.timeoutMs, params: provider.params });
     usage = raw?.usage || raw?.result?.usage || null;
     if (usage && Number.isFinite(Number(usage.prompt_tokens)) && Number.isFinite(Number(usage.completion_tokens))) {
-      actual = provider.kind === "workers" ? actualNeurons(model, { promptTokens: usage.prompt_tokens, completionTokens: usage.completion_tokens }) || reserve : Math.max(0, Math.ceil((Number(usage.prompt_tokens) || 0) * (Number(provider.inputNeuronsPerM) || 1e5) / 1e6 + (Number(usage.completion_tokens) || 0) * (Number(provider.outputNeuronsPerM) || 3e5) / 1e6));
-      if (!actual) actual = reserve;
+      actual = billing === "neurons" ? actualNeurons(model, { promptTokens: usage.prompt_tokens, completionTokens: usage.completion_tokens }) || reserve : costFor(provider, { promptTokens: usage.prompt_tokens, completionTokens: usage.completion_tokens, cachedTokens: cachedTokenCount(usage) });
+      if (billing === "neurons" && !actual) actual = reserve;
     }
     const parsed = parseJSONResponse(raw);
     result = validateTaskResult(task, clean, parsed);
@@ -4865,18 +5049,23 @@ async function runAITask({ db, env, task, input, requestId = "", now: now2 = Mat
     reason = error?.code === "AI_TIMEOUT" || error?.name === "TimeoutError" ? "timeout" : error?.code === "AI_INVALID_OUTPUT" ? "invalid_output" : "provider_error";
     result = null;
   }
-  await settleScope(db, "app", "", period, reserve, actual);
+  if (billing === "neurons") await settleScope(db, "app", "", period, reserve, actual);
+  else await settleCost(db, provider.id, period, reserve, actual);
   await run3(db, "UPDATE ai_requests SET status=?,result_json=?,error=?,spent=?,updated=CURRENT_TIMESTAMP WHERE request_key=?", status, result ? JSON.stringify(result) : null, reason || null, actual, requestKey);
-  await run3(db, "INSERT INTO ai_usage(request_key,user_key,task,model,period,input_tokens,output_tokens,neurons,status) VALUES(?,?,?,?,?,?,?,?,?)", requestKey, "owner", task, model, period, Number(usage?.prompt_tokens) || inputTokens, Number(usage?.completion_tokens) || 0, actual, status);
+  if (billing === "neurons") {
+    await run3(db, "INSERT INTO ai_usage(request_key,user_key,task,model,period,input_tokens,output_tokens,neurons,status) VALUES(?,?,?,?,?,?,?,?,?)", requestKey, "owner", task, model, period, Number(usage?.prompt_tokens) || inputTokens, Number(usage?.completion_tokens) || 0, actual, status);
+  } else {
+    await run3(db, "INSERT INTO ai_cost_usage(request_key,provider_id,task,currency,period,input_tokens,output_tokens,cached_tokens,input_price_per_m,output_price_per_m,cached_input_price_per_m,cost,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", requestKey, provider.id, task, provider.currency, period, Number(usage?.prompt_tokens) || inputTokens, Number(usage?.completion_tokens) || 0, cachedTokenCount(usage), provider.inputPricePerM, provider.outputPricePerM, provider.cachedInputPricePerM, actual, status);
+  }
   if (status === "success") {
     const ttl = Math.max(1, Number(config.cacheTtlDays) || 14) * 86400;
     await run3(db, `INSERT INTO ai_cache(cache_key,task,model,prompt_version,result_json,expires) VALUES(?,?,?,?,?,?)
       ON CONFLICT(cache_key) DO UPDATE SET result_json=excluded.result_json,expires=excluded.expires`, cacheKey, task, model, TASKS[task].version, JSON.stringify(result), now2 + ttl);
     await run3(db, "DELETE FROM ai_cache WHERE expires<=?", now2);
     await run3(db, "DELETE FROM ai_cache WHERE cache_key IN (SELECT cache_key FROM ai_cache ORDER BY created DESC LIMIT -1 OFFSET ?)", Math.max(10, Number(config.cacheMaxEntries) || 200));
-    return { ok: true, degraded: false, cached: false, result, model, usage: { prompt_tokens: Number(usage?.prompt_tokens) || inputTokens, completion_tokens: Number(usage?.completion_tokens) || 0, neurons: actual } };
+    return { ok: true, degraded: false, cached: false, result, model, usage: { prompt_tokens: Number(usage?.prompt_tokens) || inputTokens, completion_tokens: Number(usage?.completion_tokens) || 0, ...billing === "neurons" ? { neurons: actual } : { cost: actual, currency: provider.currency } }, billingType: billing, provider: { id: provider.id, kind: provider.kind, model } };
   }
-  return fallback(reason || "provider_error", { usage: { neurons: actual } });
+  return fallback(reason || "provider_error", { usage: billing === "neurons" ? { neurons: actual } : { cost: actual, currency: provider.currency }, billingType: billing });
 }
 
 // backend/app.js

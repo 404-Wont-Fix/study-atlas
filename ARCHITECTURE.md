@@ -172,7 +172,9 @@ backend/
 
 ### AI / Analytics（第三、四阶段）
 
-- 统一 AI 服务层：唯一 `env.AI.run`，D1 原子预算/预留/结算、并发 1、缓存、validator、fallback。
+- 统一 AI 服务层：唯一模型调用出口；Workers 使用 D1 原子 Neurons 预算/预留/结算，第三方按服务商币种与单价使用独立成本预算；并发、缓存、validator、fallback。
+- 价格边界：Workers 只允许官方可核算模型；第三方价格未知默认拒绝，零价免费需显式确认；不使用未验证默认估算。
+- 安全边界：第三方 Base URL 仅 HTTPS，拒绝本机/内网/保留地址和重定向；API Key 使用 `AI_SECRET` 派生密钥加密，配置不回传明文。
 - AE 只做统计；D1 权威；绑定 `ANALYTICS`，查询用 SQL API + `_sample_interval`。
 - 正式/QA 隔离；AI/AE 均可关闭。
 
@@ -209,8 +211,10 @@ backend/
 
 - 统一服务：`backend/ai/models.js`（官方模型价格/允许列表）、`backend/ai/tasks.js`（固定 prompt、输入清洗、输出校验）、`backend/ai/providers.js`（Workers/OpenAI Compatible/Gemini 预留）、`backend/ai/crypto.js`（AES-GCM Key 加密）、`backend/ai/service.js`（预算、缓存、去重、并发、超时、降级）。
 - 路由：`GET /ai-service/status`、`POST /ai-service/task`、`GET/POST /ai-service/config`、`/ai-service/providers*`；配置仅 Owner 可改。
-- 预算：单用户应用级 `ai_budget`；UTC 日切；调用前原子预留、成功后按 usage 结算、超时/错误保守结算；应用调用数/并发上限。
+- 预算：单用户应用级 `ai_budget` 保存 Workers Neurons（默认 7,000/UTC 日）；调用前原子预留、成功后按 usage 结算、超时/错误保守结算；应用调用数/并发上限。第三方 `ai_cost_budget` 按服务商、币种和 `daily_cost_limit` 独立原子预留/结算，`ai_cost_usage` 记录输入/输出/缓存 token、单价、费用和状态；两者不混用。
+- 状态：`/ai-service/status` 返回当前服务商 `providerBudget` 与 `providerUsage`（当日/累计 Token、缓存命中、费用、币种），Workers 分支保持 Neurons 预算。
+- 价格与安全：第三方价格未知 `AI_PRICE_UNKNOWN`、每日上限为 0 且未确认免费 `AI_PRICE_LIMIT`，均在调用前拒绝；缓存价缺省按输入价；Base URL 拒绝本机/内网/保留地址，`redirect:'manual'` 阻止 3xx；Key 使用 `AI_SECRET` AES-GCM 加密，轮换保留服务商和预算。
 - 缓存/去重：`ai_cache` 持久缓存，`ai_requests` 幂等/并发 pending；缓存命中不调用模型。
-- 安全：`AI_ENABLED=false` 默认关闭；必须同时有环境开关和 Owner 配置；第三方 Base URL/Model/参数走白名单，Key 使用 `AI_SECRET` 加密；AI 输出不写学习记录、不判分、不修改 FSRS 或掌握。
-- 测试：`tests/ai-service.mjs` 使用 Mock 验证预算、缓存、并发/重复、超时、无效输出、额度不足、权限和降级；真实绑定冒烟因无 QA Binding 标记 BLOCKED。
+- 安全边界：`AI_ENABLED=false` 默认关闭；必须同时有环境开关和 Owner 配置；第三方 Base URL/Model/参数走白名单；AI 输出不写学习记录、不判分、不修改 FSRS 或掌握。
+- 测试：`tests/ai-service.mjs` 使用 Mock 验证 Workers 预算、缓存、并发/重复、超时、无效输出、额度不足、权限和降级；`tests/ai-providers.mjs` 验证成本预算隔离、未知/免费价格、Key 轮换、SSRF/重定向；真实绑定冒烟因无 QA Binding 标记 BLOCKED。
 - 迁移：`database/upgrade-6.1.sql`、`database/rollback-6.1.sql`；`database/init.sql` 同步。

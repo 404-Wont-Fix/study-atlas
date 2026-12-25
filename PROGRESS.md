@@ -96,11 +96,14 @@
 
 - 官方资料核对：免费 10,000 Neurons/UTC 日、Paid $0.011/1k、Text Generation 300 rpm；默认模型 `@cf/qwen/qwen3.8-27b`；记录见 `docs/phase3-ai-research.md`。
 - 统一服务：`backend/ai/models.js`、`tasks.js`、`providers.js`、`crypto.js`、`service.js`；只有服务层触发模型，支持多服务商。
-- 单用户应用级预算 `appDailyNeurons`；UTC 日切、调用数、并发、预留/结算、超时保守结算；已取消多用户额度分配。支持 OpenAI Compatible 第三方服务商、加密 Key、模型列表/测试连接/默认切换；Gemini 原生预留，Anthropic 不支持。
+- 单用户应用级预算 `appDailyNeurons`（默认 7,000）；UTC 日切、调用数、并发、预留/结算、超时保守结算；已取消多用户额度分配。支持 OpenAI Compatible 第三方服务商、加密 Key、模型列表/测试连接/默认切换；Gemini 原生预留，Anthropic 不支持。
+- 第三方费用独立：新增 `ai_cost_budget`、`ai_cost_usage`；按服务商币种（USD/CNY/EUR/JPY/HKD）、输入/输出/缓存单价和每日费用上限独立预留与结算，不占用 Workers Neurons。`/ai-service/status` 返回当前服务商当日/累计 Token、缓存命中、费用和预算。
+- 价格安全：删除未验证的 100,000/300,000 默认估算；价格未知显示 `unknown` 并禁止付费调用；零价免费接口必须 `freeConfirmed`，否则每日费用上限为 0 时拒绝启用。缓存价缺省按输入价；兼容 `cached_tokens`、`prompt_tokens_details.cached_tokens`、`prompt_cache_hit_tokens`。
+- 安全：Base URL 仅 HTTPS，拒绝本机、内网、保留地址，手动拦截重定向，避免 SSRF 和 API Key 泄露；Key 轮换只替换密文，保留服务商与预算数据。
 - 缓存/去重：`ai_cache`、`ai_requests`；缓存命中不调用模型，pending 重复请求直接降级。
-- 权限：`AI_ENABLED=false` 默认关闭；配置接口仅 Owner Token 可修改。
+- 权限：`AI_ENABLED=false` 默认关闭；配置接口仅 Owner Token 可修改；Token 轮换不清除设置或 AI 服务商数据。
 - 边界：AI 不判分、不写掌握、不改 FSRS/权限；所有失败返回 degraded，不阻断基础学习。
-- 迁移：`database/upgrade-6.1.sql`，回滚 `database/rollback-6.1.sql`；Mock 测试 `tests/ai-service.mjs`、`tests/phase3-migration.mjs`。真实绑定冒烟因无 QA Binding 标记 BLOCKED。
+- 迁移：`database/upgrade-6.1.sql`，回滚 `database/rollback-6.1.sql`；Mock 测试 `tests/ai-service.mjs`、`tests/ai-providers.mjs`、`tests/phase3-migration.mjs`。真实绑定冒烟因无 QA Binding 标记 BLOCKED。
 
 ## 测试结果
 
@@ -110,7 +113,7 @@
 - PASS：`node tests/simulate-30-days.mjs`：10 新词/天，5 拼写/天，3 语境/天，85% 正确；30 天最高约 84–87 个待复习项，约 21–25 分钟，积压 0。
 - PASS：`node tests/scale-learning.mjs`：100/1000/3000 词，计划/词库查询共 15 条 SQL，本地毫秒级。
 - PASS：`node tests/simulate-90-days.mjs`：三档正确率、90 天、实际时间/完整到期/核心辅助积压/延期/掌握/保持率。
-- PASS：`node tests/plan-scheduler.mjs`：预算、新词目标、核心优先、辅助延后、due 不改。`plan-targets.mjs` 覆盖 0/5/10/20/50/100 与旧配置。`ai-service.mjs` 覆盖 AI 预算/缓存/并发/降级；`ai-providers.mjs` 覆盖服务商/加密/模型/切换；`phase3-migration.mjs` 覆盖增量迁移。
+- PASS：`node tests/plan-scheduler.mjs`：预算、新词目标、核心优先、辅助延后、due 不改。`plan-targets.mjs` 覆盖 0/5/10/20/50/100 与旧配置。`ai-service.mjs` 覆盖 Workers 预算/缓存/并发/降级；`ai-providers.mjs` 覆盖成本预算隔离、未知/免费价格、Key 轮换、SSRF/重定向、模型/切换；`phase3-migration.mjs` 覆盖增量建表和新计价字段。
 - PASS：`node tests/independent-judgment.mjs`、`legacy-migration.mjs`、`entry-consistency.mjs`。
 - PASS（浏览器）：`python tests/phase2-ui.py`，第一轮无独立，90 秒后新一轮达到 L2；`python tests/phase2-weak-ui.py`，薄弱入口在真实间隔后产生独立；`python tests/phase2-plan-ui.py`，从调度计划进入发牌；`python tests/phase1-ui.py` 通过。
 - PASS（本地 Pages）：`wrangler pages dev` 成功编译；健康、check、folio 在手动初始化的本地 D1 上 200。

@@ -32,6 +32,8 @@ npx wrangler d1 execute study-atlas --remote --file=database/upgrade-6.1.sql
 
 新库直接执行 `database/init.sql`。回退时先部署上一版 API/Web，再执行 `database/rollback-6.0.sql`/`database/rollback-6.1.sql`；新表默认保留以保护事件。Phase 2 未接入 Workers AI 和 Analytics Engine；Phase 3 的 AI 默认关闭，详见下文。
 
+> 如果曾执行过第三阶段早期预览的 `upgrade-6.1.sql`（服务商表只有 `input_neurons_per_m`/`output_neurons_per_m`），先执行一次 `database/upgrade-6.1-preview.sql` 补齐计价列，再执行当前 `upgrade-6.1.sql`。标准 Phase 2 → Phase 3 升级不需要该修复脚本。
+
 测试：
 
 ```sh
@@ -43,6 +45,7 @@ node tests/plan-scheduler.mjs
 node tests/plan-targets.mjs
 node tests/ai-service.mjs
 node tests/ai-providers.mjs
+node tests/phase3-migration.mjs
 node tests/scale-learning.mjs
 python tests/phase2-ui.py
 ```
@@ -51,11 +54,12 @@ python tests/phase2-ui.py
 
 - 统一入口：`POST /ai-service/task`；状态：`GET /ai-service/status`；应用级配置：`GET/POST /ai-service/config`（仅 Owner）。`GET/POST /ai-service/providers` 管理多个服务商，支持 OpenAI Compatible、模型列表、连接测试和默认切换；Gemini 原生协议预留，Anthropic 原生协议不支持。
 - 默认关闭。需要 `AI` Binding、`AI_ENABLED=true`，并由 Owner 在 `ai_config` 中启用；不会自动升级套餐或产生付费。
-- 单用户应用日预算默认 7,000 Neurons；支持 UTC 日切、原子预留/结算、并发、调用数、去重、持久缓存和超时降级。第三方 Key 使用 `AI_SECRET` 加密保存，不回传。
+- Workers AI 使用应用日预算，默认 7,000 Neurons；支持 UTC 日切、原子预留/结算、并发、调用数、去重、持久缓存和超时降级。第三方服务商不使用 Neurons：按各自币种、输入/输出/缓存单价和每日费用上限独立预留、结算，Token 与费用写入 `ai_cost_usage`，`/ai-service/status` 返回当前服务商的 `providerBudget` 与 `providerUsage`（当日/累计）。未填写价格显示“未知”并默认禁止付费调用；零价免费接口需 Owner 确认后才能启用。
+- 第三方 Key 使用 `AI_SECRET` 加密保存，不回传；Key 轮换保留原服务商和其他数据。Base URL 仅允许 HTTPS，拒绝本机、内网、保留地址和重定向，避免 SSRF 或把 Key 发往未授权地址。
 - AI 只生成教学内容，不参与成绩判定、掌握等级、FSRS 调度或权限判断。任何失败都返回降级结果，基础学习继续可用。
-- 模型按官方定价表允许列表配置；默认 `@cf/qwen/qwen3.8-27b`，不可核算的模型禁用。详见 `docs/phase3-ai-research.md`。
+- 模型按官方定价表允许列表配置；默认 `@cf/qwen/qwen3.8-27b`，不可核算的 Workers 模型禁用。详见 `docs/phase3-ai-research.md`。
 - 个性化与硬编码审计见 `docs/personalization-audit.md`。
-- 迁移执行 `database/upgrade-6.1.sql`；示例绑定见 `wrangler.toml.example`。Mock 测试为 `node tests/ai-service.mjs`、`node tests/ai-providers.mjs`；未授权的真实绑定冒烟会标记 BLOCKED。
+- 迁移执行 `database/upgrade-6.1.sql`；示例绑定见 `wrangler.toml.example`。Mock 测试为 `node tests/ai-service.mjs`、`node tests/ai-providers.mjs`、`node tests/phase3-migration.mjs`；未授权的真实绑定冒烟会标记 BLOCKED。
 
 ## 5.3 · 词汇夜航
 

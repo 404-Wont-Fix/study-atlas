@@ -39,9 +39,27 @@ Cloudflare JSON Mode 文档明确说明：JSON Schema 不能保证模型一定�
 
 来源：https://developers.cloudflare.com/workers-ai/features/json-mode/
 
+## 第三方服务商计价（补充）
+
+- Workers AI 继续按官方 Neurons 目录核算，应用日预算默认 7,000 Neurons；其他第三方不使用 Neurons，也不占用该预算。
+- 第三方按服务商独立记录：`ai_cost_budget` 保存当日预留/已用费用、调用数、并发和每日费用上限；`ai_cost_usage` 保存每次输入/输出/缓存 token、单价、币种、费用和状态。
+- 币种支持 USD、CNY、EUR、JPY、HKD；输入/输出单价按“每百万 tokens”填写，缓存单价可留空（按输入价）。费用 = `(输入−缓存)×输入价 + 缓存×缓存价 + 输出×输出价`，再除以 1,000,000。
+- 不提供未经验证的默认单价。价格未知显示 `unknown`，默认服务商和任务调用直接拒绝；零价接口显示 `unconfirmed`，必须由 Owner 勾选确认后才变为 `free`，每日费用上限为 0 时也允许调用。
+- 缓存 token 兼容 OpenAI 的 `prompt_tokens_details.cached_tokens`、部分兼容接口的 `cached_tokens`/`prompt_cache_hit_tokens`；缺失时按 0 处理。
+- 每日费用上限是应用侧保护，不是服务商账单；实际扣费仍以第三方账单为准，UTC 日切只用于本地预算。
+
+## Base URL 与密钥安全
+
+- 仅允许 HTTPS，不允许 URL 内嵌用户名/密码、查询串或片段。
+- 拒绝 localhost、`.local`、`.internal`、`.home.arpa`、IPv4 私有/回环/链路本地/保留段（含云元数据 169.254.169.254）和非公网 IPv6；请求前再次校验，避免只依赖保存时校验。
+- 请求使用 `redirect: 'manual'`，遇到 3xx 直接失败，避免 Authorization 头被带到其他主机。
+- 这是应用层校验；DNS 解析后的私网地址/重绑定仍需平台网络策略配合，Worker 运行时本身也不应被授予内网访问能力。
+- API Key 使用 `AI_SECRET` 派生密钥的 AES-GCM 加密；Key 轮换只更新密文，服务商、预算和历史用量保留。
+
 ## 本阶段安全默认值
 
 - `AI_ENABLED=false` 默认关闭；没有 `AI` Binding、没有完成预算/模型核验时不启用。
-- 应用共享日预算默认 7,000 Neurons，保留 3,000 Neurons 作为共享安全余量；单用户日预算默认 1,500 Neurons。
+- Workers AI 应用共享日预算默认 7,000 Neurons，低于免费额度 10,000，留出安全余量；已取消按用户分配额度。
+- 第三方默认无价格、无费用上限，不能作为默认服务商；只有 Owner 填写价格/上限或确认免费后才能调用。
 - 不自动充值、不升级套餐、不开启 AI Gateway 付费功能。
-- 任何 AI 失败、超时、额度不足、输出无效都返回降级结果，不阻断 `/folio`、`/study/plan` 等基础学习接口。
+- 任何 AI 失败、超时、额度不足、价格未知、输出无效都返回降级结果，不阻断 `/folio`、`/study/plan` 等基础学习接口。

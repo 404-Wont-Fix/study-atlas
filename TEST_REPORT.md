@@ -17,7 +17,7 @@
 
 | 检查 | 命令 | 结果 | 说明 |
 | --- | --- | --- | --- |
-| 后端 bundle | `npm run build:api` | PASS | esbuild 生成 `api/_worker.js`，约 277 KB |
+| 后端 bundle | `npm run build:api` | PASS | esbuild 生成 `api/_worker.js`，约 289 KB |
 | 无 Node 内置依赖 | 检查 bundle | PASS | 未发现 `node:` 内置模块 |
 | 语法 | `node --check api/_worker.js` | PASS | 无输出 |
 | 前端语法 | `node --check web/*.js`（关键文件） | PASS | 无输出 |
@@ -38,9 +38,9 @@
 | 90 天预算调度 | `node tests/simulate-90-days.mjs` | PASS | 60/75/85% 三档；实际时间、完整到期复习量、新词、核心/辅助积压、最久延期、L0–L5、预计保持率；见下表 |
 | 每日计划 API | `node tests/plan-scheduler.mjs` | PASS | 预算、核心优先、辅助延后、不重复题、due 不被修改、预算可调 |
 | 每日目标 API | `node tests/plan-targets.mjs` | PASS | 0/5/10/20/50/100、0 只复习、旧 Owner 配置保留、Token 轮换不丢失 |
-| AI 服务 Mock | `node tests/ai-service.mjs` | PASS | 单用户应用预算、缓存、去重、并发、超时、无效输出、额度不足、降级 |
-| AI 服务商 | `node tests/ai-providers.mjs` | PASS | 多服务商、加密 Key、OpenAI 模型列表/测试、默认切换、Gemini 预留、Anthropic 拒绝 |
-| Phase 3 迁移 | `node tests/phase3-migration.mjs` | PASS | 旧 Phase 2 schema 增量建表、可重复执行 |
+| AI 服务 Mock | `node tests/ai-service.mjs` | PASS | Workers 应用预算、缓存、去重、并发、超时、无效输出、额度不足、降级 |
+| AI 服务商与费用 | `node tests/ai-providers.mjs` | PASS | 多服务商、AES-GCM Key 轮换、独立成本预算/币种、免费确认、未知价拒绝、SSRF/重定向、OpenAI 模型列表/测试、默认切换、Gemini 预留、Anthropic 拒绝 |
+| Phase 3 迁移 | `node tests/phase3-migration.mjs` | PASS | 旧 Phase 2 schema 增量建表、新计价字段/成本表、可重复执行 |
 | 独立判定 | `node tests/independent-judgment.mjs` | PASS | 同日 L2、同日不升 L3、跨日 L3、订正、薄弱入口与提示/猜测 |
 | 历史迁移 | `node tests/legacy-migration.mjs` | PASS | 普通正确不升级；有跨日 solo 事件到 L3；仅 legacy solo 计数到 L2；重复执行幂等 |
 | 新旧入口 | `node tests/entry-consistency.mjs` | PASS | 旧 `/practice` 与新 `/folio` 共享 spelling 能力、事件、state、rev；旧盲拼 solo 保留 |
@@ -69,7 +69,10 @@
 | --- | --- | --- |
 | 官方模型/计费/限制核对 | PASS | 官方文档：免费 10,000 Neurons/UTC 日、Paid $0.011/1k、Text Generation 300 rpm；默认 `@cf/qwen/qwen3.8-27b` 目录可见 |
 | 统一服务边界 | PASS | 只有 provider/service 层调用 Workers 或 OpenAI Compatible；业务路由只调用服务 |
-| 单用户应用预算 | PASS | Mock 验证应用预算、UTC 日切、调用数、并发；已取消用户额度 |
+| 单用户应用预算 | PASS | Mock 验证 Workers 应用预算、UTC 日切、调用数、并发；已取消用户额度 |
+| 第三方独立费用 | PASS | `ai_cost_budget`/`ai_cost_usage` 按服务商和币种独立预留/结算；Token、缓存命中、费用可在状态接口查看；不占用 Neurons |
+| 价格未知/免费 | PASS | 未填价格 `pricingLabel=unknown` 且默认服务商/任务拒绝付费调用；零价免费需 `freeConfirmed`；不再使用未验证默认估算 |
+| Key 轮换与 URL 安全 | PASS | Owner Token 轮换后服务商仍可读；服务商 Key 更换后新请求使用新 Key，预算保留；Base URL 拒绝本机/内网/保留地址；3xx 重定向被阻止 |
 | 缓存/去重 | PASS | 同输入缓存命中不调用模型；重复 pending 请求降级；缓存 TTL |
 | 超时/无效输出/额度不足 | PASS | 均返回 `degraded`，不抛 500，不写学习记录 |
 | 权限 | PASS | 单用户 Owner Token 才能修改应用级 AI 配置 |
@@ -94,7 +97,8 @@
 | 新库 init | PASS | `database/init.sql` 在 Node SQLite 与本地 D1 成功执行 |
 | 本地 D1 迁移 | PASS | `wrangler d1 execute --local` 成功；修复了本地/生产 D1 复合 SELECT 上限问题（9 项 UNION ALL 改为 9 条 INSERT） |
 | 回滚 | PASS（脚本/审查） | `database/rollback-6.0.sql` 恢复旧 `word_book`；新表保留以保护事件 |
-| Phase 3 增量迁移 | PASS | 在 Phase 2 旧 init 上执行 `upgrade-6.1.sql` 两次；用户设置/AI 表建立且可重复 |
+| Phase 3 增量迁移 | PASS | 在 Phase 2 旧 init 上执行 `upgrade-6.1.sql` 两次；AI 服务商、成本预算/用量表和新计价字段建立且可重复 |
+| 早期预览修复 | PASS | 旧预览 6.1 schema 上执行 `upgrade-6.1-preview.sql`，保留旧服务商并补币种/单价列，再执行当前 6.1 |
 | AI 默认关闭 | PASS | `ai_config.enabled=false`；无 Binding/环境开关时状态为不可用 |
 
 ## 本地 Pages

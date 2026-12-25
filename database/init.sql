@@ -1042,13 +1042,49 @@ CREATE TABLE IF NOT EXISTS ai_providers(
  model TEXT NOT NULL,
  api_key_cipher TEXT,
  params TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(params)),
- input_neurons_per_m INTEGER NOT NULL DEFAULT 100000,
- output_neurons_per_m INTEGER NOT NULL DEFAULT 300000,
+ currency TEXT NOT NULL DEFAULT 'USD' CHECK(currency IN('USD','CNY','EUR','JPY','HKD')),
+ input_price_per_m REAL,
+ output_price_per_m REAL,
+ cached_input_price_per_m REAL,
+ daily_cost_limit REAL NOT NULL DEFAULT 0,
+ free_confirmed INTEGER NOT NULL DEFAULT 0 CHECK(free_confirmed IN(0,1)),
  enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN(0,1)),
  created TEXT DEFAULT CURRENT_TIMESTAMP,
  updated TEXT DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS ai_providers_enabled ON ai_providers(enabled,updated);
+CREATE TABLE IF NOT EXISTS ai_cost_budget(
+ provider_id TEXT NOT NULL REFERENCES ai_providers(id) ON DELETE CASCADE,
+ period TEXT NOT NULL,
+ currency TEXT NOT NULL,
+ reserved_cost REAL NOT NULL DEFAULT 0,
+ spent_cost REAL NOT NULL DEFAULT 0,
+ calls INTEGER NOT NULL DEFAULT 0,
+ in_flight INTEGER NOT NULL DEFAULT 0,
+ limit_cost REAL NOT NULL DEFAULT 0,
+ updated TEXT DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(provider_id,period)
+);
+CREATE INDEX IF NOT EXISTS ai_cost_budget_period ON ai_cost_budget(period,provider_id);
+
+CREATE TABLE IF NOT EXISTS ai_cost_usage(
+ seq INTEGER PRIMARY KEY AUTOINCREMENT,
+ request_key TEXT,
+ provider_id TEXT NOT NULL,
+ task TEXT NOT NULL,
+ currency TEXT NOT NULL,
+ period TEXT NOT NULL,
+ input_tokens INTEGER NOT NULL DEFAULT 0,
+ output_tokens INTEGER NOT NULL DEFAULT 0,
+ cached_tokens INTEGER NOT NULL DEFAULT 0,
+ input_price_per_m REAL,
+ output_price_per_m REAL,
+ cached_input_price_per_m REAL,
+ cost REAL NOT NULL DEFAULT 0,
+ status TEXT NOT NULL,
+ created TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ai_cost_usage_period ON ai_cost_usage(period,provider_id);
 CREATE TABLE IF NOT EXISTS ai_cache(
  cache_key TEXT PRIMARY KEY,
  task TEXT NOT NULL,

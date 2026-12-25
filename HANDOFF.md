@@ -50,10 +50,11 @@
 
 - 官方资料：`docs/phase3-ai-research.md`；默认模型 `@cf/qwen/qwen3.8-27b`，免费 10,000 Neurons/UTC 日，Paid $0.011/1k，Text Generation 300 rpm。
 - 统一入口：`backend/ai/service.js`；任务白名单 `example/translation/context/hint/report`；支持 Workers、OpenAI Compatible，Gemini 原生预留，Anthropic 拒绝。
-- 接口：`GET /ai-service/status`、`POST /ai-service/task`、`GET/POST /ai-service/config`。
-- 预算：单用户应用级预算；UTC 日切、原子预留、usage 结算、超时保守结算、并发/调用数；缓存、请求去重和降级。
-- 权限：`AI_ENABLED=false` 默认关闭；仅 Owner Token 可改应用级配置；单用户部署，无多账户额度分配。第三方 Key 使用 `AI_SECRET` 加密保存。
-- 迁移：`database/upgrade-6.1.sql` / `rollback-6.1.sql`；Mock 测试 `tests/ai-service.mjs`、`tests/ai-providers.mjs`；真实绑定冒烟 BLOCKED（无 QA Binding，未操作正式环境）。
+- 接口：`GET /ai-service/status`、`POST /ai-service/task`、`GET/POST /ai-service/config`、`/ai-service/providers*`。
+- 预算：Workers AI 保留单用户应用级 Neurons 预算（默认 7,000）；UTC 日切、原子预留、usage 结算、超时保守结算、并发/调用数；缓存、请求去重和降级。第三方服务商改用 `ai_cost_budget`/`ai_cost_usage` 独立按币种和单价计费，不占用 Neurons；状态返回 `providerBudget`/`providerUsage`。
+- 价格安全：删除未验证默认估算；价格未知禁止付费调用；零价免费需 Owner 确认；缓存价缺省按输入价；兼容 OpenAI 的缓存 token 明细字段。
+- 权限：`AI_ENABLED=false` 默认关闭；仅 Owner Token 可改应用级配置；单用户部署，无多账户额度分配。第三方 Key 使用 `AI_SECRET` 加密保存，Key 轮换不丢服务商/预算；Base URL 仅 HTTPS 并拒绝内网/保留地址与重定向。
+- 迁移：`database/upgrade-6.1.sql` / `rollback-6.1.sql`；Mock 测试 `tests/ai-service.mjs`、`tests/ai-providers.mjs`、`tests/phase3-migration.mjs`；真实绑定冒烟 BLOCKED（无 QA Binding，未操作正式环境）。
 ## 2. 测试结果
 
 PASS：
@@ -73,6 +74,7 @@ node tests/simulate-90-days.mjs
 node tests/plan-scheduler.mjs
 node tests/plan-targets.mjs
 node tests/ai-service.mjs
+node tests/ai-providers.mjs
 node tests/phase3-migration.mjs
 node tests/independent-judgment.mjs
 node tests/legacy-migration.mjs
@@ -98,7 +100,7 @@ python tests/phase2-plan-ui.py
 - 同日/跨日：同日独立到 L2；同日第二次仍 L2；跨日独立到 L3。
 - 每日计划：首页“按今日计划开始”按 `/study/plan` 的 items 预排；设置面板可调每日分钟预算；计划不自动追加复测以守住预算。
 - 每日目标：0/5/10/20/50/100 与自定义 0–100；0 表示只复习；旧 Owner 配置默认保留；学习数据与设置跨设备保留。
-- AI：Mock 覆盖预算、缓存、去重、并发、超时、无效输出、额度不足、权限；真实 Workers AI Binding 冒烟未执行，标记 BLOCKED。
+- AI：Mock 覆盖 Workers 预算、缓存、去重、并发、超时、无效输出、额度不足、权限；服务商测试覆盖独立成本预算/币种、免费确认、未知价拒绝、Key 轮换、SSRF/重定向和模型切换。真实 Workers AI Binding 冒烟未执行，标记 BLOCKED。
 - 迁移：普通正确不升 solo；显式 legacy solo 只到 L2；有两条跨日 solo 事件到 L3。
 - 新旧入口：旧 `/practice` 与新 `/folio` 共用 `word_ability`、`word_events`、state 和 rev。
 - 100/1000/3000 词：计划/词库共 15 条 SQL，本地毫秒级。
@@ -125,6 +127,7 @@ BLOCKED：
 npx wrangler d1 export study-atlas --remote --output=before-6.0.sql
 npx wrangler d1 execute study-atlas --remote --file=database/upgrade-6.0.sql
 npx wrangler d1 execute study-atlas --remote --file=database/help-6.sql
+npx wrangler d1 execute study-atlas --remote --file=database/upgrade-6.1.sql
 ```
 
 新库：
@@ -133,10 +136,12 @@ npx wrangler d1 execute study-atlas --remote --file=database/help-6.sql
 npx wrangler d1 execute study-atlas --remote --file=database/init.sql
 ```
 
+> 早期第三阶段预览若已建过旧 `ai_providers`（Neurons 单价列），先执行一次 `database/upgrade-6.1-preview.sql`，再执行当前 `upgrade-6.1.sql`。标准 Phase 2 升级不需要该脚本。
+
 回滚：
 
 - 先部署上一版 API/Web；
-- 执行 `database/rollback-6.0.sql` 恢复旧 `word_book` 形状；
+- 执行 `database/rollback-6.0.sql` 恢复旧 `word_book` 形状；如只回退第三阶段，执行 `database/rollback-6.1.sql` 删除 AI 表；
 - 新表默认保留以保护 `word_events`/能力历史；如需物理删除，先备份后按脚本注释执行。
 
 ## 4. 已知问题
