@@ -40,7 +40,7 @@
 | 记单词首页 | `assets/02-word-home.png` |
 | 初识发牌 | `assets/03-deal-front.png`、`04-deal-back.png` |
 | 英选中/中选英 | `assets/05-meaning-en-zh.png`、`05-meaning-zh-en.png` |
-| 拼写/回忆/听音/听写/语境 | `assets/05-spelling.png`、`05-recall.png`、`05-audio-word.png`、`05-audio-meaning.png`、`05-dictation.png`、`05-context.png` |
+| 拼写/回忆/听音/听写/语境/自然拼读 | `assets/05-spelling.png`、`05-recall.png`、`05-audio-word.png`、`05-audio-meaning.png`、`05-dictation.png`、`05-context.png`、`05-phonics.png` |
 | 结算 | `assets/06-receipt.png` |
 | 统计/日历 | `assets/07-stats.png`、`08-calendar.png` |
 | 全局设置/AI 接入 | `assets/09-settings.png`、`10-settings-ai.png` |
@@ -55,6 +55,8 @@
 ![初识卡牌](assets/03-deal-front.png)
 
 ![英选中](assets/05-meaning-en-zh.png)
+
+![自然拼读](assets/05-phonics.png)
 
 ![学习结算](assets/06-receipt.png)
 

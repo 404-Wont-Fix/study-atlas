@@ -37,7 +37,7 @@
 | `07-gamification-research.md` | 六种玩法所需数据、能力映射、确定性题目与实施前置条件 |
 | `08-technical-debt.md` | 按 P0–P3 分级的问题、位置、影响与处理建议 |
 | `09-engineering-opinion.md` | 工程负责人独立意见与对开发顺序的不同意见 |
-| `assets/` | 本轮在本地真实运行界面截取的 19 张测试数据截图 |
+| `assets/` | 本轮在本地真实运行界面截取的 20 张测试数据截图 |
 
 ## 当前验证摘要
 
@@ -59,7 +59,7 @@
 - `assets/02-word-home.png`：记单词首页
 - `assets/03-deal-front.png`、`04-deal-back.png`：初识发牌正反面
 - `assets/05-meaning-en-zh.png`、`05-meaning-zh-en.png`：英选中/中选英
-- `assets/05-spelling.png`、`05-recall.png`、`05-audio-word.png`、`05-audio-meaning.png`、`05-dictation.png`、`05-context.png`：其余题型
+- `assets/05-spelling.png`、`05-recall.png`、`05-audio-word.png`、`05-audio-meaning.png`、`05-dictation.png`、`05-context.png`、`05-phonics.png`：其余题型
 - `assets/06-receipt.png`：学习结算
 - `assets/07-stats.png`：学习统计
 - `assets/08-calendar.png`：学习日历
