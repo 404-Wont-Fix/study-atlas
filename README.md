@@ -60,6 +60,7 @@ python tests/phase2-ui.py
 - 模型按官方定价表允许列表配置；默认 `@cf/qwen/qwen3.8-27b`，不可核算的 Workers 模型禁用。详见 `docs/phase3-ai-research.md`。
 - 个性化与硬编码审计见 `docs/personalization-audit.md`。
 - 迁移执行 `database/upgrade-6.1.sql`；示例绑定见 `wrangler.toml.example`。Mock 测试为 `node tests/ai-service.mjs`、`node tests/ai-providers.mjs`、`node tests/phase3-migration.mjs`；未授权的真实绑定冒烟会标记 BLOCKED。
+- 第三阶段技术交底与真实界面截图：`docs/technical-handover/00-overview.md`。
 
 ## 5.3 · 词汇夜航
 
