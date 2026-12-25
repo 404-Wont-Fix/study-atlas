@@ -5,7 +5,7 @@ async function insights(){
  const data=await api('insights?days='+timeSpan+'&s='+encodeURIComponent(sub))
  if(page!==5)return ''
  insightData=data
- return '<button class=inkLaunch data-lab=report>词汇学习分析 ↗</button>'+atlas4(data)
+ return atlas4(data)
 }
 function insightAction(a,v){
  if(a==='ixTime'){timeSpan=+v;return go(5)}
@@ -14,6 +14,9 @@ function insightAction(a,v){
  chapter=+v;$('#view').innerHTML=atlas4(insightData)
 }
 function atlas4(d){
+ return '<div class=twin7><button class="islandGate reportGate" data-lab=exam>'+Voyage.scene('choice')+'<span><b>试卷研究室</b>题型表现 · 知识点复测</span><i>看分析 ↗</i></button><button class="islandGate reportGate"  data-lab=report>'+Voyage.scene('report')+'<span><b>词汇观星台</b>独立正确率 · 薄弱词复练</span><i>看分析 ↗</i></button></div>'+insightContent(d)
+}
+function insightContent(d){
  const {current,from,prior,exams,tools,clock,types,marks,words,hard,points}=d
  const selected=x=>x.day>=from,previous=x=>x.day<from&&x.day>=prior
  const duration=clock.concat(tools),range=duration.filter(selected),ex=exams.filter(selected),old=exams.filter(previous)

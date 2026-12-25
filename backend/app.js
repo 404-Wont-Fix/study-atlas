@@ -37,7 +37,7 @@ const EVENT_COLUMNS=['event_key','batch','session_id','round_id','entry_type','e
 function eventInsert(){
   return `INSERT INTO word_events(${EVENT_COLUMNS.join(',')}) SELECT ${EVENT_COLUMNS.map(c=>`value->>'${c}'`).join(',')} FROM json_each(?)`
 }
-const tables=['subjects','points','attempts','responses','tasks','audit','system_meta','doubts','vocabulary','exam_clock','exam_plans','exam_pin','learning_batches','day_marks','lesson_notes','word_path','study_receipt','papers','reviews','corrections','word_ability','word_meta','word_events','learning_sessions','learner_settings','phrases','phrase_ability','word_forms','word_contexts','vocabulary_occurrences','event_evidence','game_attempts'];
+const tables=['subjects','points','attempts','responses','tasks','audit','system_meta','doubts','vocabulary','exam_clock','exam_plans','exam_pin','learning_batches','day_marks','lesson_notes','word_path','study_receipt','papers','reviews','corrections','word_ability','word_meta','word_events','learning_sessions','learner_settings','phrases','phrase_ability','word_forms','word_contexts','vocabulary_occurrences','event_evidence','game_attempts','repair_events'];
 export default {
  async fetch(req,env) {
   const url=new URL(req.url),origin=req.headers.get('Origin');let path=url.pathname.slice(5);
@@ -52,7 +52,7 @@ export default {
     }
     if(req.method==='OPTIONS') return reply({});
     check(allow(req.headers.get('CF-Connecting-IP')||'local'),'请求频繁，请稍后重试',429);
-    if(url.pathname==='/'||url.pathname==='/api/health') return reply({service:'study-atlas-api',version:'1.0',api:1,release:'6.2.0-rc.1'});
+    if(url.pathname==='/'||url.pathname==='/api/health') return reply({service:'study-atlas-api',version:'1.0',api:1,release:'7.0.0-rc.1'});
     check(url.pathname.startsWith('/api/'),'接口不存在',404);
     const post=req.method==='POST';
     check(post||req.method==='GET','方法无效',405);
@@ -63,7 +63,7 @@ export default {
       const access=await first('SELECT digest FROM atlas_ai_access WHERE singleton=1');
       check(access && await hash(auth.slice(7))===access.digest,'AI 密钥无效或已撤销',401);
       path=path.slice(3);
-      const routes=post?['words','publish','subject','category','regrade']:['folio','insights','calendar','skills','words','check','subjects','context','papers','paper','attempts','answers','report','shelf','catalog','mistakes','point'];
+      const routes=post?['words','publish','subject','category','regrade']:['brief','review-slice','folio','insights','calendar','skills','words','check','subjects','context','papers','paper','attempts','answers','report','shelf','catalog','mistakes','point'];
       check(routes.includes(path),'此操作不向 AI 开放',403);
     }else{
     check(/^Bearer sy1_[a-f0-9]{64}$/.test(auth),'请检查拾页 Token',401);
@@ -100,6 +100,74 @@ export default {
     }
     const param=k=>url.searchParams.get(k), off=Number(param('offset')||0);
     check(Number.isSafeInteger(off)&&off>=0);
+    if(path==='brief'&&!post){
+      const s=param('s')
+      if(!s)return reply({subjects:await all('SELECT s,name FROM subjects ORDER BY s')})
+      const x=await first('SELECT * FROM v_tutor7 WHERE s=?',s)
+      check(x,'学科不存在',404)
+      for(const k of ['recent','focus','pending','repairs','week','due','games']){
+        if(x[k]==null)delete x[k];else x[k]=JSON.parse(x[k])
+      }
+      const rev=(await hash(JSON.stringify(x))).slice(0,24)
+      if(param('rev')===rev)return reply({s,rev,unchanged:true})
+      return reply({...x,rev})
+    }
+    if(path==='review-slice'&&!post){
+      const s=param('s'),id=param('id'),k=param('k')||'',i=param('i')
+      check(s,'需要学科代码')
+      const args=[s],filters=['s=?']
+      if(param('days')){
+        const days=+param('days');check([7,28,90].includes(days))
+        filters.push("date(created,'+8 hours')>=?");args.push(new Date(Date.now()+28800000-(days-1)*86400000).toISOString().slice(0,10))
+      }
+      if(id){filters.push('id=?');args.push(id)}
+      if(i!==null&&i!==undefined&&i!==''){
+        check(id&&Number.isInteger(+i)&&+i>=0)
+        filters.push('i=?');args.push(+i)
+      }else filters.push("(earned=0 OR c='guessed')")
+      if(k){filters.push("EXISTS(SELECT 1 FROM json_each(question,'$.tags') WHERE value=?)");args.push(k)}
+      const fields=isAI?"id,i,p,v,q,c,earned,chosen,substr(question->>'stem',1,180) stem,question->'$.tags' tags,question->'$.a' answer":"id,i,p,v,q,c,earned,chosen,pair,created,question,json_extract(groups_md,'$.'||json_quote(json_extract(question,'$.g'))) material"
+      const size=isAI?6:10
+      const rows=await all('SELECT '+fields+' FROM v_ai_attempt_details WHERE '+filters.join(' AND ')+' ORDER BY seq DESC,i LIMIT ? OFFSET ?',...args,size+1,off)
+      return reply({rows:rows.slice(0,size),next:rows.length>size?off+size:null})
+    }
+    if(!isAI&&path==='repair'&&post){
+      const {nonce,id,i,ok,assisted}=data
+      check(typeof nonce==='string'&&/^[a-f0-9-]{36}$/.test(nonce)&&typeof id==='string'&&Number.isInteger(i)&&typeof ok==='boolean'&&typeof assisted==='boolean')
+      await stmt('INSERT OR IGNORE INTO repair_events(nonce,attempt,idx,revision,ok,assisted) SELECT ?,id,i,revision,?,? FROM grades WHERE id=? AND i=?',nonce,+ok,+assisted,id,i).run()
+      check(await first('SELECT 1 FROM repair_events WHERE nonce=? AND attempt=? AND idx=? AND ok=? AND assisted=?',nonce,id,i,+ok,+assisted),'请刷新原卷后重试',409)
+      return reply({ok:true})
+    }
+    if(!isAI&&path==='ai-ledger'&&!post){
+      return reply({rows:await all(`SELECT r.task,r.updated,r.status,r.error,r.model,r.spent,u.neurons,u.input_tokens,u.output_tokens,c.currency,c.cost FROM ai_requests r LEFT JOIN ai_usage u USING(request_key) LEFT JOIN ai_cost_usage c USING(request_key) ORDER BY r.updated DESC LIMIT 16`),analytics:!!env.ANALYTICS&&env.ANALYTICS_ENABLED==='true',read:env.ANALYTICS_READ==='true'})
+    }
+    if(!isAI&&path==='practice-pool'&&!post){
+      const rows=await all(`SELECT b.id,b.word,b.meaning,b.example,b.seen,b.mastery,b.due,coalesce(m.misses,0) misses FROM word_book b LEFT JOIN
+       (SELECT entry_id,sum(CASE WHEN e.event_key IS NULL THEN 1-ok ELSE 1-solo END) misses
+        FROM word_events w LEFT JOIN event_evidence e USING(event_key)
+        WHERE w.entry_type='word' AND w.kind!='初识' AND w.day>=date('now','+8 hours','-27 days') GROUP BY entry_id) m ON m.entry_id=b.id
+       WHERE b.seen=1 ORDER BY b.seq DESC LIMIT 501 OFFSET ?`,off)
+      return reply({rows:rows.slice(0,500),next:rows.length>500?off+500:null})
+    }
+    if(!isAI&&path==='exam-map'&&!post){
+      const s=param('s')||'',days=Number(param('days')||28)
+      check([7,28,90].includes(days))
+      const start=new Date(Date.now()+28800000-(days-1)*86400000).toISOString().slice(0,10)
+      const filter=" WHERE date(created,'+8 hours')>=? AND (?='' OR s=?)"
+      const range=(sql,end)=>stmt(sql+filter+end,start,s,s)
+      const stats="count(*) n,sum(earned>0) good,sum(c='unmarked' AND earned>0) solo,sum(c='guessed') guessed,sum(c='unknown') unsure,sum(c='unmarked' AND chosen='[]') missed"
+      const result=await db.batch([
+        range('SELECT s,'+stats+' FROM grades',' GROUP BY s ORDER BY n DESC'),
+        range("SELECT question->>'t' kind,"+stats+' FROM v_ai_attempt_details',' GROUP BY kind'),
+        range("SELECT s,k,sum(n) n,sum(good) good,sum(guesses) guesses,sum(unknowns) unsure FROM evidence",' GROUP BY s,k HAVING sum(n-good+guesses)>0 ORDER BY sum(n-good+guesses) DESC LIMIT 12'),
+        range('SELECT s,id,p,title,n,good,score,total,seconds,created FROM history',' ORDER BY seq DESC LIMIT 10'),
+        range('SELECT count(*) n,sum(ok AND NOT assisted) solo FROM (SELECT r.created,r.ok,r.assisted,g.s FROM repair_events r JOIN grades g ON r.attempt=g.id AND r.idx=g.i AND g.revision=r.revision)',''),
+        range("SELECT date(created,'+8 hours') day,sum(seconds) seconds,sum(n) n,sum(good) good FROM history",' GROUP BY day ORDER BY day')
+      ])
+      const [subjects,types,topics,recent,repairs,daily]=result.map(r=>r.results)
+      return reply({start,subjects,types,topics,recent,repairs:repairs[0],daily})
+    }
+
     if(path==='ai-service/providers'&&!post){
       const config=await loadAIConfig(db)
       return reply({providers:await listProviders(db,config.defaultProviderId),defaultProviderId:config.defaultProviderId})
@@ -531,6 +599,12 @@ export default {
       return reply({ok:true})
     }
     if(path==='words'){
+      if(post&&isAI&&Array.isArray(data.rows)&&!data.words){
+        data.words=data.rows.map(r=>{
+          check(Array.isArray(r)&&r.length>=2&&r.length<=3,'每行填写单词、释义和可选例句')
+          return {word:r[0],meaning:r[1],example:r[2]||''}
+        })
+      }
       const en=await first("SELECT s FROM subjects WHERE name='英语'")
       check(en,'请先创建英语学科',409)
       if(post){
@@ -664,6 +738,18 @@ export default {
         return reply({rows:rows.slice(0,size).map(r=>({...r,chosen:JSON.parse(r.chosen),pair:JSON.parse(r.pair||'[]'),...(full?{question:JSON.parse(r.question)}:{})})),next:rows.length>size?off+size:null});
       }
       if(path==='publish'){
+        if(data.schema==='compact-1'&&Array.isArray(data.papers)){
+          data={schema:'1.0',papers:data.papers.map(b=>{
+            check(b&&Array.isArray(b.rows),'需要试题行')
+            const {rows,...meta}=b
+            return {...meta,q:rows.map((r,i)=>{
+              check(Array.isArray(r)&&r.length>=6&&r.length<=8,'题目字段不全')
+              const [t,stem,options,a,why,tags,pts=1,g]=r
+              check(Array.isArray(options)&&options.length<=26&&Array.isArray(a),'请核对选项和答案')
+              return {id:'q'+(i+1),t,stem,...(t==='fill'?{}:{o:Object.fromEntries(options.map((v,n)=>[String.fromCharCode(65+n),v]))}),a,why,tags,pts,...(g?{g}:{})}
+            })}
+          })}
+        }
         check(data.schema==='1.0'&&Array.isArray(data.papers)&&data.papers.length>0&&data.papers.length<=20,'每批 1 至 20 卷');
         const seen=new Set();
         for(const b of data.papers){
@@ -856,7 +942,7 @@ export default {
     if(path==='game-attempt'&&!isAI&&post){
       const {id,session,word,game,ok,assisted,seconds}=data
       check([id,session].every(x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x))&&typeof word==='string'&&word.length<=100)
-      check(['chunk','parts','letters','pairs','sentence','choice'].includes(game)&&typeof ok==='boolean'&&typeof assisted==='boolean'&&Number.isInteger(seconds)&&seconds>=0&&seconds<=600)
+      check(['chunk','parts','letters','pairs','sentence','choice','radio','court','town','letter','dive','speed','story'].includes(game)&&typeof ok==='boolean'&&typeof assisted==='boolean'&&Number.isInteger(seconds)&&seconds>=0&&seconds<=600)
       const r=await stmt("INSERT OR IGNORE INTO game_attempts(id,session,word_id,game,ok,assisted,seconds,day,received) SELECT ?,?,?,?,?,?,?,date('now','+8 hours'),unixepoch() WHERE EXISTS(SELECT 1 FROM vocabulary WHERE id=?)",id,session,word,game,+ok,+assisted,seconds,word).run()
       if(r.meta.changes)emit(env,'game',1,+ok,seconds)
       else check(await first('SELECT 1 FROM game_attempts WHERE id=? AND word_id=? AND game=? AND ok=? AND session=?',id,word,game,+ok,session),'练习记录冲突',409)
@@ -864,7 +950,7 @@ export default {
     }
     if(path==='backup-manifest'&&!isAI&&!post){
       const pages=await db.batch(tables.map(t=>stmt('SELECT * FROM '+t+' ORDER BY rowid LIMIT 16')))
-      return reply({tables,version:'6.2.0-rc.1',data:Object.fromEntries(tables.map((t,i)=>[t,pages[i].results]))})
+      return reply({tables,version:'7.0.0-rc.1',data:Object.fromEntries(tables.map((t,i)=>[t,pages[i].results]))})
     }
     if(path==='export'){
       const table=param('table');

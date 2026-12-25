@@ -1,4 +1,4 @@
-> **当前版本 6.2.0-rc.1**　请先读 [升级与使用说明](RELEASE-6.2.md) 和 [本地验证结果](verification/results.txt)。以下为历史记录。正式环境未更新。
+> **当前版本 7.0.0-rc.1**　[万象书境与升级说明](RELEASE-7.md) · [GPT 教学快速通道](web/ai/study-atlas/references/quick7.md) · [测试清单](verification/v7.txt)
 
 # 拾页 · Study Atlas
 

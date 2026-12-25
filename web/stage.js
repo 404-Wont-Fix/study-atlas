@@ -25,12 +25,17 @@ function receipt4(r){
  const a=rows.filter(e=>e.kind===k)
  return a.length?'<div class=tally5><b>'+k+'</b>'+bar(a.filter(e=>e.ok).length*100/a.length)+'<span>'+a.filter(e=>e.ok).length+'/'+a.length+'　独立 '+a.filter(e=>e.solo).length+'</span></div>':''
  }).join('')
- return '<div class="work4 finale5"><div class=album5><article><small>ATLAS　 /　 '+studyDay()+'</small><h2>'+(incomplete?'中途停靠':rows.length?'本轮收官':'初见留影')+'</h2><div class=seal5>✦<b>'+words.length+'</b>词</div><p>新词 '+fresh+'　 ·　复习 '+(words.length-fresh)+'　 ·　'+time(sum(r.history,'seconds'))+'</p><div class=names5>'+words.map(w=>'<span>'+E(w.word)+'</span>').join('')+'</div></article><article><small>FIELD NOTES　 /　 07</small><h3>'+(rows.length?'练习记录':'翻过的词卡')+'</h3>'+'<p>完成 '+r.history.length+' 项 · 剩余 '+(r.newIds.length-r.seen.length+r.queue.length-(r.lock?1:0))+' 项 · 未接触 '+new Set(r.words.filter(w=>!r.history.some(e=>e.id===w.id)).map(w=>w.id)).size+' 词</p>'+(stats||words.map(w=>split('<b>'+E(w.word)+'</b><span>'+E(w.meaning)+'</span>')).join(''))+'<hr>'+(rows.length?'<p>猜测 '+rows.filter(e=>e.guess).length+'　提示 '+rows.filter(e=>e.help).length+'　搁置 '+rows.filter(e=>e.skip).length+'</p><p>待强化　'+(weak.map(x=>E(x.word+' · '+x.kind+' '+(x.error||'辅助完成'))).join('，')||'本轮无薄弱项')+'</p><p>新增达标　'+(r.passed?.map(E).join('、')||'暂无')+'</p>':'<p>翻卡只记录接触。下次试着遮住释义回想。</p>')+(pending.length?'<p>尚未全部达标　'+pending.map(w=>E(w.word)).join('、')+'</p>':'')+'<strong>下次复习　'+date4(r.nextDue)+'</strong><p>初识与同轮练习不计独立；同日满足独立条件可到 L2，跨日稳定验证才到 L3。</p><p>'+(r.events.length?'同步未完成 · 已保留本机记录':r.history.length?'✓ 已同步':'没有产生记录')+'</p></article></div>'+row(r.events.length?btn('重试同步','fxEnd','primary')+btn('查看冲突处理','fxConflict'):(words.length?btn('新一轮复测 →','fxPass')+btn('继续强化本轮词','nxAgain')+btn('结合历史词复习','nxHistory'):'')+btn('结束本次学习','fxDone','primary')+(weak.length?btn('只练薄弱项','fxWeak'):'')+btn('个人词库','fxBook'))+'</div>'
+ return '<div class="work4 finale5"><div class=album5><article><small>ATLAS　 /　 '+studyDay()+'</small><h2>'+(incomplete?'中途停靠':rows.length?'本轮收官':'初见留影')+'</h2><div class=seal5>✦<b>'+words.length+'</b>词</div><p>新词 '+fresh+'　 ·　复习 '+(words.length-fresh)+'　 ·　'+time(sum(r.history,'seconds'))+'</p><div class=names5>'+words.map(w=>'<span>'+E(w.word)+'</span>').join('')+'</div></article><article><small>FIELD NOTES　 /　 07</small><h3>'+(rows.length?'练习记录':'翻过的词卡')+'</h3>'+'<p>完成 '+r.history.length+' 项 · 剩余 '+(r.newIds.length-r.seen.length+r.queue.length-(r.lock?1:0))+' 项 · 未接触 '+new Set(r.words.filter(w=>!r.history.some(e=>e.id===w.id)).map(w=>w.id)).size+' 词</p>'+(stats||words.map(w=>split('<b>'+E(w.word)+'</b><span>'+E(w.meaning)+'</span>')).join(''))+'<hr>'+(rows.length?'<p>猜测 '+rows.filter(e=>e.guess).length+'　提示 '+rows.filter(e=>e.help).length+'　搁置 '+rows.filter(e=>e.skip).length+'</p><p>待强化　'+(weak.map(x=>E(x.word+' · '+x.kind+' '+(x.error||'辅助完成'))).join('，')||'本轮无薄弱项')+'</p><p>新增达标　'+(r.passed?.map(E).join('、')||'暂无')+'</p>':'<p>翻卡只记录接触。下次试着遮住释义回想。</p>')+(pending.length?'<p>尚未全部达标　'+pending.map(w=>E(w.word)).join('、')+'</p>':'')+'<strong>下次复习　'+date4(r.nextDue)+'</strong><p>初识与同轮练习不计独立；同日满足独立条件可到 L2，跨日稳定验证才到 L3。</p><p>'+(r.events.length?'同步未完成 · 已保留本机记录':r.history.length?'✓ 已同步':'没有产生记录')+'</p></article></div>'+row(r.events.length?btn('重试同步','fxEnd','primary')+btn('查看冲突处理','fxConflict'):(words.length?btn('新一轮复测 →','fxPass')+btn('继续强化本轮词','nxAgain')+'<button type=button data-lab=recent data-words="'+E(JSON.stringify(words.map(w=>w.id)))+'">用本轮词去闯关 ↗</button>'+btn('结合历史词复习','nxHistory'):'')+btn('结束本次学习','fxDone','primary')+(weak.length?btn('只练薄弱项','fxWeak'):'')+btn('个人词库','fxBook'))+'</div>'
 }
 let bells5
 function burst5(ok){
  const root=$('.work4')
  if(!root)return
+ chimeIsland(ok)
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ shower6(root,ok)
+}
+function chimeIsland(ok){
  if(ls.chime5==='yes'&&window.AudioContext){
  const c=bells5??=new AudioContext()
  ;(ok?[523,659,784]:[260,185]).forEach((f,i)=>{
@@ -38,8 +43,6 @@ function burst5(ok){
  o.frequency.value=f;g.gain.setValueAtTime(.09*voice6.effect,t);g.gain.exponentialRampToValueAtTime(.0001,t+.23);o.connect(g).connect(c.destination);o.start(t);o.stop(t+.24)
  })
  }
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
- shower6(root,ok)
 }
 document.addEventListener('input',e=>{
  if(e.target.id!=='transcript'||!$('.writer5'))return

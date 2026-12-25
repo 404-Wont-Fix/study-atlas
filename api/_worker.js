@@ -2559,25 +2559,27 @@ async function overview(db, days) {
   const start = new Date(Date.now() + 288e5 - (days - 1) * 864e5).toISOString().slice(0, 10);
   const query = (q) => db.prepare(q).bind(start);
   const where = " FROM word_events w LEFT JOIN event_evidence e USING(event_key) WHERE w.day>=? AND w.entry_type='word' AND w.kind!='\u521D\u8BC6' ";
-  const [daily, stats, games, skills, weak, followup] = await db.batch([
+  const [daily, stats, games, skills, weak, followup, forecast, levels] = await db.batch([
     query("SELECT day,count(*) n,sum(seconds) seconds,sum(ok) good" + where + " GROUP BY day ORDER BY day"),
     query(`SELECT count(DISTINCT day) days,count(DISTINCT session_id) sessions,count(DISTINCT entry_id) words,
- count(*) n,sum(ok) good,sum(solo) independent,sum(seconds) seconds,sum(retry) retries,sum(helped) hints,sum(guessed) guesses,
+ count(*) n,sum(ok) good,sum(CASE WHEN e.event_key IS NOT NULL THEN solo END) independent,sum(seconds) seconds,sum(retry) retries,sum(helped) hints,sum(guessed) guesses,
  sum(CASE WHEN retry=0 THEN ok END) first_good,count(*) FILTER(WHERE retry=0) first_n,count(e.event_key) known,
  (SELECT count(*) FROM word_meta WHERE mastery>=4) mastered,
  (SELECT count(*) FROM word_ability WHERE due>0 AND due<=unixepoch() AND ability IN ('meaning_en_zh','meaning_zh_en','context')) due` + where),
-    query("SELECT game,count(*) n,sum(ok) good,sum(assisted) assists FROM game_attempts WHERE day>=? GROUP BY game"),
-    query("SELECT ability,count(*) n,sum(solo) good" + where + " GROUP BY ability ORDER BY avg(solo),n DESC"),
-    query("SELECT entry_id id,sum(1-solo) misses" + where + " GROUP BY entry_id HAVING misses>0 ORDER BY misses DESC LIMIT 30"),
+    query("SELECT game,count(*) n,sum(ok) good,sum(ok AND NOT assisted) solo,sum(seconds) seconds,sum(assisted) assists FROM game_attempts WHERE day>=? GROUP BY game"),
+    query("SELECT ability,count(*) n,sum(ok) good,count(e.event_key) known,sum(CASE WHEN e.event_key IS NOT NULL THEN solo END) independent" + where + " GROUP BY ability ORDER BY avg(ok),n DESC"),
+    query("SELECT entry_id id,sum(CASE WHEN e.event_key IS NULL THEN 1-ok ELSE 1-solo END) misses" + where + " GROUP BY entry_id HAVING misses>0 ORDER BY misses DESC LIMIT 30"),
     query(`WITH per_word AS (
   SELECT word_id,day,max(received) last FROM game_attempts WHERE day>=? GROUP BY word_id,day
  ), next_day AS (
   SELECT p.word_id,p.day,(SELECT w.solo FROM word_events w JOIN event_evidence e USING(event_key)
     WHERE w.word_id=p.word_id AND w.day=date(p.day,'+1 day') AND w.ability IN ('meaning_en_zh','meaning_zh_en','context')
     AND e.retry=0 ORDER BY w.at,w.seq LIMIT 1) AS recalled FROM per_word p
- ) SELECT count(recalled) n,sum(recalled) good FROM next_day`)
+ ) SELECT count(recalled) n,sum(recalled) good FROM next_day`),
+    db.prepare("SELECT max(0,cast(julianday(date(due,'unixepoch','+8 hours'))-julianday(date('now','+8 hours')) AS INTEGER)) d,count(*) n,count(DISTINCT word_id) words FROM word_ability WHERE due>0 AND due<unixepoch(date('now','+8 hours','+30 days'),'-8 hours') GROUP BY d ORDER BY d"),
+    db.prepare("SELECT mastery,count(*) n FROM word_book WHERE seen=1 GROUP BY mastery")
   ]);
-  return { start, days, followup: followup.results[0], daily: daily.results, stats: stats.results[0], games: games.results, skills: skills.results, weak: weak.results };
+  return { start, days, forecast: forecast.results, levels: levels.results, followup: followup.results[0], daily: daily.results, stats: stats.results[0], games: games.results, skills: skills.results, weak: weak.results };
 }
 var snapshots = /* @__PURE__ */ new Map();
 async function remoteUsage(env, days) {
@@ -4380,21 +4382,21 @@ function cleanInput(task, input) {
 }
 function sentenceResult(input, value) {
   if (!object(value) || !text(value.sentence, 240) || !text(value.translation, 240)) throw resultError("\u8F93\u51FA\u7F3A\u5C11\u4F8B\u53E5\u6216\u7FFB\u8BD1");
-  if (!value.sentence.toLowerCase().includes(input.word.toLowerCase())) throw resultError("\u4F8B\u53E5\u672A\u5305\u542B\u76EE\u6807\u8BCD");
+  if (!(" " + value.sentence.toLowerCase().replace(/[^a-z'-]+/g, " ") + " ").includes(" " + input.word.toLowerCase() + " ")) throw resultError("\u4F8B\u53E5\u672A\u5305\u542B\u76EE\u6807\u8BCD");
   return { sentence: value.sentence.trim(), translation: value.translation.trim() };
 }
 var TASKS = {
   example: {
-    version: "example-v1",
+    version: "example-v2",
     maxOutputTokens: 320,
-    system: "You write one short, natural English example sentence and a concise Simplified Chinese translation for a learner. Return only JSON with sentence and translation. Never judge the learner, never invent mastery, scores, or SQL.",
+    system: 'You write one short, natural English example sentence and a concise Simplified Chinese translation for a learner. Include the exact target word as a separate word. For beginners use 3 to 10 simple words. Return exactly one JSON object {"sentence":"...","translation":"..."} without commentary or markdown. Never judge the learner, never invent mastery, scores, or SQL.',
     user: (input) => JSON.stringify(input),
     validate: (input, value) => sentenceResult(input, value)
   },
   context: {
     version: "context-v1",
     maxOutputTokens: 320,
-    system: "You write one short, natural English context sentence that contains the target word and a concise Simplified Chinese translation. Return only JSON with sentence and translation. This is content only: do not grade or change learning state.",
+    system: 'You write one short, natural English context sentence that contains the target word and a concise Simplified Chinese translation. Include the exact target word as a separate word. For beginners use 3 to 10 simple words. Return exactly one JSON object {"sentence":"...","translation":"..."} without commentary or markdown. This is content only: do not grade or change learning state.',
     user: (input) => JSON.stringify(input),
     validate: (input, value) => sentenceResult(input, value)
   },
@@ -4944,16 +4946,19 @@ function conservativeCost(provider, { inputTokens, maxOutputTokens }) {
   return Math.max(0, (Math.max(0, Number(inputTokens) || 0) * (Number(provider.inputPricePerM) || 0) + Math.max(0, Number(maxOutputTokens) || 0) * (Number(provider.outputPricePerM) || 0)) / 1e6);
 }
 function parseJSONResponse(raw) {
-  let value = raw?.response ?? raw?.result ?? raw;
-  if (value && typeof value === "object" && !Array.isArray(value)) value = value.response ?? value;
+  const src = raw?.result ?? raw;
+  const value = src?.choices?.[0]?.message?.content ?? src?.response ?? src?.content ?? src;
   if (typeof value !== "string") return value;
-  let text2 = value.trim();
-  text2 = text2.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
-  try {
-    return JSON.parse(text2);
-  } catch {
-    throw Object.assign(new Error("AI output is not valid JSON"), { code: "AI_INVALID_OUTPUT" });
+  const text2 = value.slice(0, 32e3).replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+  const candidates = [text2, text2.slice(text2.indexOf("{"), text2.lastIndexOf("}") + 1)];
+  for (const part of candidates) {
+    try {
+      const parsed = JSON.parse(part);
+      return typeof parsed === "string" ? JSON.parse(parsed) : parsed;
+    } catch {
+    }
   }
+  throw Object.assign(new Error("AI output is not valid JSON"), { code: "AI_INVALID_OUTPUT" });
 }
 function fallback(reason, extra = {}) {
   return { ok: true, degraded: true, cached: false, result: null, reason, ...extra };
@@ -5093,7 +5098,7 @@ async function runAITask({ db, env, task, input, requestId = "", now: now2 = Mat
   let status = "success";
   let actual = reserve;
   let result = null;
-  let reason = "";
+  let reason = "", detail = "";
   try {
     raw = await chatProvider({ env, provider, messages: prompt.messages, maxTokens: prompt.max_tokens, timeoutMs: config.timeoutMs, params: provider.params });
     usage = raw?.usage || raw?.result?.usage || null;
@@ -5106,12 +5111,13 @@ async function runAITask({ db, env, task, input, requestId = "", now: now2 = Mat
   } catch (error) {
     status = "error";
     reason = error?.code === "AI_TIMEOUT" || error?.name === "TimeoutError" ? "timeout" : error?.code === "AI_INVALID_OUTPUT" ? "invalid_output" : "provider_error";
+    if (reason === "invalid_output") detail = error.message.includes("\u76EE\u6807\u8BCD") ? "missing_word" : error.message.includes("JSON") ? "format" : "fields";
     result = null;
   }
   const writes2 = [];
   const add2 = (sql, ...args) => writes2.push(db.prepare(sql).bind(...args));
   add2("UPDATE ai_leases SET state='settled',actual=? WHERE request_key=? AND state='sent'", actual, requestKey);
-  add2("UPDATE ai_requests SET status=?,result_json=?,error=?,spent=?,updated=CURRENT_TIMESTAMP WHERE request_key=?", status, result ? JSON.stringify(result) : null, reason || null, actual, requestKey);
+  add2("UPDATE ai_requests SET status=?,result_json=?,error=?,spent=?,updated=CURRENT_TIMESTAMP WHERE request_key=?", status, result ? JSON.stringify(result) : null, detail ? "invalid_output_" + detail : reason || null, actual, requestKey);
   if (billing === "neurons") {
     add2("INSERT INTO ai_usage(request_key,user_key,task,model,period,input_tokens,output_tokens,neurons,status) VALUES(?,?,?,?,?,?,?,?,?)", requestKey, "owner", task, model, period, Number(usage?.prompt_tokens) || inputTokens, Number(usage?.completion_tokens) || 0, actual, status);
   } else {
@@ -5126,7 +5132,7 @@ async function runAITask({ db, env, task, input, requestId = "", now: now2 = Mat
     await run3(db, "DELETE FROM ai_cache WHERE cache_key IN (SELECT cache_key FROM ai_cache ORDER BY created DESC LIMIT -1 OFFSET ?)", Math.max(10, Number(config.cacheMaxEntries) || 200));
     return { ok: true, degraded: false, cached: false, result, model, usage: { prompt_tokens: Number(usage?.prompt_tokens) || inputTokens, completion_tokens: Number(usage?.completion_tokens) || 0, ...billing === "neurons" ? { neurons: actual } : { cost: actual, currency: provider.currency } }, billingType: billing, provider: { id: provider.id, kind: provider.kind, model } };
   }
-  return fallback(reason || "provider_error", { usage: billing === "neurons" ? { neurons: actual } : { cost: actual, currency: provider.currency }, billingType: billing });
+  return fallback(reason || "provider_error", { detail, estimated: !usage, usage: billing === "neurons" ? { neurons: actual } : { cost: actual, currency: provider.currency }, billingType: billing });
 }
 
 // backend/app.js
@@ -5163,7 +5169,7 @@ var EVENT_COLUMNS = ["event_key", "batch", "session_id", "round_id", "entry_type
 function eventInsert() {
   return `INSERT INTO word_events(${EVENT_COLUMNS.join(",")}) SELECT ${EVENT_COLUMNS.map((c) => `value->>'${c}'`).join(",")} FROM json_each(?)`;
 }
-var tables = ["subjects", "points", "attempts", "responses", "tasks", "audit", "system_meta", "doubts", "vocabulary", "exam_clock", "exam_plans", "exam_pin", "learning_batches", "day_marks", "lesson_notes", "word_path", "study_receipt", "papers", "reviews", "corrections", "word_ability", "word_meta", "word_events", "learning_sessions", "learner_settings", "phrases", "phrase_ability", "word_forms", "word_contexts", "vocabulary_occurrences", "event_evidence", "game_attempts"];
+var tables = ["subjects", "points", "attempts", "responses", "tasks", "audit", "system_meta", "doubts", "vocabulary", "exam_clock", "exam_plans", "exam_pin", "learning_batches", "day_marks", "lesson_notes", "word_path", "study_receipt", "papers", "reviews", "corrections", "word_ability", "word_meta", "word_events", "learning_sessions", "learner_settings", "phrases", "phrase_ability", "word_forms", "word_contexts", "vocabulary_occurrences", "event_evidence", "game_attempts", "repair_events"];
 var app_default = {
   async fetch(req, env) {
     const url = new URL(req.url), origin = req.headers.get("Origin");
@@ -5179,7 +5185,7 @@ var app_default = {
       }
       if (req.method === "OPTIONS") return reply({});
       check(allow(req.headers.get("CF-Connecting-IP") || "local"), "\u8BF7\u6C42\u9891\u7E41\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5", 429);
-      if (url.pathname === "/" || url.pathname === "/api/health") return reply({ service: "study-atlas-api", version: "1.0", api: 1, release: "6.2.0-rc.1" });
+      if (url.pathname === "/" || url.pathname === "/api/health") return reply({ service: "study-atlas-api", version: "1.0", api: 1, release: "7.0.0-rc.1" });
       check(url.pathname.startsWith("/api/"), "\u63A5\u53E3\u4E0D\u5B58\u5728", 404);
       const post = req.method === "POST";
       check(post || req.method === "GET", "\u65B9\u6CD5\u65E0\u6548", 405);
@@ -5191,7 +5197,7 @@ var app_default = {
         const access = await first3("SELECT digest FROM atlas_ai_access WHERE singleton=1");
         check(access && await hash2(auth.slice(7)) === access.digest, "AI \u5BC6\u94A5\u65E0\u6548\u6216\u5DF2\u64A4\u9500", 401);
         path = path.slice(3);
-        const routes = post ? ["words", "publish", "subject", "category", "regrade"] : ["folio", "insights", "calendar", "skills", "words", "check", "subjects", "context", "papers", "paper", "attempts", "answers", "report", "shelf", "catalog", "mistakes", "point"];
+        const routes = post ? ["words", "publish", "subject", "category", "regrade"] : ["brief", "review-slice", "folio", "insights", "calendar", "skills", "words", "check", "subjects", "context", "papers", "paper", "attempts", "answers", "report", "shelf", "catalog", "mistakes", "point"];
         check(routes.includes(path), "\u6B64\u64CD\u4F5C\u4E0D\u5411 AI \u5F00\u653E", 403);
       } else {
         check(/^Bearer sy1_[a-f0-9]{64}$/.test(auth), "\u8BF7\u68C0\u67E5\u62FE\u9875 Token", 401);
@@ -5245,6 +5251,83 @@ var app_default = {
       }
       const param = (k) => url.searchParams.get(k), off = Number(param("offset") || 0);
       check(Number.isSafeInteger(off) && off >= 0);
+      if (path === "brief" && !post) {
+        const s = param("s");
+        if (!s) return reply({ subjects: await all("SELECT s,name FROM subjects ORDER BY s") });
+        const x = await first3("SELECT * FROM v_tutor7 WHERE s=?", s);
+        check(x, "\u5B66\u79D1\u4E0D\u5B58\u5728", 404);
+        for (const k of ["recent", "focus", "pending", "repairs", "week", "due", "games"]) {
+          if (x[k] == null) delete x[k];
+          else x[k] = JSON.parse(x[k]);
+        }
+        const rev = (await hash2(JSON.stringify(x))).slice(0, 24);
+        if (param("rev") === rev) return reply({ s, rev, unchanged: true });
+        return reply({ ...x, rev });
+      }
+      if (path === "review-slice" && !post) {
+        const s = param("s"), id = param("id"), k = param("k") || "", i = param("i");
+        check(s, "\u9700\u8981\u5B66\u79D1\u4EE3\u7801");
+        const args = [s], filters = ["s=?"];
+        if (param("days")) {
+          const days = +param("days");
+          check([7, 28, 90].includes(days));
+          filters.push("date(created,'+8 hours')>=?");
+          args.push(new Date(Date.now() + 288e5 - (days - 1) * 864e5).toISOString().slice(0, 10));
+        }
+        if (id) {
+          filters.push("id=?");
+          args.push(id);
+        }
+        if (i !== null && i !== void 0 && i !== "") {
+          check(id && Number.isInteger(+i) && +i >= 0);
+          filters.push("i=?");
+          args.push(+i);
+        } else filters.push("(earned=0 OR c='guessed')");
+        if (k) {
+          filters.push("EXISTS(SELECT 1 FROM json_each(question,'$.tags') WHERE value=?)");
+          args.push(k);
+        }
+        const fields = isAI ? "id,i,p,v,q,c,earned,chosen,substr(question->>'stem',1,180) stem,question->'$.tags' tags,question->'$.a' answer" : "id,i,p,v,q,c,earned,chosen,pair,created,question,json_extract(groups_md,'$.'||json_quote(json_extract(question,'$.g'))) material";
+        const size = isAI ? 6 : 10;
+        const rows = await all("SELECT " + fields + " FROM v_ai_attempt_details WHERE " + filters.join(" AND ") + " ORDER BY seq DESC,i LIMIT ? OFFSET ?", ...args, size + 1, off);
+        return reply({ rows: rows.slice(0, size), next: rows.length > size ? off + size : null });
+      }
+      if (!isAI && path === "repair" && post) {
+        const { nonce, id, i, ok, assisted } = data;
+        check(typeof nonce === "string" && /^[a-f0-9-]{36}$/.test(nonce) && typeof id === "string" && Number.isInteger(i) && typeof ok === "boolean" && typeof assisted === "boolean");
+        await stmt("INSERT OR IGNORE INTO repair_events(nonce,attempt,idx,revision,ok,assisted) SELECT ?,id,i,revision,?,? FROM grades WHERE id=? AND i=?", nonce, +ok, +assisted, id, i).run();
+        check(await first3("SELECT 1 FROM repair_events WHERE nonce=? AND attempt=? AND idx=? AND ok=? AND assisted=?", nonce, id, i, +ok, +assisted), "\u8BF7\u5237\u65B0\u539F\u5377\u540E\u91CD\u8BD5", 409);
+        return reply({ ok: true });
+      }
+      if (!isAI && path === "ai-ledger" && !post) {
+        return reply({ rows: await all(`SELECT r.task,r.updated,r.status,r.error,r.model,r.spent,u.neurons,u.input_tokens,u.output_tokens,c.currency,c.cost FROM ai_requests r LEFT JOIN ai_usage u USING(request_key) LEFT JOIN ai_cost_usage c USING(request_key) ORDER BY r.updated DESC LIMIT 16`), analytics: !!env.ANALYTICS && env.ANALYTICS_ENABLED === "true", read: env.ANALYTICS_READ === "true" });
+      }
+      if (!isAI && path === "practice-pool" && !post) {
+        const rows = await all(`SELECT b.id,b.word,b.meaning,b.example,b.seen,b.mastery,b.due,coalesce(m.misses,0) misses FROM word_book b LEFT JOIN
+       (SELECT entry_id,sum(CASE WHEN e.event_key IS NULL THEN 1-ok ELSE 1-solo END) misses
+        FROM word_events w LEFT JOIN event_evidence e USING(event_key)
+        WHERE w.entry_type='word' AND w.kind!='\u521D\u8BC6' AND w.day>=date('now','+8 hours','-27 days') GROUP BY entry_id) m ON m.entry_id=b.id
+       WHERE b.seen=1 ORDER BY b.seq DESC LIMIT 501 OFFSET ?`, off);
+        return reply({ rows: rows.slice(0, 500), next: rows.length > 500 ? off + 500 : null });
+      }
+      if (!isAI && path === "exam-map" && !post) {
+        const s = param("s") || "", days = Number(param("days") || 28);
+        check([7, 28, 90].includes(days));
+        const start = new Date(Date.now() + 288e5 - (days - 1) * 864e5).toISOString().slice(0, 10);
+        const filter = " WHERE date(created,'+8 hours')>=? AND (?='' OR s=?)";
+        const range = (sql, end) => stmt(sql + filter + end, start, s, s);
+        const stats = "count(*) n,sum(earned>0) good,sum(c='unmarked' AND earned>0) solo,sum(c='guessed') guessed,sum(c='unknown') unsure,sum(c='unmarked' AND chosen='[]') missed";
+        const result = await db.batch([
+          range("SELECT s," + stats + " FROM grades", " GROUP BY s ORDER BY n DESC"),
+          range("SELECT question->>'t' kind," + stats + " FROM v_ai_attempt_details", " GROUP BY kind"),
+          range("SELECT s,k,sum(n) n,sum(good) good,sum(guesses) guesses,sum(unknowns) unsure FROM evidence", " GROUP BY s,k HAVING sum(n-good+guesses)>0 ORDER BY sum(n-good+guesses) DESC LIMIT 12"),
+          range("SELECT s,id,p,title,n,good,score,total,seconds,created FROM history", " ORDER BY seq DESC LIMIT 10"),
+          range("SELECT count(*) n,sum(ok AND NOT assisted) solo FROM (SELECT r.created,r.ok,r.assisted,g.s FROM repair_events r JOIN grades g ON r.attempt=g.id AND r.idx=g.i AND g.revision=r.revision)", ""),
+          range("SELECT date(created,'+8 hours') day,sum(seconds) seconds,sum(n) n,sum(good) good FROM history", " GROUP BY day ORDER BY day")
+        ]);
+        const [subjects, types, topics, recent, repairs, daily] = result.map((r) => r.results);
+        return reply({ start, subjects, types, topics, recent, repairs: repairs[0], daily });
+      }
       if (path === "ai-service/providers" && !post) {
         const config = await loadAIConfig(db);
         return reply({ providers: await listProviders(db, config.defaultProviderId), defaultProviderId: config.defaultProviderId });
@@ -5752,6 +5835,12 @@ var app_default = {
         return reply({ ok: true });
       }
       if (path === "words") {
+        if (post && isAI && Array.isArray(data.rows) && !data.words) {
+          data.words = data.rows.map((r) => {
+            check(Array.isArray(r) && r.length >= 2 && r.length <= 3, "\u6BCF\u884C\u586B\u5199\u5355\u8BCD\u3001\u91CA\u4E49\u548C\u53EF\u9009\u4F8B\u53E5");
+            return { word: r[0], meaning: r[1], example: r[2] || "" };
+          });
+        }
         const en = await first3("SELECT s FROM subjects WHERE name='\u82F1\u8BED'");
         check(en, "\u8BF7\u5148\u521B\u5EFA\u82F1\u8BED\u5B66\u79D1", 409);
         if (post) {
@@ -5915,6 +6004,18 @@ var app_default = {
           return reply({ rows: rows.slice(0, size).map((r) => ({ ...r, chosen: JSON.parse(r.chosen), pair: JSON.parse(r.pair || "[]"), ...full ? { question: JSON.parse(r.question) } : {} })), next: rows.length > size ? off + size : null });
         }
         if (path === "publish") {
+          if (data.schema === "compact-1" && Array.isArray(data.papers)) {
+            data = { schema: "1.0", papers: data.papers.map((b) => {
+              check(b && Array.isArray(b.rows), "\u9700\u8981\u8BD5\u9898\u884C");
+              const { rows, ...meta } = b;
+              return { ...meta, q: rows.map((r, i) => {
+                check(Array.isArray(r) && r.length >= 6 && r.length <= 8, "\u9898\u76EE\u5B57\u6BB5\u4E0D\u5168");
+                const [t, stem, options, a, why, tags, pts = 1, g] = r;
+                check(Array.isArray(options) && options.length <= 26 && Array.isArray(a), "\u8BF7\u6838\u5BF9\u9009\u9879\u548C\u7B54\u6848");
+                return { id: "q" + (i + 1), t, stem, ...t === "fill" ? {} : { o: Object.fromEntries(options.map((v2, n) => [String.fromCharCode(65 + n), v2])) }, a, why, tags, pts, ...g ? { g } : {} };
+              }) };
+            }) };
+          }
           check(data.schema === "1.0" && Array.isArray(data.papers) && data.papers.length > 0 && data.papers.length <= 20, "\u6BCF\u6279 1 \u81F3 20 \u5377");
           const seen = /* @__PURE__ */ new Set();
           for (const b of data.papers) {
@@ -6134,7 +6235,7 @@ var app_default = {
       if (path === "game-attempt" && !isAI && post) {
         const { id, session, word: word2, game, ok, assisted, seconds } = data;
         check([id, session].every((x) => typeof x === "string" && /^[a-f0-9-]{36}$/.test(x)) && typeof word2 === "string" && word2.length <= 100);
-        check(["chunk", "parts", "letters", "pairs", "sentence", "choice"].includes(game) && typeof ok === "boolean" && typeof assisted === "boolean" && Number.isInteger(seconds) && seconds >= 0 && seconds <= 600);
+        check(["chunk", "parts", "letters", "pairs", "sentence", "choice", "radio", "court", "town", "letter", "dive", "speed", "story"].includes(game) && typeof ok === "boolean" && typeof assisted === "boolean" && Number.isInteger(seconds) && seconds >= 0 && seconds <= 600);
         const r = await stmt("INSERT OR IGNORE INTO game_attempts(id,session,word_id,game,ok,assisted,seconds,day,received) SELECT ?,?,?,?,?,?,?,date('now','+8 hours'),unixepoch() WHERE EXISTS(SELECT 1 FROM vocabulary WHERE id=?)", id, session, word2, game, +ok, +assisted, seconds, word2).run();
         if (r.meta.changes) emit(env, "game", 1, +ok, seconds);
         else check(await first3("SELECT 1 FROM game_attempts WHERE id=? AND word_id=? AND game=? AND ok=? AND session=?", id, word2, game, +ok, session), "\u7EC3\u4E60\u8BB0\u5F55\u51B2\u7A81", 409);
@@ -6142,7 +6243,7 @@ var app_default = {
       }
       if (path === "backup-manifest" && !isAI && !post) {
         const pages = await db.batch(tables.map((t) => stmt("SELECT * FROM " + t + " ORDER BY rowid LIMIT 16")));
-        return reply({ tables, version: "6.2.0-rc.1", data: Object.fromEntries(tables.map((t, i) => [t, pages[i].results])) });
+        return reply({ tables, version: "7.0.0-rc.1", data: Object.fromEntries(tables.map((t, i) => [t, pages[i].results])) });
       }
       if (path === "export") {
         const table = param("table");

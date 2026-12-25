@@ -251,7 +251,7 @@ return '<div class=p-local>'+row(icon(1)+'<span>已缓存试卷</span><strong>'+
 }
 async function settings(){
 let cached=(await local('getAll','p:')).length
-return '<div class=prefs><button class=inkLaunch data-lab=ai>智能学习 · 模型与预算</button><section class="p-panel p-preferences"><div class=p-title><h2>学习偏好</h2><small>'+icon(11)+' 自动保存到本机</small></div><h3>界面主题</h3><div class=p-swatches>'+swatch('light','浅色')+swatch('dark','深色')+swatch('auto','跟随系统')+'</div><h3>默认答题方式</h3><div class=p-layouts>'+layoutOption('one','逐题模式','每次专注一道题')+layoutOption('all','整卷模式','每页 10 题，随时切换')+'</div><small>新试卷使用此设置，已有草稿保留上次的答题方式。</small></section>'+source()+audioPanel6()+aiPanel()+'<section class="p-panel p-storage"><div class=p-title><h2>本机与备份</h2>'+btn(prefIcon('M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',16)+'导出学习记录','backup','p-export')+'</div><div id=vault>'+vaultRows(cached)+'</div><small>清除试卷缓存会保留草稿。请勿在交卷前清除浏览器站点数据。</small></section><section class="p-panel p-links"><h2>使用手册</h2>'+btn(icon(6)+'如何让 AI 出卷 <span>→</span>','guide')+'<a target="_blank" rel=noopener href="/ai/">'+icon(4)+'AI 使用目录 <span>↗</span></a><a target="_blank" rel=noopener href="/README.md">'+icon(1)+'操作与部署文档 <span>↗</span></a><a href="/LICENSE" target="_blank" rel=noopener>原作者 404-Wont-Fix · MIT <span>↗</span></a></section></div>'
+return '<div class=prefs><div class=examDoors><button data-lab=prefs7>学习计划与场景</button><button data-lab=ledger7>AI 用量与诊断</button><button data-lab=handoff7>GPT 教学衔接</button></div><button class="islandGate aiGate" data-lab=ai>'+Voyage.scene('ai')+'<span><b>发条工坊</b>智能学习 · 模型与预算</span><i>管理 ↗</i></button><section class="p-panel p-preferences"><div class=p-title><h2>学习偏好</h2><small>'+icon(11)+' 自动保存到本机</small></div><h3>界面主题</h3><div class=p-swatches>'+swatch('light','浅色')+swatch('dark','深色')+swatch('auto','跟随系统')+'</div><h3>默认答题方式</h3><div class=p-layouts>'+layoutOption('one','逐题模式','每次专注一道题')+layoutOption('all','整卷模式','每页 10 题，随时切换')+'</div><small>新试卷使用此设置，已有草稿保留上次的答题方式。</small></section>'+source()+audioPanel6()+aiPanel()+'<section class="p-panel p-storage"><div class=p-title><h2>本机与备份</h2>'+btn(prefIcon('M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',16)+'导出学习记录','backup','p-export')+'</div><div id=vault>'+vaultRows(cached)+'</div><small>清除试卷缓存会保留草稿。请勿在交卷前清除浏览器站点数据。</small></section><section class="p-panel p-links"><h2>使用手册</h2>'+btn(icon(6)+'如何让 AI 出卷 <span>→</span>','guide')+'<a target="_blank" rel=noopener href="/ai/">'+icon(4)+'AI 使用目录 <span>↗</span></a><a target="_blank" rel=noopener href="/README.md">'+icon(1)+'操作与部署文档 <span>↗</span></a><a href="/LICENSE" target="_blank" rel=noopener>原作者 404-Wont-Fix · MIT <span>↗</span></a></section></div>'
 }
 
 function download(obj){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}));a.download='study-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
@@ -385,7 +385,7 @@ if(a==='refresh'&&page===10&&readRound()&&!readRound().paused)return toast('本�
 if(a==='nav'){const dlg=$('dialog');if(dlg?.open)dlg.close();if(page!==8&&i!==1&&typeof scratchDiscard==='function')scratchDiscard();if(i===10)browsing=false;if(i===12)datePick=studyDay();if(page===8&&!D.pending)await save();reset();if([0,3,4,6].includes(i))sub='';return go(i)}
 if(a==='past'){reset();query=v;return go(2)}
 if(a==='start'){reset();busy=true;try{await start(v)}finally{busy=false}return}
-if(a==='result'){reset();currentId=v;return go(9)}
+if(a==='result'){if($('dialog').open)$('dialog').close();reset();currentId=v;return go(9)}
 if(a==='point'||a==='evidence'){
  if(a==='point'){
  const x=cache.mastery[i];cache.evidence={key:x.k,rows:await api('point?s='+encodeURIComponent(x.s)+'&k='+encodeURIComponent(x.k))};i=0
@@ -682,7 +682,7 @@ function shell(){
  const mini=ls.getItem('desk.nav')==='mini'||(!ls.getItem('desk.nav')&&innerWidth<=1160)
  const nav=[0,12,1,2,3,4,10,11,5,6,7].map((i,j)=>btn(icon(i>=10?i+2:i)+'<span>'+labels[i]+'</span><i>'+serial(j)+'</i>','nav:'+i,(i===active?'here ':'')+(i===10&&!english()?'mutedWord':''),'aria-label="'+labels[i]+'" title="'+labels[i]+'"')).join('')
  const mobileTabs='<nav class=mobileTabs aria-label=主导航>'+[[0,'学习桌'],[1,'试卷夹'],[10,'记单词'],[5,'学习统计']].map(([i,label])=>btn(icon(i>=10?i+2:i)+'<span>'+label+'</span>','nav:'+i,(i===active?'here':''),'aria-label="'+label+'"')).join('')+btn('<span class=mobileMore>⋯</span><span>更多</span>','more',([0,1,10,5].includes(active)?'':'here'),'aria-label="更多"')+'</nav>'
- root.innerHTML='<div class="studio screen'+page+(mini?' mini':'')+'"><aside class=indexRail>'+brand+btn(mini?'»':'‹　收起目录','fold','fold','aria-expanded="'+!mini+'" aria-label="'+(mini?'展开目录':'收起目录')+'" title="'+(mini?'展开目录':'收起目录')+'"')+'<nav>'+nav+'</nav>'+btn(icon(8)+'<span>切换主题</span>','theme','shade','aria-label="切换主题"')+'</aside><div class=workspace><header class=deskHead>'+row(stampLabel('VOL. '+serial([0,12,1,2,3,4,10,11,5,6,7].indexOf(active)))+'<h1>'+E(labels[page]||names[page])+'</h1>')+row(([3,4,6].includes(page)&&sub?btn('← 学科目录','catalog','link'):'')+(selector?choose('sub',[['','全部学科'],...H.subjects.map(x=>[x.s,x.name])],sub):'')+([0,6].includes(page)?btn('＋ 新建学科','newSubject','addSubject'):'')+(page===0?dayButton():'')+(page!==7?btn(icon(9),'refresh','round','aria-label="刷新"'):''))+'</header><div id=tools></div><div id=view></div><div id=turn></div></div></div>'+mobileTabs
+ root.innerHTML='<div class="studio screen'+page+(mini?' mini':'')+'"><aside class=indexRail>'+brand+btn(mini?'»':'‹　收起目录','fold','fold','aria-expanded="'+!mini+'" aria-label="'+(mini?'展开目录':'收起目录')+'" title="'+(mini?'展开目录':'收起目录')+'"')+'<nav>'+nav+'</nav>'+btn(icon(8)+'<span>切换主题</span>','theme','shade','aria-label="切换主题"')+'</aside><div class=workspace><header class=deskHead>'+row(stampLabel('VOL. '+serial([0,12,1,2,3,4,10,11,5,6,7].indexOf(active)))+'<h1>'+E(labels[page]||names[page])+'</h1>'+window.atlasStamp(page))+row(([3,4,6].includes(page)&&sub?btn('← 学科目录','catalog','link'):'')+(selector?choose('sub',[['','全部学科'],...H.subjects.map(x=>[x.s,x.name])],sub):'')+([0,6].includes(page)?btn('＋ 新建学科','newSubject','addSubject'):'')+(page===0?dayButton():'')+(page!==7?btn(icon(9),'refresh','round','aria-label="刷新"'):''))+'</header><div id=tools></div><div id=view></div><div id=turn></div></div></div>'+mobileTabs
 }
 function pages(total,more=false,action='leaf',at=leaf){
  if(!$('#turn'))return
@@ -700,7 +700,7 @@ function dashboard(){
  const todo=H.papers.filter(p=>!count(p)||ds(p)).sort((a,b)=>(ds(b)?.updated||0)-(ds(a)?.updated||0))
  const p=todo[0],d=p&&ds(p)
  const shelf=sliceRows(H.subjects,4).map(x=>folder(x,H.subjects.indexOf(x))).join('')
- const next='<div class=daySheet>'+spine+split(stampLabel(d?'RESUME  /  续写':'UP NEXT  /  下一份练习')+btn('试卷夹 ↗','nav:1','link'))+'<h2>'+E(p?.title||'给自己出一份新练习')+'</h2><p>'+(p?E(subject(p.s))+'　·　'+p.n+' 题　·　'+(d?'已完成 '+progress(d)+' 题':'尚未开始'):'在出卷便笺里写下范围，将指令交给 AI。')+'</p>'+split(btn(p?(d?'继续答题 →':'开始答题 →'):'查收新试卷',p?'start:'+p.p:'refresh','primary')+btn('本机草稿 · '+drafts.length,'draftlist','link'))+'</div>'
+ const next='<div class=daySheet>'+spine+split(stampLabel(d?'RESUME  /  续写':'UP NEXT  /  下一份练习')+btn('试卷夹 ↗','nav:1','link'))+'<h2>'+E(p?.title||'给自己出一份新练习')+'</h2><p>'+(p?E(subject(p.s))+'　·　'+p.n+' 题　·　'+(d?'已完成 '+progress(d)+' 题':'尚未开始'):'在出卷便笺里写下范围，将指令交给 AI。')+'</p>'+split(btn(p?(d?'继续答题 →':'开始答题 →'):'查收新试卷',p?'start:'+p.p:'refresh','primary')+(english()?'<button type=button class=warmup data-lab=menu>✦ '+(localStorage.getItem(prefix+'practice-v1')?'继续闯关':'单词热身')+'</button>':'')+btn('本机草稿 · '+drafts.length,'draftlist','link'))+'</div>'
  return '<div class=homeGrid><div class=homeLeft>'+next+'<section class=lastSheet>'+split('<h3>最近交卷</h3>'+btn('全部记录 ↗','nav:2','link'))+(H.history.slice(0,2).map(record).join('')||'<p>交卷后，可从这里打开答题结果。</p>')+'</section></div>'+(H.subjects.length?slip():btn('创建第一门学科','newSubject'))+'</div>'+split('<h3>我的学科</h3>'+btn('管理档案 ↗','nav:6','link'))+'<div class=subjectRow>'+shelf+'</div>'
 }
 function papers(reuse=false){
@@ -709,7 +709,7 @@ function papers(reuse=false){
 }
 function paperItems(){
  const all=selected(H.papers).filter(p=>(p.p+p.title).toLowerCase().includes(query.toLowerCase())&&(!kind||p.type===kind)&&(!filter||({todo:!count(p)||ds(p),draft:ds(p),done:count(p)})[filter]))
- return deck(sliceRows(all,6).map(paperCard).join('')||empty('没有匹配的试卷',1),'paperShelf')
+ return '<div class=examDoors><button data-lab=exam>做题分析与专项复测 ↗</button><button data-lab=handoff7>请 GPT 出卷</button></div>'+deck(sliceRows(all,6).map(paperCard).join('')||empty('没有匹配的试卷',1),'paperShelf')
 }
 const remoteSize={errors:5,history:7,mastery:6,tasks:3}
 async function shelf(section){
@@ -742,7 +742,7 @@ async function errors(reuse=false){
  if(!sub)return directory()
  if(!reuse)$('#tools').innerHTML=row(search('题干或知识点')+choose('filter',[['','全部待巩固'],...['正常答错','猜错','猜对','主动不会','漏答'].map(t=>[t,statusLabel[t]||t])],filter))
  const rows=await shelf('errors')
- return '<div class=bindList>'+rows.map(r=>{
+ return (rows.length?'<button class="islandGate repairGate" type=button data-lab=drill>'+Voyage.scene('parts')+'<span><b>错题修复站</b>先重答，再看解析</span><i>本页 '+rows.length+' 题 →</i></button>':'')+'<div class=bindList>'+rows.map(r=>{
  const q=JSON.parse(r.question)
  return '<details class=miss><summary>'+stampLabel('Q '+serial(r.i))+'<span>'+E(q.stem)+'</span>'+answerTag(r)+'</summary><div class=inside>'+split('<small>'+E(r.p)+' · '+date(r.created)+'</small>'+btn('原卷详情 ↗','result:'+r.id,'link'))+rich(r.material)+detail(q,r,r.i)+'</div></details>'
  }).join('')+'</div>'+(rows.length?'':empty('没有符合条件的题目',3))
@@ -754,7 +754,7 @@ async function mastery(reuse=false){
  if(seq!==renderId)return ''
  if(!reuse)$('#tools').innerHTML=row(search('搜索知识点')+choose('filter',[['','所有分类'],...cats.map(c=>[c.category,c.category+' · '+c.n])],filter))
  const rows=await shelf('mastery')
- return deck(rows.map((x,i)=>card(split(stampLabel(x.category||'未分类')+btn('归类','classify:'+i,'link'))+'<h3>'+E(x.k)+'</h3>'+bar(x.n?100*x.good/x.n:0)+'<p>正确 '+x.good+' / '+x.n+'　猜测 '+x.guesses+'　不会 '+x.unknowns+'</p>'+split('<small>连续通过 '+x.streak+' / '+x.goal+'</small>'+btn('关联作答 ↗','point:'+i,'link')),'indexCard')).join('')||empty('暂无匹配知识点',4))
+ return deck(rows.map((x,i)=>card(split(stampLabel(x.category||'未分类')+btn('归类','classify:'+i,'link'))+'<h3>'+E(x.k)+'</h3>'+bar(x.n?100*x.good/x.n:0)+'<p>正确 '+x.good+' / '+x.n+'　猜测 '+x.guesses+'　不会 '+x.unknowns+'</p>'+split('<small>连续通过 '+x.streak+' / '+x.goal+'</small>'+btn('关联作答 ↗','point:'+i,'link')+(x.good<x.n||x.guesses?'<button data-lab="weakTopic:'+i+'">定向重练</button>':'')),'indexCard')).join('')||empty('暂无匹配知识点',4))
 }
 async function teaching(){
  if(!sub)return directory()
@@ -803,7 +803,7 @@ async function result(){
  $('#tools').innerHTML=split('<strong class=shortTitle>'+E(a.title)+' · v'+a.v+'</strong>'+row(choose('filter',[['','全部题目'],...labels.map(t=>[t,(statusLabel[t]||t)+' '+n(t)])],filter)+btn('返回记录','nav:2')))
  const items=rows.filter(r=>!filter||answerStatus(r)===filter)
  const detailRows=sliceRows(items,4)
- const summary=card(stampLabel('SCORE SHEET  /  成绩单')+'<div class=totalInk>'+a.score+'<small> / '+a.total+'</small></div>'+bar(a.score/a.total*100)+split('<b>得分率 '+pct(a.score,a.total)+'</b><small>'+time(a.seconds)+'</small>')+'<div class=tally>'+labels.map(t=>'<div>'+(statusLabel[t]||t)+'<b>'+n(t)+'</b></div>').join('')+'</div><div class=numbers>'+items.map((r,i)=>btn(r.i+1,'locate:'+i,(r.c==='guessed'?'guess':r.earned?'good':answerStatus(r)==='漏答'?'miss':'bad')+(Math.floor(i/4)===leaf?' currentSet':''),'title="'+(statusLabel[answerStatus(r)]||answerStatus(r))+'"')).join('')+'</div>'+changes.map(x=>'<p>重判 v'+x.revision+' · '+E(x.reason)+' · 原分 '+sum(rows,'original')+'</p>').join('')+btn('再做一次','start:'+a.p,'link'),'receipt')
+ const summary=card(stampLabel('SCORE SHEET  /  成绩单')+'<div class=totalInk>'+a.score+'<small> / '+a.total+'</small></div>'+bar(a.score/a.total*100)+split('<b>得分率 '+pct(a.score,a.total)+'</b><small>'+time(a.seconds)+'</small>')+'<div class=tally>'+labels.map(t=>'<div>'+(statusLabel[t]||t)+'<b>'+n(t)+'</b></div>').join('')+'</div><div class=numbers>'+items.map((r,i)=>btn(r.i+1,'locate:'+i,(r.c==='guessed'?'guess':r.earned?'good':answerStatus(r)==='漏答'?'miss':'bad')+(Math.floor(i/4)===leaf?' currentSet':''),'title="'+(statusLabel[answerStatus(r)]||answerStatus(r))+'"')).join('')+'</div>'+changes.map(x=>'<p>重判 v'+x.revision+' · '+E(x.reason)+' · 原分 '+sum(rows,'original')+'</p>').join('')+btn('再做一次','start:'+a.p,'link')+'<div class=examDoors>'+(rows.some(r=>!r.earned||r.c==='guessed')?'<button data-s="'+E(a.s||doc.s)+'" data-lab="fix7:'+E(id)+'">本卷错题复练</button>':'')+'<button data-lab=exam>做题分析</button><button data-lab=handoff7 data-attempt="'+E(id)+'" data-s="'+E(a.s||doc.s)+'">请 GPT 复盘</button></div>','receipt')
  return '<div class=scoreLayout>'+summary+'<div class=stack>'+(detailRows.map(r=>'<section class=resultitem id="r'+r.i+'">'+detail(doc.q[r.i],r,r.i,doc.groups)+'</section>').join('')||empty('没有此类题目'))+'</div></div>'
 }
 function subjectForm(x){

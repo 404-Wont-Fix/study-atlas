@@ -1,6 +1,6 @@
 {
   "name": "study-atlas",
-  "version": "6.2.0-rc.1",
+  "version": "7.0.0-rc.1",
   "private": true,
   "type": "module",
   "description": "Study Atlas - personal study system",

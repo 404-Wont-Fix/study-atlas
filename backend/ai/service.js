@@ -147,12 +147,18 @@ function conservativeCost(provider, {inputTokens, maxOutputTokens}) {
   return Math.max(0, (Math.max(0, Number(inputTokens) || 0) * (Number(provider.inputPricePerM) || 0) + Math.max(0, Number(maxOutputTokens) || 0) * (Number(provider.outputPricePerM) || 0)) / 1e6)
 }
 function parseJSONResponse(raw) {
-  let value = raw?.response ?? raw?.result ?? raw
-  if (value && typeof value === 'object' && !Array.isArray(value)) value = value.response ?? value
-  if (typeof value !== 'string') return value
-  let text = value.trim()
-  text = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '')
-  try { return JSON.parse(text) } catch { throw Object.assign(new Error('AI output is not valid JSON'), {code: 'AI_INVALID_OUTPUT'}) }
+  const src=raw?.result??raw
+  const value=src?.choices?.[0]?.message?.content??src?.response??src?.content??src
+  if(typeof value!=='string')return value
+  const text=value.slice(0,32000).replace(/<think>[\s\S]*?<\/think>/gi,'').trim()
+  const candidates=[text,text.slice(text.indexOf('{'),text.lastIndexOf('}')+1)]
+  for(const part of candidates){
+    try{
+      const parsed=JSON.parse(part)
+      return typeof parsed==='string'?JSON.parse(parsed):parsed
+    }catch{}
+  }
+  throw Object.assign(new Error('AI output is not valid JSON'),{code:'AI_INVALID_OUTPUT'})
 }
 
 async function callModel(env, config, payload, timeoutMs) {
@@ -310,7 +316,7 @@ export async function runAITask({db, env, task, input, requestId = '', now = Mat
   let status = 'success'
   let actual = reserve
   let result = null
-  let reason = ''
+  let reason = '',detail=''
   try {
     raw = await chatProvider({env, provider, messages: prompt.messages, maxTokens: prompt.max_tokens, timeoutMs: config.timeoutMs, params: provider.params})
     usage = raw?.usage || raw?.result?.usage || null
@@ -325,13 +331,14 @@ export async function runAITask({db, env, task, input, requestId = '', now = Mat
   } catch (error) {
     status = 'error'
     reason = error?.code === 'AI_TIMEOUT' || error?.name === 'TimeoutError' ? 'timeout' : (error?.code === 'AI_INVALID_OUTPUT' ? 'invalid_output' : 'provider_error')
+    if(reason==='invalid_output')detail=error.message.includes('目标词')?'missing_word':error.message.includes('JSON')?'format':'fields'
     result = null
   }
 
   const writes=[]
   const add=(sql,...args)=>writes.push(db.prepare(sql).bind(...args))
   add("UPDATE ai_leases SET state='settled',actual=? WHERE request_key=? AND state='sent'",actual,requestKey)
-  add("UPDATE ai_requests SET status=?,result_json=?,error=?,spent=?,updated=CURRENT_TIMESTAMP WHERE request_key=?", status, result ? JSON.stringify(result) : null, reason || null, actual, requestKey)
+  add("UPDATE ai_requests SET status=?,result_json=?,error=?,spent=?,updated=CURRENT_TIMESTAMP WHERE request_key=?", status, result ? JSON.stringify(result) : null, detail?'invalid_output_'+detail:reason || null, actual, requestKey)
   if (billing === 'neurons') {
     add('INSERT INTO ai_usage(request_key,user_key,task,model,period,input_tokens,output_tokens,neurons,status) VALUES(?,?,?,?,?,?,?,?,?)', requestKey, 'owner', task, model, period, Number(usage?.prompt_tokens) || inputTokens, Number(usage?.completion_tokens) || 0, actual, status)
   } else {
@@ -347,5 +354,5 @@ export async function runAITask({db, env, task, input, requestId = '', now = Mat
     await run(db, 'DELETE FROM ai_cache WHERE cache_key IN (SELECT cache_key FROM ai_cache ORDER BY created DESC LIMIT -1 OFFSET ?)', Math.max(10, Number(config.cacheMaxEntries) || 200))
     return {ok: true, degraded: false, cached: false, result, model, usage: {prompt_tokens: Number(usage?.prompt_tokens) || inputTokens, completion_tokens: Number(usage?.completion_tokens) || 0, ...(billing === 'neurons' ? {neurons: actual} : {cost: actual, currency: provider.currency})}, billingType: billing, provider: {id: provider.id, kind: provider.kind, model}}
   }
-  return fallback(reason || 'provider_error', {usage: billing === 'neurons' ? {neurons: actual} : {cost: actual, currency: provider.currency}, billingType: billing})
+  return fallback(reason || 'provider_error', {detail,estimated:!usage,usage: billing === 'neurons' ? {neurons: actual} : {cost: actual, currency: provider.currency}, billingType: billing})
 }

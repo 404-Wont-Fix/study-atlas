@@ -43,22 +43,22 @@ function cleanInput(task, input) {
 
 function sentenceResult(input, value) {
   if (!object(value) || !text(value.sentence, 240) || !text(value.translation, 240)) throw resultError('输出缺少例句或翻译')
-  if (!value.sentence.toLowerCase().includes(input.word.toLowerCase())) throw resultError('例句未包含目标词')
+  if (!(' '+value.sentence.toLowerCase().replace(/[^a-z'-]+/g,' ')+' ').includes(' '+input.word.toLowerCase()+' ')) throw resultError('例句未包含目标词')
   return {sentence: value.sentence.trim(), translation: value.translation.trim()}
 }
 
 export const TASKS = {
   example: {
-    version: 'example-v1',
+    version: 'example-v2',
     maxOutputTokens: 320,
-    system: 'You write one short, natural English example sentence and a concise Simplified Chinese translation for a learner. Return only JSON with sentence and translation. Never judge the learner, never invent mastery, scores, or SQL.',
+    system: 'You write one short, natural English example sentence and a concise Simplified Chinese translation for a learner. Include the exact target word as a separate word. For beginners use 3 to 10 simple words. Return exactly one JSON object {"sentence":"...","translation":"..."} without commentary or markdown. Never judge the learner, never invent mastery, scores, or SQL.',
     user: input => JSON.stringify(input),
     validate: (input, value) => sentenceResult(input, value),
   },
   context: {
     version: 'context-v1',
     maxOutputTokens: 320,
-    system: 'You write one short, natural English context sentence that contains the target word and a concise Simplified Chinese translation. Return only JSON with sentence and translation. This is content only: do not grade or change learning state.',
+    system: 'You write one short, natural English context sentence that contains the target word and a concise Simplified Chinese translation. Include the exact target word as a separate word. For beginners use 3 to 10 simple words. Return exactly one JSON object {"sentence":"...","translation":"..."} without commentary or markdown. This is content only: do not grade or change learning state.',
     user: input => JSON.stringify(input),
     validate: (input, value) => sentenceResult(input, value),
   },

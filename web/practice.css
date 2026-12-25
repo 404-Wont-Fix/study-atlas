@@ -25,3 +25,183 @@ dialog.practiceDialog{width:min(620px,95vw);padding:0;max-height:90dvh;overflow:
 .atlasPractice label{display:block;margin:8px 0}
 .atlasPractice input{display:block;width:100%;margin-top:5px}
 @media(prefers-reduced-motion:no-preference){.atlasPractice .right,.atlasPractice .wrong{animation:inkReveal .25s ease-out}@keyframes inkReveal{from{opacity:0;transform:translateY(5px)}}}
+
+html body dialog.practiceDialog{width:min(760px,95vw);max-width:100vw;max-height:94dvh;padding:0;border:0;border-radius:24px;background:var(--card);box-shadow:0 24px 100px #09162366;overscroll-behavior:contain}
+dialog.practiceDialog::backdrop{background:#101f37ad;backdrop-filter:blur(9px)}
+.atlasPractice{padding:0;border:0;--paper:color-mix(in srgb,var(--card) 92%,#eec47c);background:var(--paper)}
+.atlasPractice .logbook{padding:18px clamp(16px,4vw,34px) 25px}
+.engraving{width:100%;height:100%;display:block;overflow:hidden;position:absolute;inset:0}
+.vista{isolation:isolate;position:relative;color:#fff4d5;overflow:hidden;display:flex;align-items:center;min-height:135px;padding:16px 5%;background:var(--tone)}
+.vista:after,.land:after,.islandGate:after{content:"";position:absolute;inset:0;background:linear-gradient(95deg,#081c33de,#14203970 41%,transparent 68%);z-index:-1}
+.vista .engraving,.islandGate .engraving{z-index:-2;width:68%;left:auto;right:0;mask-image:linear-gradient(90deg,transparent,black 30%)}
+.vista h2{font:bold clamp(26px,4vw,36px)/1.2 Georgia,"Songti SC","SimSun",serif;letter-spacing:.08em;margin:8px 0 0}
+.vista small{font-size:12px;color:#ffdda4}
+.atlasPractice button[data-lab=close]{position:absolute;top:9px;right:9px;min-width:42px;padding:0;border-radius:50%;color:white;background:#14203994;border:1px solid #ffffff6b;font-size:24px;line-height:1}
+.atlasPractice button{transition:background .16s,transform .15s,box-shadow .15s;border-radius:13px;min-height:44px;touch-action:manipulation;white-space:normal}
+.atlasPractice button:active:not(:disabled){transform:translateY(2px) scale(.97)}
+.atlasPractice button.solid{background:var(--tone);color:white;border-color:transparent;box-shadow:0 3px 0 #0c2537}
+.atlasPractice button.solid:hover:not(:disabled){background:color-mix(in srgb,var(--tone),black 16%);color:white}
+.atlasPractice button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.atlasPractice button[aria-busy=true]:after{content:" …"}
+.atlasPractice .full{width:100%;margin:4px 0;min-height:51px}
+.routeHead,.leg,.deckActions,.mooring,.reviewLine{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.routeHead{margin:-8px 0 10px}
+.routeHead button{border:0;color:var(--accent);background:none}
+.mooring{padding:32px 8px;flex-wrap:wrap}
+.isles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.atlasPractice .land{border:0;position:relative;isolation:isolate;text-align:left;overflow:hidden;min-height:158px;margin:0;padding:0;background:#11263e;box-shadow:0 4px 0 #43382624}
+.land .engraving{z-index:-2;height:77%;transition:transform .5s}
+.land:after{background:linear-gradient(transparent 37%,#14213877 55%,#122236 77%)}
+.land span{position:absolute;bottom:11px;left:15px;color:#fff3db;letter-spacing:.06em}
+.land b{display:block;font:700 19px/1.45 Georgia,serif}
+.land em,.reviewLine em{font:600 12px/1.5 system-ui}
+.land em{color:#ffda92}
+.land i{position:absolute;left:11px;top:10px;font:italic 700 13px Georgia;color:#fff3d7;border:1px solid #ffffff80;border-radius:50%;background:#13253c91;width:29px;line-height:27px;text-align:center}
+@media(hover:hover){.land:hover .engraving{transform:scale(1.08)}.atlasPractice .land:hover{transform:translateY(-3px)}}
+.atlasPractice .caption{text-align:center;font-size:13px;margin:13px 0 0}
+.leg b{white-space:nowrap;font-size:13px}
+.atlasPractice progress{accent-color:var(--accent);flex:1;min-width:0;height:11px}
+.atlasPractice h3{margin:0 auto;padding:10px 0 20px;font:700 clamp(21px,4vw,31px)/1.35 Georgia,serif;white-space:normal}
+.atlasPractice .tiles{margin:0}
+.atlasPractice .tiles button{text-align:center;margin:4px 0;box-shadow:0 3px 0 var(--line);font-size:17px}
+.atlasPractice .pieces{display:flex;flex-wrap:wrap;justify-content:center;margin:12px auto;gap:8px}
+.atlasPractice .choose{display:grid;grid-template-columns:1fr 1fr;max-width:510px;gap:12px}
+.atlasPractice .pieces button{margin:0;min-height:52px;font:700 22px Georgia,serif}
+.atlasPractice .pieces [data-drag]{touch-action:none;user-select:none;cursor:grab}
+.atlasPractice .slots{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;padding:7px 3px;min-height:68px;border:2px dashed var(--line);font:14px system-ui;color:var(--soft)}
+.atlasPractice .slots button{padding:4px 7px;margin:2px;font:700 19px Georgia;color:var(--accent)}
+.atlasPractice .slots.over{border-color:var(--accent);background:var(--tint)}
+.atlasPractice .dragChip{position:fixed;pointer-events:none;transform:translate(-50%,-100%) rotate(-6deg);box-shadow:0 10px 18px #0003;font-size:20px;z-index:5}
+.atlasPractice button.gone{opacity:.15}
+.atlasPractice .match,.atlasPractice .right,.atlasPractice button.match:disabled{opacity:1;color:#125638;background:#d8f5dd;border-color:#3d9e66}
+.atlasPractice .miss,.atlasPractice .wrong,.atlasPractice button.miss:disabled{opacity:1;color:#912c2c;background:#ffe0da;border-color:#df5348}
+.atlasPractice .right,.atlasPractice .wrong{position:relative;margin:10px 0;padding:13px 16px}
+.right i{position:absolute;top:0;left:50%;width:6px;height:10px;border-radius:2px;pointer-events:none}
+.deckActions{flex-wrap:wrap;justify-content:center;gap:6px}
+.deckActions button{margin:0;font-size:14px}
+.deckActions .solid{flex:1;min-width:95px}
+.answerFoot{padding-top:12px}
+#hintText:not(:empty),#practiceNote:not(:empty){padding:10px 14px;background:var(--gold);color:var(--ink);border-radius:10px;text-align:center;margin:8px auto}
+#hintText:empty,#practiceNote:empty{display:none}
+.reviewLine{border-bottom:1px dashed var(--line);padding:12px 0}
+.reviewLine em{white-space:nowrap;color:var(--accent)}
+.reviewLine span{flex:1;font-size:14px;color:var(--soft)}
+.summary{text-align:center}
+.summary b{color:var(--accent);font:700 40px Georgia}
+.recap .deckActions{margin-top:18px}
+.atlasPractice .metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+.atlasPractice .metrics div{background:var(--card);border:1px solid var(--line)}
+.atlasPractice .bars{height:110px;align-items:stretch;background:repeating-linear-gradient(var(--line) 0 1px,transparent 1px 25%);gap:1px}
+.atlasPractice .bars i{cursor:pointer;align-self:end;min-width:0}
+.atlasPractice .bars i:hover{background:#ed914e}
+.atlasPractice textarea{display:block;width:100%;min-height:80px}
+.atlasPractice input[type=checkbox]{display:inline;width:auto;margin-right:8px}
+html body .islandGate{display:flex;position:relative;overflow:hidden;isolation:isolate;align-items:center;justify-content:space-between;text-align:left;width:100%;padding:16px 22px;border:0;border-radius:16px;background:#213254;color:#fff1cc;min-height:92px}
+.islandGate b{font:700 22px/1.6 Georgia,serif;display:block;letter-spacing:.08em}
+.islandGate span{font-size:13px}.islandGate i{background:#13243fb8;padding:7px 12px;border-radius:18px;font-style:normal}
+@media(max-width:620px){
+ html body dialog.practiceDialog{width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0;background:var(--card)}
+ .atlasPractice{min-height:100dvh;display:flex;flex-direction:column}
+ .atlasPractice .logbook{padding:14px 15px max(16px,env(safe-area-inset-bottom));flex:1;display:flex;flex-direction:column}
+ .atlasPractice.panel .logbook{display:block}
+ .vista{min-height:clamp(96px,16dvh,150px);padding-top:max(18px,env(safe-area-inset-top))}
+ .vista .engraving,.islandGate .engraving{width:94%}
+ .isles{grid-template-columns:1fr 1fr;gap:11px;flex:1}
+ .atlasPractice .land{min-height:116px}
+ .land span{left:11px;bottom:8px}
+ .land b{font-size:17px}
+ .land .engraving{width:115%;left:-12%}
+ .taskBody{flex:1;display:flex;flex-direction:column;justify-content:center}
+ .atlasPractice .pieces button{font-size:19px;min-height:45px;padding:6px 10px}
+ .atlasPractice .tiles button{font-size:16px;padding:7px}
+ .deckActions button{padding:8px 10px;flex:auto}
+ .deckActions .solid{flex-basis:100%;order:1}
+ .atlasPractice .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .atlasPractice .caption{font-size:12px}
+ .atlasPractice .slots button{min-height:40px}
+ .atlasPractice input,.atlasPractice textarea{font-size:16px}
+ html body .islandGate{padding:12px 15px}
+ .islandGate span{max-width:72%}
+}
+@media(max-height:720px){.vista{min-height:82px}.atlasPractice .land{min-height:106px}.atlasPractice .logbook{padding-block:10px}.atlasPractice .caption{margin:5px 0}.atlasPractice h3{padding:6px 0 10px}.atlasPractice .tiles button{min-height:44px}}
+@media(prefers-reduced-motion:no-preference){
+ .sails{transform-origin:0 -52px;animation:mill 26s linear infinite}
+ .floatShip{animation:lift 5s ease-in-out infinite alternate}
+ .atlasPractice .miss,.atlasPractice .wrong{animation:chide .29s ease}
+ .slots button,.land,.summary{animation:inkReveal .32s ease-out backwards}
+ .land:nth-child(even){animation-delay:.06s}
+ .land:nth-child(3n){animation-delay:.1s}
+ @keyframes mill{to{transform:rotate(360deg)}}
+ @keyframes lift{to{transform:translateY(-13px)}}
+ @keyframes chide{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+}
+@media(prefers-reduced-motion:reduce){.atlasPractice *{transition:none!important;animation:none!important}}
+
+
+html body .studio .deskHead .chapterStamp{isolation:isolate;position:relative;overflow:hidden;width:162px;height:42px;border-radius:6px;background:#192e43;border:2px solid var(--card);outline:1px solid var(--line);color:white;font-size:12px;padding:0 0 0 10px;text-align:left;box-shadow:0 2px 5px #2518001a}
+.chapterStamp .engraving{z-index:-1;mask-image:linear-gradient(90deg,transparent 10%,#0003 40%,black 72%)}
+.chapterStamp span{text-shadow:0 1px 2px #0d1f2f}
+html body .studio .warmup{background:var(--gold);font-weight:700;color:var(--ink);border:1px solid #cc923573}
+html body .studio .islandGate{height:clamp(104px,13vw,158px);margin:0 0 12px}
+html body .studio .depot5 .islandGate{margin:0}
+html body .studio .islandGate:is(.reportGate,.aiGate,.repairGate){height:105px}
+html body .studio .aiGate{grid-column:1/-1;grid-row:auto}
+html body .studio .islandGate .engraving{position:absolute;height:100%;width:min(72%,490px);left:auto;right:0}
+.atlasPractice .priceGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
+.atlasPractice .priceGrid select{display:block;margin-top:5px;width:100%}
+.atlasPractice .repairPick{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px;cursor:pointer}
+.atlasPractice .repairPick:has(:checked){background:var(--tint);border-color:var(--accent)}
+.repairPick input[type=radio],.repairPick input[type=checkbox]{margin:0;width:20px;height:20px;flex-shrink:0;accent-color:var(--accent)}
+.repairPick .rich p{margin:0;color:var(--ink)}
+.repair .rich{overflow-x:auto;max-width:100%}
+.repair .deckActions{margin-top:16px}
+html body .atlasPractice .reviewLine{flex-wrap:wrap}
+.atlasPractice .reviewLine span{min-width:65px}
+@media(max-width:960px){html body .studio .deskHead .chapterStamp{width:62px}.chapterStamp span{display:none}.chapterStamp .engraving{mask-image:none;width:135%;left:-33%}}
+@media(max-width:620px){
+ html body .studio .islandGate{height:102px}
+ html body .studio .islandGate .engraving{width:93%}
+ .islandGate:after{background:linear-gradient(90deg,#081c33ef,#142039a8 46%,transparent 79%)}
+ .islandGate span{font-size:12px}
+ .atlasPractice .mapBook{min-height:100dvh}
+ html body .studio .deskHead .chapterStamp{width:46px;height:38px;padding:0}
+ .studio .homeGrid .daySheet .split{flex-wrap:wrap}
+ html body .studio .warmup{font-size:12px;padding:7px 9px}
+}
+@media(max-width:460px){html body .studio:is(.screen0,.screen1,.screen2,.screen3,.screen4,.screen5,.screen6) .deskHead .chapterStamp{display:none}}
+@media(max-height:630px) and (max-width:620px){
+ .mapBook .land{min-height:90px}
+ .mapBook .logbook{padding-block:7px}
+ .mapBook .routeHead{margin-bottom:2px}
+ .mapBook .land b{font-size:15px}
+ .mapBook .land span{bottom:5px}
+ .mapBook .land i{left:6px;top:5px;width:23px;line-height:21px}
+ .mapBook .isles{margin-bottom:6px;gap:7px}
+ .mapBook .full{min-height:44px}
+ .mapBook .caption{line-height:1.35}
+ .inGame .deckActions .solid{flex-basis:auto}
+}
+
+html body .studio .depot5{grid-template-rows:auto auto auto auto}
+@media(min-width:901px){html body .studio .depot5{grid-template-rows:minmax(235px,1.12fr) auto minmax(266px,1fr) auto}}
+
+.pilot{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0}
+.pilot span{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:9px 15px;font-size:14px;font-weight:600}
+.pilot span:before{content:"";position:absolute;top:calc(50% - 5px);left:-6px;width:10px;height:10px;transform:rotate(45deg);background:var(--card);border:1px solid var(--line);border-width:0 0 1px 1px}
+.puffin{width:88px;height:78px;flex-shrink:0;overflow:visible}
+.summary .puffin{vertical-align:middle;margin-right:12px}
+.puffin .inkHead{transform-origin:60px 96px}
+.puffin .blink{transform-origin:70px 41px}
+.puffin.think .inkHead{transform:rotate(-8deg)}
+@media(prefers-reduced-motion:no-preference){
+ .puffin.idle .inkHead{animation:inkBreathe 3s ease-in-out alternate infinite}
+ .puffin .blink{animation:inkBlink 4.5s linear infinite}
+ .puffin.happy .inkHead{animation:inkJump .52s ease-out}
+ @keyframes inkBlink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.06)}}
+ @keyframes inkBreathe{to{transform:translateY(-2px) rotate(3deg)}}
+ @keyframes inkJump{40%{transform:translateY(-12px) rotate(8deg)}80%{transform:translateY(2px) scaleY(.95)}}
+}
+@media(max-width:620px){.pilot span{padding:8px 10px;font-size:13px}.pilot{gap:5px}.puffin{width:76px;height:67px}}
+@media(max-height:740px){.pilot{margin:5px 0}.pilot .puffin{width:56px;height:50px}.pilot span{padding:6px 9px;font-size:12px}}
+@media(max-height:610px){.inGame:has(.answerFoot [role=status]) .pilot{display:none}}
+.repairAnswer{background:var(--card);border:1px dashed var(--line);border-radius:13px;padding:15px;text-align:center;font-size:17px}
