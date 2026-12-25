@@ -89,16 +89,16 @@
 
 - 专升本 `exam` 挡位核心能力改为英选中、中选英、语境；独立回忆、拼写、听写、听音、拼读转为辅助，`plan.js` 使用 `ABILITY_PROFILES.exam`；其他挡位保留扩展入口。
 - 每日新词默认 10，允许 0–100；0 表示只复习；设置面板提供 0/5/10/15/20/30/50 快捷项与自定义输入。
-- 用户设置由单例迁移到 `learner_settings_user`，按认证 Token 哈希隔离；首次/旧配置回退默认，跨设备使用同一 Token 同步。
+- 单用户可以跨设备同步：学习数据全局、个人设置写回 `learner_settings` 单例；Token 轮换不清除学习数据或设置。`learner_settings_user` 仅保留为旧迁移兼容表，不再作为当前账户体系。
 - 当天改目标时按已完成新词扣减；词库不足报告 `shortfall`，时间不足报告 `requiredMinutes/insufficient`，不降低目标、不重置进度。
-- 测试：`tests/plan-targets.mjs` 覆盖 0/5/10/20/50/100、0 只复习、旧配置保留和其他用户行隔离；`docs/personalization-audit.md` 记录硬编码审计与多用户边界。
+- 测试：`tests/plan-targets.mjs` 覆盖 0/5/10/20/50/100、0 只复习和旧 Owner 配置保留；`docs/personalization-audit.md` 记录单用户定位与硬编码审计。
 ## 第三阶段 · Workers AI 服务层（2026-12-25）
 
-- 官方资料核对：免费 10,000 Neurons/UTC 日、Paid $0.011/1k、Text Generation 300 rpm；记录见 `docs/phase3-ai-research.md`。
-- 统一服务：`backend/ai/models.js`、`backend/ai/tasks.js`、`backend/ai/service.js`；只有 `/ai-service/task` 会触发模型。
-- 双层预算：应用共享 `appDailyNeurons` + 用户 `userDailyNeurons`；UTC 日切、调用数、并发、预留/结算、超时保守结算。
+- 官方资料核对：免费 10,000 Neurons/UTC 日、Paid $0.011/1k、Text Generation 300 rpm；默认模型 `@cf/qwen/qwen3.8-27b`；记录见 `docs/phase3-ai-research.md`。
+- 统一服务：`backend/ai/models.js`、`tasks.js`、`providers.js`、`crypto.js`、`service.js`；只有服务层触发模型，支持多服务商。
+- 单用户应用级预算 `appDailyNeurons`；UTC 日切、调用数、并发、预留/结算、超时保守结算；已取消多用户额度分配。支持 OpenAI Compatible 第三方服务商、加密 Key、模型列表/测试连接/默认切换；Gemini 原生预留，Anthropic 不支持。
 - 缓存/去重：`ai_cache`、`ai_requests`；缓存命中不调用模型，pending 重复请求直接降级。
-- 权限：`AI_ENABLED=false` 默认关闭；配置接口由 `AI_ADMIN_TOKEN`（若配置）或 Owner 控制；普通学习 Token 不能修改应用级预算/模型。
+- 权限：`AI_ENABLED=false` 默认关闭；配置接口仅 Owner Token 可修改。
 - 边界：AI 不判分、不写掌握、不改 FSRS/权限；所有失败返回 degraded，不阻断基础学习。
 - 迁移：`database/upgrade-6.1.sql`，回滚 `database/rollback-6.1.sql`；Mock 测试 `tests/ai-service.mjs`、`tests/phase3-migration.mjs`。真实绑定冒烟因无 QA Binding 标记 BLOCKED。
 
@@ -108,9 +108,9 @@
 - PASS：`node tests/smart-learning.mjs`。
 - PASS：`node tests/fsrs-intervals.mjs`。
 - PASS：`node tests/simulate-30-days.mjs`：10 新词/天，5 拼写/天，3 语境/天，85% 正确；30 天最高约 84–87 个待复习项，约 21–25 分钟，积压 0。
-- PASS：`node tests/scale-learning.mjs`：100/1000/3000 词，计划/词库查询共 17 条 SQL，本地毫秒级。
+- PASS：`node tests/scale-learning.mjs`：100/1000/3000 词，计划/词库查询共 15 条 SQL，本地毫秒级。
 - PASS：`node tests/simulate-90-days.mjs`：三档正确率、90 天、实际时间/完整到期/核心辅助积压/延期/掌握/保持率。
-- PASS：`node tests/plan-scheduler.mjs`：预算、新词目标、核心优先、辅助延后、due 不改。`plan-targets.mjs` 覆盖 0/5/10/20/50/100 与旧配置。`ai-service.mjs` 覆盖 AI 预算/缓存/并发/降级；`phase3-migration.mjs` 覆盖增量迁移。
+- PASS：`node tests/plan-scheduler.mjs`：预算、新词目标、核心优先、辅助延后、due 不改。`plan-targets.mjs` 覆盖 0/5/10/20/50/100 与旧配置。`ai-service.mjs` 覆盖 AI 预算/缓存/并发/降级；`ai-providers.mjs` 覆盖服务商/加密/模型/切换；`phase3-migration.mjs` 覆盖增量迁移。
 - PASS：`node tests/independent-judgment.mjs`、`legacy-migration.mjs`、`entry-consistency.mjs`。
 - PASS（浏览器）：`python tests/phase2-ui.py`，第一轮无独立，90 秒后新一轮达到 L2；`python tests/phase2-weak-ui.py`，薄弱入口在真实间隔后产生独立；`python tests/phase2-plan-ui.py`，从调度计划进入发牌；`python tests/phase1-ui.py` 通过。
 - PASS（本地 Pages）：`wrangler pages dev` 成功编译；健康、check、folio 在手动初始化的本地 D1 上 200。

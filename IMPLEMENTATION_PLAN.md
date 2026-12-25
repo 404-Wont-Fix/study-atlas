@@ -321,6 +321,6 @@
 
 - 官方资料：Workers AI 免费 10,000 Neurons/UTC 日、付费 .011/1k；默认 Text Generation 300 rpm；核对记录见 docs/phase3-ai-research.md。
 - 统一服务层：ackend/ai/models.js、	asks.js、service.js；仅 /ai-service/task 可触发模型。
-- 应用级共享预算 + 用户级预算双层预留/结算；UTC 日切、并发、调用数、缓存、幂等、超时、输出校验和降级。
+- 单用户应用级预算预留/结算；UTC 日切、并发、调用数、缓存、幂等、超时、输出校验和降级；取消多用户额度分配。
 - 默认 AI_ENABLED=false，需 AI Binding、环境开关和管理员配置；普通成员不能修改应用级 AI 配置。
 - Mock 测试覆盖预算、缓存、并发、重复、超时、无效输出、额度不足、权限和降级；真实冒烟因无 QA Binding 标记 BLOCKED，不操作正式环境。

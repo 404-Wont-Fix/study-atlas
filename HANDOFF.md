@@ -48,12 +48,12 @@
 
 ## 1.1 第三阶段 · Workers AI 服务层
 
-- 官方资料：`docs/phase3-ai-research.md`；默认 10,000 Neurons/UTC 日，Paid $0.011/1k，Text Generation 300 rpm。
-- 统一入口：`backend/ai/service.js`；任务白名单 `example/translation/context/hint/report`；只有该服务调用 `env.AI.run`。
+- 官方资料：`docs/phase3-ai-research.md`；默认模型 `@cf/qwen/qwen3.8-27b`，免费 10,000 Neurons/UTC 日，Paid $0.011/1k，Text Generation 300 rpm。
+- 统一入口：`backend/ai/service.js`；任务白名单 `example/translation/context/hint/report`；支持 Workers、OpenAI Compatible，Gemini 原生预留，Anthropic 拒绝。
 - 接口：`GET /ai-service/status`、`POST /ai-service/task`、`GET/POST /ai-service/config`。
-- 预算：应用共享 + 用户双层；UTC 日切、原子预留、usage 结算、超时保守结算、并发/调用数；缓存、请求去重和降级。
-- 权限：`AI_ENABLED=false` 默认关闭；`AI_ADMIN_TOKEN` 配置时仅该 Token 可改应用级配置；普通学习 Token 只读状态/受限任务。
-- 迁移：`database/upgrade-6.1.sql` / `rollback-6.1.sql`；Mock 测试 `tests/ai-service.mjs`；真实绑定冒烟 BLOCKED（无 QA Binding，未操作正式环境）。
+- 预算：单用户应用级预算；UTC 日切、原子预留、usage 结算、超时保守结算、并发/调用数；缓存、请求去重和降级。
+- 权限：`AI_ENABLED=false` 默认关闭；仅 Owner Token 可改应用级配置；单用户部署，无多账户额度分配。第三方 Key 使用 `AI_SECRET` 加密保存。
+- 迁移：`database/upgrade-6.1.sql` / `rollback-6.1.sql`；Mock 测试 `tests/ai-service.mjs`、`tests/ai-providers.mjs`；真实绑定冒烟 BLOCKED（无 QA Binding，未操作正式环境）。
 ## 2. 测试结果
 
 PASS：
@@ -97,11 +97,11 @@ python tests/phase2-plan-ui.py
 - 90 天预算调度：60/75/85% 三档，实际时间 23.97/23.61/22.52 分钟平均且均不超过 25 分钟；完整到期复习平均 86.6/46.9/20.1 分钟；核心积压平均 167.5/33.1/8，辅助 141.5/87.9/13.1；最久延期最大 22/18/6 天；保持率 reviewed/all 0.873/0.753、0.924/0.848、0.943/0.911。60/75% 无法同时清零积压和达到目标保持率，报告取舍。
 - 同日/跨日：同日独立到 L2；同日第二次仍 L2；跨日独立到 L3。
 - 每日计划：首页“按今日计划开始”按 `/study/plan` 的 items 预排；设置面板可调每日分钟预算；计划不自动追加复测以守住预算。
-- 每日目标：0/5/10/20/50/100 与自定义 0–100；0 表示只复习；旧配置默认保留；用户设置行按 Token 哈希隔离。
+- 每日目标：0/5/10/20/50/100 与自定义 0–100；0 表示只复习；旧 Owner 配置默认保留；学习数据与设置跨设备保留。
 - AI：Mock 覆盖预算、缓存、去重、并发、超时、无效输出、额度不足、权限；真实 Workers AI Binding 冒烟未执行，标记 BLOCKED。
 - 迁移：普通正确不升 solo；显式 legacy solo 只到 L2；有两条跨日 solo 事件到 L3。
 - 新旧入口：旧 `/practice` 与新 `/folio` 共用 `word_ability`、`word_events`、state 和 rev。
-- 100/1000/3000 词：计划/词库共 17 条 SQL，本地毫秒级。
+- 100/1000/3000 词：计划/词库共 15 条 SQL，本地毫秒级。
 
 PASS（本地 Pages）：
 

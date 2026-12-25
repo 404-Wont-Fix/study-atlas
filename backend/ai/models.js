@@ -1,4 +1,4 @@
-export const DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it'
+export const DEFAULT_MODEL = '@cf/qwen/qwen3.8-27b'
 
 // Neurons per 1M tokens, copied from the official Workers AI pricing table
 // checked on 2026-12-25. Only priced, explicitly allowed models are usable.
@@ -15,7 +15,7 @@ export const DEFAULT_ALLOWED_MODELS = [
   DEFAULT_MODEL,
   '@cf/ibm-granite/granite-4.0-h-micro',
   '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
-  '@cf/qwen/qwen3.8-27b',
+  '@cf/google/gemma-4-26b-a4b-it',
   '@cf/openai/gpt-oss-20b',
   '@cf/mistralai/mistral-small-3.1-24b-instruct',
 ]

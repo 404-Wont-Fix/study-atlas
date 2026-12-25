@@ -8,7 +8,7 @@
 
 ## 6.1 · Workers AI 服务层
 
-`POST /ai-service/task` 是统一任务入口，`GET /ai-service/status` 返回应用/用户预算和降级状态。应用级模型与预算只能由 Owner 或 `AI_ADMIN_TOKEN` 修改。AI 默认关闭，需要 `AI` Binding、`AI_ENABLED=true` 和管理员配置；缓存、去重、并发、UTC 日切、预留/结算、输出校验和降级在服务层统一处理。基础学习接口不依赖 AI。
+`POST /ai-service/task` 是统一任务入口，`GET /ai-service/status` 返回应用预算和降级状态。应用级模型与预算只能由 Owner 修改。AI 默认关闭，需要 `AI` Binding、`AI_ENABLED=true` 和管理员配置；缓存、去重、并发、UTC 日切、预留/结算、输出校验和降级在服务层统一处理。基础学习接口不依赖 AI。
 ## 5.3 · 词汇夜航
 
 英语试卷的题干、选项及阅读材料支持逐词高亮。音色缺少单词位置时按语速估算，并显示“估时”。练习场景随窗口高度调整留白，设置页在窄屏自动切为单列。

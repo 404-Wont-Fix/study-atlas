@@ -207,10 +207,10 @@ backend/
 
 ## 10. Phase 3 实际实现
 
-- 统一服务：`backend/ai/models.js`（官方模型价格/允许列表）、`backend/ai/tasks.js`（固定 prompt、输入清洗、输出校验）、`backend/ai/service.js`（预算、缓存、去重、并发、超时、降级）。
-- 路由：`GET /ai-service/status`、`POST /ai-service/task`、`GET/POST /ai-service/config`；配置仅 Owner/`AI_ADMIN_TOKEN` 可改。
-- 预算：应用共享 + 用户双层 `ai_budget`；UTC 日切；调用前原子预留、成功后按 usage 结算、超时/错误保守结算；单用户与应用调用数/并发上限。
+- 统一服务：`backend/ai/models.js`（官方模型价格/允许列表）、`backend/ai/tasks.js`（固定 prompt、输入清洗、输出校验）、`backend/ai/providers.js`（Workers/OpenAI Compatible/Gemini 预留）、`backend/ai/crypto.js`（AES-GCM Key 加密）、`backend/ai/service.js`（预算、缓存、去重、并发、超时、降级）。
+- 路由：`GET /ai-service/status`、`POST /ai-service/task`、`GET/POST /ai-service/config`、`/ai-service/providers*`；配置仅 Owner 可改。
+- 预算：单用户应用级 `ai_budget`；UTC 日切；调用前原子预留、成功后按 usage 结算、超时/错误保守结算；应用调用数/并发上限。
 - 缓存/去重：`ai_cache` 持久缓存，`ai_requests` 幂等/并发 pending；缓存命中不调用模型。
-- 安全：`AI_ENABLED=false` 默认关闭；必须同时有 `AI` Binding、环境开关和管理员配置；不允许任意 prompt/模型参数；AI 输出不写学习记录、不判分、不修改 FSRS 或掌握。
+- 安全：`AI_ENABLED=false` 默认关闭；必须同时有环境开关和 Owner 配置；第三方 Base URL/Model/参数走白名单，Key 使用 `AI_SECRET` 加密；AI 输出不写学习记录、不判分、不修改 FSRS 或掌握。
 - 测试：`tests/ai-service.mjs` 使用 Mock 验证预算、缓存、并发/重复、超时、无效输出、额度不足、权限和降级；真实绑定冒烟因无 QA Binding 标记 BLOCKED。
 - 迁移：`database/upgrade-6.1.sql`、`database/rollback-6.1.sql`；`database/init.sql` 同步。

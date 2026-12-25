@@ -24,8 +24,6 @@ for(let i=0;i<100;i++){
 const legacy=await call('study/plan')
 assert.equal(legacy.new.target,10)
 assert.equal(legacy.new.scheduled,10)
-const otherKey='other-user'
-db.prepare('INSERT OR IGNORE INTO learner_settings_user(user_key,json) VALUES(?,?)').run(otherKey,JSON.stringify({dailyNew:50,dailyMinutes:25}))
 for(const target of [0,5,10,20,50,100]){
   const saved=await call('study/plan',{dailyNew:target})
   assert.equal(saved.settings.dailyNew,target)
@@ -43,13 +41,16 @@ for(const target of [0,5,10,20,50,100]){
     assert.ok(plan.budget.requiredMinutes>plan.budget.minutes)
   }
 }
-const key=createHash('sha256').update('learner:'+env.TOKEN).digest('hex')
 db.prepare('UPDATE learner_settings SET json=? WHERE singleton=1').run(JSON.stringify({dailyNew:12,dailyMinutes:30}))
-db.prepare('DELETE FROM learner_settings_user WHERE user_key=?').run(key)
 const legacyKept=await call('study/plan')
 assert.equal(legacyKept.new.target,12)
 assert.equal(legacyKept.settings.dailyMinutes,30)
-assert.equal(db.prepare('SELECT count(*) n FROM learner_settings_user WHERE user_key=?').get(key).n,1)
-assert.equal(JSON.parse(db.prepare('SELECT json FROM learner_settings_user WHERE user_key=?').get(key).json).dailyNew,12)
-assert.equal(JSON.parse(db.prepare('SELECT json FROM learner_settings_user WHERE user_key=?').get(otherKey).json).dailyNew,50)
-console.log('Daily new targets 0/5/10/20/50/100 and per-user settings checks passed')
+assert.equal(JSON.parse(db.prepare('SELECT json FROM learner_settings WHERE singleton=1').get().json).dailyNew,12)
+const rotated=await call('rotate',{})
+assert.ok(rotated.key&&rotated.key.startsWith('sy1_'))
+env.TOKEN=rotated.key
+const afterRotate=await call('study/plan')
+assert.equal(afterRotate.new.target,12)
+assert.equal(afterRotate.settings.dailyMinutes,30)
+
+console.log('Daily new targets 0/5/10/20/50/100 and owner settings checks passed')

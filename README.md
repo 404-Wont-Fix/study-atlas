@@ -42,19 +42,21 @@ node tests/simulate-90-days.mjs
 node tests/plan-scheduler.mjs
 node tests/plan-targets.mjs
 node tests/ai-service.mjs
+node tests/ai-providers.mjs
 node tests/scale-learning.mjs
 python tests/phase2-ui.py
 ```
 
 ## 6.1 Phase 3 · Workers AI 服务层
 
-- 统一入口：`POST /ai-service/task`；状态：`GET /ai-service/status`；应用级配置：`GET/POST /ai-service/config`（配置 `AI_ADMIN_TOKEN` 时仅该 Token，否则 Owner）。
-- 默认关闭。需要 `AI` Binding、`AI_ENABLED=true`，并由管理员在 `ai_config` 中启用；不会自动升级套餐或产生付费。
-- 应用共享日预算默认 7,000 Neurons，单用户默认 1,500 Neurons；支持 UTC 日切、原子预留/结算、并发、调用数、去重、持久缓存和超时降级。
+- 统一入口：`POST /ai-service/task`；状态：`GET /ai-service/status`；应用级配置：`GET/POST /ai-service/config`（仅 Owner）。`GET/POST /ai-service/providers` 管理多个服务商，支持 OpenAI Compatible、模型列表、连接测试和默认切换；Gemini 原生协议预留，Anthropic 原生协议不支持。
+- 默认关闭。需要 `AI` Binding、`AI_ENABLED=true`，并由 Owner 在 `ai_config` 中启用；不会自动升级套餐或产生付费。
+- 单用户应用日预算默认 7,000 Neurons；支持 UTC 日切、原子预留/结算、并发、调用数、去重、持久缓存和超时降级。第三方 Key 使用 `AI_SECRET` 加密保存，不回传。
 - AI 只生成教学内容，不参与成绩判定、掌握等级、FSRS 调度或权限判断。任何失败都返回降级结果，基础学习继续可用。
-- 模型按官方定价表允许列表配置；默认 `@cf/google/gemma-4-26b-a4b-it`，不可核算的模型禁用。详见 `docs/phase3-ai-research.md`。
+- 模型按官方定价表允许列表配置；默认 `@cf/qwen/qwen3.8-27b`，不可核算的模型禁用。详见 `docs/phase3-ai-research.md`。
 - 个性化与硬编码审计见 `docs/personalization-audit.md`。
-- 迁移执行 `database/upgrade-6.1.sql`；示例绑定见 `wrangler.toml.example`。Mock 测试为 `node tests/ai-service.mjs`；未授权的真实绑定冒烟会标记 BLOCKED。
+- 迁移执行 `database/upgrade-6.1.sql`；示例绑定见 `wrangler.toml.example`。Mock 测试为 `node tests/ai-service.mjs`、`node tests/ai-providers.mjs`；未授权的真实绑定冒烟会标记 BLOCKED。
+
 ## 5.3 · 词汇夜航
 
 英语试卷的题干、选项及阅读材料支持逐词高亮。音色缺少单词位置时按语速估算，并显示“估时”。练习场景随窗口高度调整留白，设置页在窄屏自动切为单列。

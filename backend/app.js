@@ -5,6 +5,7 @@ import {ABILITY_LEVEL_LABELS} from './learning/mastery.js'
 import {formsFor} from './learning/forms.js'
 import {buildDailyPlan} from './learning/plan.js'
 import {getAIStatus,loadAIConfig,runAITask,updateAIConfig} from './ai/service.js'
+import {deleteProvider,listProviderModels,listProviders,saveProvider,setDefaultProvider,testProvider} from './ai/providers.js'
 import {REASON_LABELS} from './learning/reason.js'
 const rates = new Map();
 function allow(ip) {
@@ -55,7 +56,7 @@ export default {
     const post=req.method==='POST';
     check(post||req.method==='GET','方法无效',405);
     const auth=req.headers.get('Authorization')||'';
-    const isAI=path.startsWith('ai/');let seed,owner,userKey,isOwner=false;
+    const isAI=path.startsWith('ai/');let seed,owner;
     if(isAI){
       check(/^Bearer sai_[a-f0-9]{64}$/.test(auth),'需要独立的 AI 密钥',401);
       const access=await first('SELECT digest FROM atlas_ai_access WHERE singleton=1');
@@ -70,9 +71,7 @@ export default {
     owner=await first('SELECT digest FROM owner_auth WHERE singleton=1');
     // Rotations apply only to the current deployment token.
     const active=owner?.digest.startsWith(seed+'.')?owner.digest.slice(65):seed;
-    check(await hash(key)===active || (env.AI_ADMIN_TOKEN && key===env.AI_ADMIN_TOKEN && path.startsWith('ai-service/')),'Token 已失效，请重新绑定',401);
-    userKey=await hash('learner:'+key);
-    isOwner=(env.AI_ADMIN_TOKEN ? key===env.AI_ADMIN_TOKEN : true) || (await hash(key)===active && !env.AI_ADMIN_TOKEN);
+    check(await hash(key)===active,'Token 已失效，请重新绑定',401);
     }
     if(path==='check')return reply({version:(await first('SELECT version FROM system_meta')).version});
     let data;
@@ -86,25 +85,44 @@ export default {
       const next='sy1_'+(crypto.randomUUID()+crypto.randomUUID()).replaceAll('-','');
       const r=await stmt("INSERT INTO owner_auth(singleton,digest) VALUES(1,?) ON CONFLICT(singleton) DO UPDATE SET digest=excluded.digest,updated=CURRENT_TIMESTAMP WHERE digest=?",seed+'.'+await hash(next),owner?.digest||'').run();
       check(r.meta.changes===1,'Token 已更新',409);
-      const oldUserKey=await hash('learner:'+auth.slice(7)),nextUserKey=await hash('learner:'+next);
-      await stmt('INSERT OR IGNORE INTO learner_settings_user(user_key,json) SELECT ?,json FROM learner_settings_user WHERE user_key=?',nextUserKey,oldUserKey).run();
       return reply({key:next});
     }
-    if(path==='ai-service/status'&&!post)return reply(await getAIStatus({db,env,userKey}))
-    if(path==='ai-service/config'&&!post){
-      check(isOwner,'仅管理员可查看 AI 配置',403)
-      return reply({config:await loadAIConfig(db),scope:'app'})
+    if(path==='ai-service/status'&&!post)return reply(await getAIStatus({db,env}))
+    if(path==='ai-service/config'&&!post){      return reply({config:await loadAIConfig(db),scope:'app'})
     }
-    if(path==='ai-service/config'&&post&&!isAI){
-      check(isOwner,'仅管理员可修改应用级 AI 预算和模型',403)
-      try{return reply({ok:true,config:await updateAIConfig({db,env,data})})}
+    if(path==='ai-service/config'&&post&&!isAI){      try{return reply({ok:true,config:await updateAIConfig({db,env,data})})}
       catch(e){check(false,e.message,e.status||400)}
     }
     if(path==='ai-service/task'&&post&&!isAI){
-      try{return reply(await runAITask({db,env,userKey,task:data.task,input:data.input,requestId:data.requestId}))}
+      try{return reply(await runAITask({db,env,task:data.task,input:data.input,requestId:data.requestId}))}
       catch(e){check(false,e.message,e.status||500)}
-    }    const param=k=>url.searchParams.get(k), off=Number(param('offset')||0);
+    }
+    const param=k=>url.searchParams.get(k), off=Number(param('offset')||0);
     check(Number.isSafeInteger(off)&&off>=0);
+    if(path==='ai-service/providers'&&!post){
+      const config=await loadAIConfig(db)
+      return reply({providers:await listProviders(db,config.defaultProviderId),defaultProviderId:config.defaultProviderId})
+    }
+    if(path==='ai-service/providers'&&post&&!isAI){
+      try{return reply({ok:true,provider:await saveProvider({db,env,data})})}
+      catch(e){check(false,e.message,e.status||400)}
+    }
+    if(path==='ai-service/providers/delete'&&post&&!isAI){
+      try{return reply({ok:true,...await deleteProvider(db,data.id)})}
+      catch(e){check(false,e.message,e.status||400)}
+    }
+    if(path==='ai-service/providers/test'&&post&&!isAI){
+      try{return reply(await testProvider({db,env,config:await loadAIConfig(db),id:data.id||''}))}
+      catch(e){check(false,e.message,e.status||502)}
+    }
+    if(path==='ai-service/providers/models'&&!post){
+      try{return reply(await listProviderModels({db,env,config:await loadAIConfig(db),id:param('id')||''}))}
+      catch(e){check(false,e.message,e.status||502)}
+    }
+    if(path==='ai-service/providers/default'&&post&&!isAI){
+      try{return reply({ok:true,config:await setDefaultProvider({db,env,config:await loadAIConfig(db),id:data.id||''})})}
+      catch(e){check(false,e.message,e.status||400)}
+    }
     if(!isAI&&path==='ai-key'){
       if(!post)return reply(await first('SELECT created FROM atlas_ai_access WHERE singleton=1')||{created:null});
       if(data.action==='revoke'){
@@ -258,23 +276,20 @@ export default {
       return reply({abilities:ABILITIES,reasons:REASON_LABELS,mastery:['未学习','已接触','初步认识','稳定识别','语境掌握','主动回忆'],abilityLabels:ABILITY_LEVEL_LABELS})
     }
     if(path==='study/plan'&&post&&!isAI){
-      const legacy=await first('SELECT json FROM learner_settings WHERE singleton=1')
-      const user=await first('SELECT json FROM learner_settings_user WHERE user_key=?',userKey)
-      const prev={mode:'exam',dailyNew:10,dailyMinutes:25,reviewTarget:20,weakTarget:8,contextTarget:8,desiredRetention:0.9,fatigue:true,...json(legacy?.json,{}),...json(user?.json,{})}
+      const raw=await first('SELECT json FROM learner_settings WHERE singleton=1')
+      const prev={mode:'exam',dailyNew:10,dailyMinutes:25,reviewTarget:20,weakTarget:8,contextTarget:8,desiredRetention:0.9,fatigue:true,...json(raw?.json,{})}
       const next={...prev}
       const {dailyNew,dailyMinutes,desiredRetention,fatigue}=data
       if(dailyNew!==undefined){check(Number.isInteger(dailyNew)&&dailyNew>=0&&dailyNew<=100,'每日新词需为 0–100');next.dailyNew=dailyNew}
       if(dailyMinutes!==undefined){check(Number.isInteger(dailyMinutes)&&dailyMinutes>=5&&dailyMinutes<=180,'每日时间预算需为 5–180 分钟');next.dailyMinutes=dailyMinutes}
       if(desiredRetention!==undefined){check(Number.isFinite(Number(desiredRetention))&&Number(desiredRetention)>=0.7&&Number(desiredRetention)<=0.99,'目标保持率需在 0.70–0.99');next.desiredRetention=Number(desiredRetention)}
       if(fatigue!==undefined){check(typeof fatigue==='boolean');next.fatigue=fatigue}
-      await stmt('INSERT INTO learner_settings_user(user_key,json) VALUES(?,?) ON CONFLICT(user_key) DO UPDATE SET json=excluded.json,updated=CURRENT_TIMESTAMP',userKey,JSON.stringify(next)).run()
-      return reply({ok:true,settings:next,scope:'user'})
+      await stmt('INSERT INTO learner_settings(singleton,json) VALUES(1,?) ON CONFLICT(singleton) DO UPDATE SET json=excluded.json,updated=CURRENT_TIMESTAMP',JSON.stringify(next)).run()
+      return reply({ok:true,settings:next,scope:'owner'})
     }
     if(path==='study/plan'&&!post){
-      const legacy=await first('SELECT json FROM learner_settings WHERE singleton=1')
-      const user=await first('SELECT json FROM learner_settings_user WHERE user_key=?',userKey)
-      const settings={mode:'exam',dailyNew:10,dailyMinutes:25,reviewTarget:20,weakTarget:8,contextTarget:8,desiredRetention:0.9,fatigue:true,...json(legacy?.json,{}),...json(user?.json,{})}
-      if(!user)await stmt('INSERT OR IGNORE INTO learner_settings_user(user_key,json) VALUES(?,?)',userKey,JSON.stringify(settings)).run()
+      const raw=await first('SELECT json FROM learner_settings WHERE singleton=1')
+      const settings={mode:'exam',dailyNew:10,dailyMinutes:25,reviewTarget:20,weakTarget:8,contextTarget:8,desiredRetention:0.9,fatigue:true,...json(raw?.json,{})}
       const now=Math.floor(Date.now()/1000)
       const todayNew=await first("SELECT count(distinct entry_id) n FROM word_events WHERE fresh=1 AND day=? AND entry_type='word' AND entry_id IN(SELECT id FROM vocabulary)",current)
       const done=Number(todayNew?.n)||0
@@ -288,7 +303,7 @@ export default {
         ORDER BY a.due LIMIT 2000`,now)
       const dueStats=await all("SELECT ability,count(*) count FROM word_ability WHERE due>0 AND due<=? AND ability IN ('meaning_en_zh','meaning_zh_en','context','recall','spelling','dictation','audio_word','audio_meaning','phonics') GROUP BY ability",now)
       const plan=buildDailyPlan({now,settings,newWords:fresh,due,dueStats,newDone:done,date:current})
-      plan.settings={...plan.settings,scope:'user'}
+      plan.settings={...plan.settings,scope:'owner'}
 
       const selectedIds=[...new Set(plan.items.map(item=>item.id))]
       const wordRows=selectedIds.length?await all('SELECT * FROM word_book WHERE id IN(SELECT value FROM json_each(?))',JSON.stringify(selectedIds)):[]

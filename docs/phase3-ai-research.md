@@ -16,16 +16,18 @@
 - Workers AI **没有本地模拟**；本地/开发调用会走远端并产生标准用量。自动化测试必须使用 Mock，真实绑定只在授权的 QA/部署环境进行小规模冒烟。
 - 来源：https://developers.cloudflare.com/workers-ai/configuration/bindings/
 
-## 本阶段模型决策\n\n2026-12-25 在本机执行 `npx wrangler ai models` 核对账户目录：默认 `@cf/google/gemma-4-26b-a4b-it`、`@cf/ibm-granite/granite-4.0-h-micro`、`@cf/meta/llama-3.3-70b-instruct-fp8-fast`、`@cf/qwen/qwen3.8-27b`、`@cf/openai/gpt-oss-20b`、`@cf/mistralai/mistral-small-3.1-24b-instruct` 可见。
+## 本阶段模型决策
 
-默认使用当前账户目录可用、可核算的 `@cf/google/gemma-4-26b-a4b-it`；允许列表只包含当前目录可见且官方定价表有明确输入/输出价格的模型。预算按输入 token + 最大输出 token 保守预留，实际 usage 存在时再结算。
+2026-12-25 在本机执行 `npx wrangler ai models` 核对账户目录：默认 `@cf/qwen/qwen3.8-27b`、`@cf/ibm-granite/granite-4.0-h-micro`、`@cf/meta/llama-3.3-70b-instruct-fp8-fast`、`@cf/google/gemma-4-26b-a4b-it`、`@cf/openai/gpt-oss-20b`、`@cf/mistralai/mistral-small-3.1-24b-instruct` 可见。
+
+默认使用当前账户目录可用、可核算的 `@cf/qwen/qwen3.8-27b`；允许列表只包含当前目录可见且官方定价表有明确输入/输出价格的模型。预算按输入 token + 最大输出 token 保守预留，实际 usage 存在时再结算。
 
 | 模型 | 官方输入 Neurons / M tokens | 官方输出 Neurons / M tokens |
 | --- | ---: | ---: |
+| `@cf/qwen/qwen3.8-27b` | 40,909 | 290,909 |
 | `@cf/google/gemma-4-26b-a4b-it` | 9,091 | 27,273 |
 | `@cf/ibm-granite/granite-4.0-h-micro` | 1,542 | 10,158 |
 | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` | 26,668 | 204,805 |
-| `@cf/qwen/qwen3.8-27b` | 40,909 | 290,909 |
 | `@cf/openai/gpt-oss-20b` | 18,182 | 27,273 |
 | `@cf/mistralai/mistral-small-3.1-24b-instruct` | 31,876 | 50,488 |
 

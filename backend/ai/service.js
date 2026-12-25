@@ -7,22 +7,22 @@ import {
   isPriced,
 } from './models.js'
 import {TASKS, buildMessages, cleanTaskInput, validateTaskResult} from './tasks.js'
+import {chatProvider, listProviders, resolveProvider, sanitizeProvider} from './providers.js'
 
 const DEFAULT_CONFIG = {
   enabled: false,
   model: DEFAULT_MODEL,
   allowedModels: DEFAULT_ALLOWED_MODELS,
   appDailyNeurons: 7000,
-  userDailyNeurons: 1500,
   concurrency: 2,
   maxOutputTokens: 600,
   maxInputChars: 4000,
   timeoutMs: 12000,
   cacheTtlDays: 14,
   cacheMaxEntries: 200,
-  maxCallsPerUser: 30,
   maxCallsPerApp: 200,
   tasks: ['example', 'translation', 'context', 'hint', 'report'],
+  defaultProviderId: '',
 }
 
 const encoder = new TextEncoder()
@@ -49,7 +49,7 @@ export async function loadAIConfig(db) {
 }
 
 export function isAIReady(env, config) {
-  return !!(env?.AI && env.AI_ENABLED === 'true' && config.enabled && isPriced(config.model) && (config.allowedModels || []).includes(config.model))
+  return !!(env?.AI_ENABLED === 'true' && config.enabled)
 }
 
 function budgetRow(db, scope, userKey, period) {
@@ -111,37 +111,47 @@ function fallback(reason, extra = {}) {
   return {ok: true, degraded: true, cached: false, result: null, reason, ...extra}
 }
 
-async function getBudget(db, scope, userKey, period, config) {
-  const limit = scope === 'app' ? config.appDailyNeurons : config.userDailyNeurons
-  const row = await ensureBudgetView(db, scope, userKey, period, limit, config.concurrency, scope === 'app' ? config.maxCallsPerApp : config.maxCallsPerUser)
+async function getBudget(db, period, config) {
+  const limit = config.appDailyNeurons
+  const row = await ensureBudgetView(db, 'app', '', period, limit, config.concurrency, config.maxCallsPerApp)
   return {
-    scope,
+    scope: 'app',
     period,
     limitNeurons: limit,
     reserved: Number(row.reserved) || 0,
     spent: Number(row.spent) || 0,
     calls: Number(row.calls) || 0,
     inFlight: Number(row.in_flight) || 0,
-    callLimit: Number(row.call_limit) || (scope === 'app' ? config.maxCallsPerApp : config.maxCallsPerUser),
+    callLimit: Number(row.call_limit) || config.maxCallsPerApp,
     remaining: Math.max(0, limit - (Number(row.reserved) || 0) - (Number(row.spent) || 0)),
   }
 }
 
-export async function getAIStatus({db, env, userKey, now = Math.floor(Date.now() / 1000)}) {
+export async function getAIStatus({db, env, now = Math.floor(Date.now() / 1000)}) {
   const config = await loadAIConfig(db)
   const period = utcDay(now)
-  const app = await getBudget(db, 'app', '', period, config)
-  const user = await getBudget(db, 'user', userKey, period, config)
+  const app = await getBudget(db, period, config)
+  const providers = await listProviders(db, config.defaultProviderId)
+  let provider = null
+  let providerError = ''
+  try {
+    const active = await resolveProvider({db, env, config})
+    provider = {id: active.id, name: active.name, kind: active.kind, model: active.model}
+  } catch (error) {
+    providerError = error.code || error.message
+  }
   return {
-    enabled: isAIReady(env, config),
+    enabled: isAIReady(env, config) && !!provider,
     binding: !!env?.AI,
     envEnabled: env?.AI_ENABLED === 'true',
-    model: config.model,
+    model: provider?.model || config.model,
+    provider,
+    providers,
+    providerError,
     allowedModels: config.allowedModels,
     tasks: config.tasks,
     period,
     app,
-    user,
     limits: {maxOutputTokens: config.maxOutputTokens, timeoutMs: config.timeoutMs, cacheTtlDays: config.cacheTtlDays},
   }
 }
@@ -149,36 +159,41 @@ export async function getAIStatus({db, env, userKey, now = Math.floor(Date.now()
 export async function updateAIConfig({db, env, data}) {
   const prev = await loadAIConfig(db)
   const next = {...prev}
-  const allowed = ['enabled', 'model', 'allowedModels', 'appDailyNeurons', 'userDailyNeurons', 'concurrency', 'maxOutputTokens', 'maxInputChars', 'timeoutMs', 'cacheTtlDays', 'cacheMaxEntries', 'maxCallsPerUser', 'maxCallsPerApp', 'tasks']
+  const allowed = ['enabled', 'model', 'allowedModels', 'appDailyNeurons', 'concurrency', 'maxOutputTokens', 'maxInputChars', 'timeoutMs', 'cacheTtlDays', 'cacheMaxEntries', 'maxCallsPerApp', 'tasks']
   for (const key of allowed) if (Object.hasOwn(data, key)) next[key] = data[key]
+  delete next.userDailyNeurons
+  delete next.maxCallsPerUser
   if (typeof next.enabled !== 'boolean' || !Array.isArray(next.allowedModels) || !Array.isArray(next.tasks)) throw Object.assign(new Error('AI 配置格式有误'), {status: 400})
   if (!next.allowedModels.every(model => isPriced(model)) || !isPriced(next.model) || !next.allowedModels.includes(next.model)) throw Object.assign(new Error('模型未授权或无法核算'), {status: 400})
   if (next.tasks.some(task => !TASKS[task])) throw Object.assign(new Error('AI 任务未授权'), {status: 400})
   if (!Number.isInteger(next.appDailyNeurons) || next.appDailyNeurons < 0 || next.appDailyNeurons > 10000) throw Object.assign(new Error('应用预算需为 0–10000 Neurons'), {status: 400})
-  if (!Number.isInteger(next.userDailyNeurons) || next.userDailyNeurons < 0 || next.userDailyNeurons > 10000) throw Object.assign(new Error('用户预算需为 0–10000 Neurons'), {status: 400})
   if (!Number.isInteger(next.concurrency) || next.concurrency < 1 || next.concurrency > 10) throw Object.assign(new Error('并发需为 1–10'), {status: 400})
   if (!Number.isInteger(next.maxOutputTokens) || next.maxOutputTokens < 64 || next.maxOutputTokens > 1000) throw Object.assign(new Error('最大输出需为 64–1000 tokens'), {status: 400})
   if (!Number.isInteger(next.maxInputChars) || next.maxInputChars < 200 || next.maxInputChars > 10000) throw Object.assign(new Error('输入上限需为 200–10000 字符'), {status: 400})
   if (!Number.isInteger(next.timeoutMs) || next.timeoutMs < 1000 || next.timeoutMs > 20000) throw Object.assign(new Error('超时需为 1000–20000ms'), {status: 400})
   if (!Number.isInteger(next.cacheTtlDays) || next.cacheTtlDays < 1 || next.cacheTtlDays > 90) throw Object.assign(new Error('缓存 TTL 需为 1–90 天'), {status: 400})
   if (!Number.isInteger(next.cacheMaxEntries) || next.cacheMaxEntries < 10 || next.cacheMaxEntries > 1000) throw Object.assign(new Error('缓存数量需为 10–1000'), {status: 400})
-  if (!Number.isInteger(next.maxCallsPerUser) || next.maxCallsPerUser < 0 || next.maxCallsPerUser > 200) throw Object.assign(new Error('用户每日调用数需为 0–200'), {status: 400})
   if (!Number.isInteger(next.maxCallsPerApp) || next.maxCallsPerApp < 0 || next.maxCallsPerApp > 1000) throw Object.assign(new Error('应用每日调用数需为 0–1000'), {status: 400})
-  if (next.enabled && (!env?.AI || !isAIReady(env, next))) throw Object.assign(new Error('没有可用 AI Binding 或 AI_ENABLED 未开启'), {status: 409})
+  if (next.enabled && !isAIReady(env, next)) throw Object.assign(new Error('AI_ENABLED 未开启'), {status: 409})
+  if (next.enabled) {
+    try { await resolveProvider({db, env, config: next}) } catch (error) { throw Object.assign(new Error(error.message || '默认 AI 服务不可用'), {status: 409}) }
+  }
   await run(db, 'INSERT INTO ai_config(singleton,json) VALUES(1,?) ON CONFLICT(singleton) DO UPDATE SET json=excluded.json,updated=CURRENT_TIMESTAMP', JSON.stringify(next))
   return next
 }
 
-export async function runAITask({db, env, userKey, task, input, requestId = '', now = Math.floor(Date.now() / 1000)}) {
+export async function runAITask({db, env, task, input, requestId = '', now = Math.floor(Date.now() / 1000)}) {
   const config = await loadAIConfig(db)
   if (!TASKS[task] || !config.tasks.includes(task)) throw Object.assign(new Error('不支持此 AI 任务'), {status: 400, code: 'AI_TASK'})
   const clean = cleanTaskInput(task, input)
   if (JSON.stringify(clean).length > config.maxInputChars) throw Object.assign(new Error('AI 输入过长'), {status: 400, code: 'AI_INPUT'})
   if (!isAIReady(env, config)) return fallback('disabled')
-  const model = config.model
+  let provider
+  try { provider = await resolveProvider({db, env, config}) } catch (error) { return fallback(error.code === 'AI_GEMINI_RESERVED' ? 'provider_reserved' : 'provider_error', {providerError: error.code || error.message}) }
+  const model = provider.model
   const prompt = buildMessages(task, clean, config)
   const inputJSON = JSON.stringify(clean)
-  const cacheKey = await hash([task, model, TASKS[task].version, inputJSON].join('\n'))
+  const cacheKey = await hash([task, provider.id, model, TASKS[task].version, inputJSON].join('\n'))
   const cached = await first(db, 'SELECT result_json,expires FROM ai_cache WHERE cache_key=?', cacheKey)
   if (cached && Number(cached.expires) > now) {
     await run(db, 'UPDATE ai_cache SET hits=hits+1 WHERE cache_key=?', cacheKey)
@@ -187,19 +202,21 @@ export async function runAITask({db, env, userKey, task, input, requestId = '', 
 
   const safeRequestId = typeof requestId === 'string' && /^[A-Za-z0-9._:-]{1,96}$/.test(requestId)
     ? requestId
-    : await hash('auto|' + userKey + '|' + task + '|' + cacheKey)
-  const requestKey = await hash(['request', userKey, task, safeRequestId, inputJSON].join('|'))
+    : await hash('auto|owner|' + task + '|' + cacheKey)
+  const requestKey = await hash(['request', 'owner', provider.id, model, task, safeRequestId, inputJSON].join('|'))
   const existing = await first(db, 'SELECT * FROM ai_requests WHERE request_key=?', requestKey)
   if (existing) {
     if (existing.status === 'success' && existing.result_json && Number(existing.expires) > now) return {ok: true, degraded: false, cached: true, result: json(existing.result_json, null), model}
     if (existing.status === 'pending') return fallback('duplicate_pending')
     return fallback(existing.error || 'duplicate_error')
   }
-  const inserted = await run(db, "INSERT OR IGNORE INTO ai_requests(request_key,user_key,task,status,model,expires) VALUES(?,?,?,'pending',?,?)", requestKey, userKey, task, model, now + Math.max(3600, config.cacheTtlDays * 86400))
+  const inserted = await run(db, "INSERT OR IGNORE INTO ai_requests(request_key,user_key,task,status,model,expires) VALUES(?,?,?,'pending',?,?)", requestKey, 'owner', task, model, now + Math.max(3600, config.cacheTtlDays * 86400))
   if (Number(inserted.meta?.changes) !== 1) return fallback('duplicate_pending')
 
   const inputTokens = estimateTokens(prompt.messages.map(x => x.content).join('\n')) + estimateTokens(inputJSON)
-  const reserve = conservativeNeurons(model, {inputTokens, maxOutputTokens: prompt.max_tokens})
+  const reserve = provider.kind === 'workers'
+    ? conservativeNeurons(model, {inputTokens, maxOutputTokens: prompt.max_tokens})
+    : Math.max(1, Math.ceil(inputTokens * (Number(provider.inputNeuronsPerM) || 100000) / 1e6 + prompt.max_tokens * (Number(provider.outputNeuronsPerM) || 300000) / 1e6))
   if (!reserve) {
     await run(db, "UPDATE ai_requests SET status='error',error='unpriceable',updated=CURRENT_TIMESTAMP WHERE request_key=?", requestKey)
     return fallback('unpriceable')
@@ -210,12 +227,6 @@ export async function runAITask({db, env, userKey, task, input, requestId = '', 
     await run(db, "UPDATE ai_requests SET status='error',error='app_budget',updated=CURRENT_TIMESTAMP WHERE request_key=?", requestKey)
     return fallback('budget_app')
   }
-  const userOk = await reserveScope(db, 'user', userKey, period, reserve, config.userDailyNeurons, config.concurrency, config.maxCallsPerUser)
-  if (!userOk) {
-    await releaseScope(db, 'app', '', period, reserve)
-    await run(db, "UPDATE ai_requests SET status='error',error='user_budget',updated=CURRENT_TIMESTAMP WHERE request_key=?", requestKey)
-    return fallback('budget_user')
-  }
 
   let raw
   let usage = null
@@ -224,24 +235,25 @@ export async function runAITask({db, env, userKey, task, input, requestId = '', 
   let result = null
   let reason = ''
   try {
-    raw = await callModel(env, config, prompt, config.timeoutMs)
+    raw = await chatProvider({env, provider, messages: prompt.messages, maxTokens: prompt.max_tokens, timeoutMs: config.timeoutMs, params: provider.params})
     usage = raw?.usage || raw?.result?.usage || null
     if (usage && Number.isFinite(Number(usage.prompt_tokens)) && Number.isFinite(Number(usage.completion_tokens))) {
-      actual = actualNeurons(model, {promptTokens: usage.prompt_tokens, completionTokens: usage.completion_tokens}) || reserve
+      actual = provider.kind === 'workers'
+        ? (actualNeurons(model, {promptTokens: usage.prompt_tokens, completionTokens: usage.completion_tokens}) || reserve)
+        : Math.max(0, Math.ceil((Number(usage.prompt_tokens) || 0) * (Number(provider.inputNeuronsPerM) || 100000) / 1e6 + (Number(usage.completion_tokens) || 0) * (Number(provider.outputNeuronsPerM) || 300000) / 1e6))
       if (!actual) actual = reserve
     }
     const parsed = parseJSONResponse(raw)
     result = validateTaskResult(task, clean, parsed)
   } catch (error) {
     status = 'error'
-    reason = error?.code === 'AI_TIMEOUT' ? 'timeout' : (error?.code === 'AI_INVALID_OUTPUT' ? 'invalid_output' : 'provider_error')
+    reason = error?.code === 'AI_TIMEOUT' || error?.name === 'TimeoutError' ? 'timeout' : (error?.code === 'AI_INVALID_OUTPUT' ? 'invalid_output' : 'provider_error')
     result = null
   }
 
   await settleScope(db, 'app', '', period, reserve, actual)
-  await settleScope(db, 'user', userKey, period, reserve, actual)
   await run(db, "UPDATE ai_requests SET status=?,result_json=?,error=?,spent=?,updated=CURRENT_TIMESTAMP WHERE request_key=?", status, result ? JSON.stringify(result) : null, reason || null, actual, requestKey)
-  await run(db, 'INSERT INTO ai_usage(request_key,user_key,task,model,period,input_tokens,output_tokens,neurons,status) VALUES(?,?,?,?,?,?,?,?,?)', requestKey, userKey, task, model, period, Number(usage?.prompt_tokens) || inputTokens, Number(usage?.completion_tokens) || 0, actual, status)
+  await run(db, 'INSERT INTO ai_usage(request_key,user_key,task,model,period,input_tokens,output_tokens,neurons,status) VALUES(?,?,?,?,?,?,?,?,?)', requestKey, 'owner', task, model, period, Number(usage?.prompt_tokens) || inputTokens, Number(usage?.completion_tokens) || 0, actual, status)
 
   if (status === 'success') {
     const ttl = Math.max(1, Number(config.cacheTtlDays) || 14) * 86400

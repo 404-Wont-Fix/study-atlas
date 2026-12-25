@@ -17,7 +17,7 @@
 
 | 检查 | 命令 | 结果 | 说明 |
 | --- | --- | --- | --- |
-| 后端 bundle | `npm run build:api` | PASS | esbuild 生成 `api/_worker.js`，约 263 KB |
+| 后端 bundle | `npm run build:api` | PASS | esbuild 生成 `api/_worker.js`，约 277 KB |
 | 无 Node 内置依赖 | 检查 bundle | PASS | 未发现 `node:` 内置模块 |
 | 语法 | `node --check api/_worker.js` | PASS | 无输出 |
 | 前端语法 | `node --check web/*.js`（关键文件） | PASS | 无输出 |
@@ -37,13 +37,14 @@
 | 30 天负担 | `node tests/simulate-30-days.mjs` | PASS | 10 新词/天，5 拼写/天，3 语境/天，85% 正确；最高约 84 个待复习项、约 25 分钟、积压 0 |
 | 90 天预算调度 | `node tests/simulate-90-days.mjs` | PASS | 60/75/85% 三档；实际时间、完整到期复习量、新词、核心/辅助积压、最久延期、L0–L5、预计保持率；见下表 |
 | 每日计划 API | `node tests/plan-scheduler.mjs` | PASS | 预算、核心优先、辅助延后、不重复题、due 不被修改、预算可调 |
-| 每日目标 API | `node tests/plan-targets.mjs` | PASS | 0/5/10/20/50/100、0 只复习、旧配置保留、用户配置行独立 |
-| AI 服务 Mock | `node tests/ai-service.mjs` | PASS | 预算预留/结算、缓存、去重、并发、超时、无效输出、额度不足、权限、降级 |
+| 每日目标 API | `node tests/plan-targets.mjs` | PASS | 0/5/10/20/50/100、0 只复习、旧 Owner 配置保留、Token 轮换不丢失 |
+| AI 服务 Mock | `node tests/ai-service.mjs` | PASS | 单用户应用预算、缓存、去重、并发、超时、无效输出、额度不足、降级 |
+| AI 服务商 | `node tests/ai-providers.mjs` | PASS | 多服务商、加密 Key、OpenAI 模型列表/测试、默认切换、Gemini 预留、Anthropic 拒绝 |
 | Phase 3 迁移 | `node tests/phase3-migration.mjs` | PASS | 旧 Phase 2 schema 增量建表、可重复执行 |
 | 独立判定 | `node tests/independent-judgment.mjs` | PASS | 同日 L2、同日不升 L3、跨日 L3、订正、薄弱入口与提示/猜测 |
 | 历史迁移 | `node tests/legacy-migration.mjs` | PASS | 普通正确不升级；有跨日 solo 事件到 L3；仅 legacy solo 计数到 L2；重复执行幂等 |
 | 新旧入口 | `node tests/entry-consistency.mjs` | PASS | 旧 `/practice` 与新 `/folio` 共享 spelling 能力、事件、state、rev；旧盲拼 solo 保留 |
-| 规模性能 | `node tests/scale-learning.mjs` | PASS | 100/1000/3000 词；计划/词库共 17 条 SQL；本地毫秒级 |
+| 规模性能 | `node tests/scale-learning.mjs` | PASS | 100/1000/3000 词；计划/词库共 15 条 SQL；本地毫秒级 |
 
 ### 90 天预算调度结果（10 新词/天，25 分钟，5 拼写 + 3 语境/天）
 
@@ -66,12 +67,12 @@
 
 | 检查 | 结果 | 说明 |
 | --- | --- | --- |
-| 官方模型/计费/限制核对 | PASS | 官方文档：免费 10,000 Neurons/UTC 日、Paid $0.011/1k、Text Generation 300 rpm；目录核对默认模型可见 |
-| 统一服务边界 | PASS | 只有 `backend/ai/service.js` 调用 `env.AI.run`；业务路由只调用服务 |
-| 应用/用户预算 | PASS | Mock 验证应用共享预算、用户独立预算、UTC 日切、调用数、并发 |
+| 官方模型/计费/限制核对 | PASS | 官方文档：免费 10,000 Neurons/UTC 日、Paid $0.011/1k、Text Generation 300 rpm；默认 `@cf/qwen/qwen3.8-27b` 目录可见 |
+| 统一服务边界 | PASS | 只有 provider/service 层调用 Workers 或 OpenAI Compatible；业务路由只调用服务 |
+| 单用户应用预算 | PASS | Mock 验证应用预算、UTC 日切、调用数、并发；已取消用户额度 |
 | 缓存/去重 | PASS | 同输入缓存命中不调用模型；重复 pending 请求降级；缓存 TTL |
 | 超时/无效输出/额度不足 | PASS | 均返回 `degraded`，不抛 500，不写学习记录 |
-| 权限 | PASS | 普通 Owner Token 在配置 `AI_ADMIN_TOKEN` 时不能改配置；无 Owner 时由 Owner 控制 |
+| 权限 | PASS | 单用户 Owner Token 才能修改应用级 AI 配置 |
 | 真实 Workers AI 冒烟 | BLOCKED | 没有 QA 项目的 AI Binding/授权部署；未操作正式环境、未启用付费；只用 Mock 和模型目录核对 |
 ## 浏览器
 

@@ -5,7 +5,7 @@ compatibility_date = "2026-12-24"
 
 [vars]
 AI_ENABLED = "false"
-# AI_ADMIN_TOKEN should be provided as a secret, not committed. When set, only this token may change ai-service/config; the normal app Owner token keeps learning access.
+# AI_SECRET must be provided as a secret and must be at least 16 characters. It encrypts third-party provider API keys at rest.
 
 [ai]
 binding = "AI"
