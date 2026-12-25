@@ -1,5 +1,7 @@
-export const PLAN_CORE_ABILITIES = ['meaning_en_zh', 'meaning_zh_en', 'context', 'recall']
-export const PLAN_AUX_ABILITIES = ['spelling', 'dictation', 'audio_word', 'audio_meaning', 'phonics']
+import {ABILITY_PROFILES} from './abilities.js'
+
+export const PLAN_CORE_ABILITIES = ABILITY_PROFILES.exam.core
+export const PLAN_AUX_ABILITIES = ABILITY_PROFILES.exam.auxiliary
 export const PLAN_ABILITIES = [...PLAN_CORE_ABILITIES, ...PLAN_AUX_ABILITIES]
 
 export const PLAN_ESTIMATE = {
@@ -41,7 +43,8 @@ const BASE_PRIORITY = {
   phonics: 50,
 }
 
-const isCore = ability => PLAN_CORE_ABILITIES.includes(ability)
+const profileFor = mode => ABILITY_PROFILES[mode] || ABILITY_PROFILES.exam
+const isCore = (ability, core = PLAN_CORE_ABILITIES) => core.includes(ability)
 const number = (value, fallback = 0) => Number.isFinite(Number(value)) ? Number(value) : fallback
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
 
@@ -74,7 +77,7 @@ export function planPriority(row, now) {
     + Math.min(12, gap) * 2
 }
 
-function candidate(row, now) {
+function candidate(row, now, coreAbilities = PLAN_CORE_ABILITIES) {
   const ability = String(row.ability || '')
   if (!PLAN_ESTIMATE[ability]) return null
   const due = number(row.due)
@@ -101,18 +104,20 @@ function candidate(row, now) {
     estimateSec: planEstimate(ability),
     ageDays: Math.max(0, (now - due) / 86400),
     priority: planPriority(row, now),
-    core: isCore(ability),
+    core: isCore(ability, coreAbilities),
   }
 }
 
 export function buildDailyPlan({now, settings = {}, newWords = [], due = [], dueStats = [], newDone = 0, date = ''}) {
-  const targetNew = Math.max(DEFAULT_DAILY_NEW, Math.min(50, Math.floor(number(settings.dailyNew, DEFAULT_DAILY_NEW))))
+  const targetNew = Math.max(0, Math.min(100, Math.floor(number(settings.dailyNew, DEFAULT_DAILY_NEW))))
   const dailyMinutes = clamp(number(settings.dailyMinutes, DEFAULT_DAILY_MINUTES), 5, 180)
   const budgetSec = Math.round(dailyMinutes * 60)
   const done = Math.max(0, Math.floor(number(newDone)))
   const freshTake = Math.max(0, targetNew - done)
   const fresh = newWords.slice(0, freshTake)
-  const all = due.map(row => candidate(row, now)).filter(Boolean)
+  const profile = profileFor(settings.mode)
+  const coreAbilities = profile.core
+  const all = due.map(row => candidate(row, now, coreAbilities)).filter(Boolean)
   const duplicateKeys = new Set()
   const unique = all.filter(row => {
     const key = row.id + '|' + row.ability
@@ -120,8 +125,8 @@ export function buildDailyPlan({now, settings = {}, newWords = [], due = [], due
     duplicateKeys.add(key)
     return true
   })
-  const corePool = unique.filter(row => isCore(row.ability)).sort((a, b) => b.priority - a.priority || a.due - b.due)
-  const auxPool = unique.filter(row => !isCore(row.ability)).sort((a, b) => b.priority - a.priority || a.due - b.due)
+  const corePool = unique.filter(row => isCore(row.ability, coreAbilities)).sort((a, b) => b.priority - a.priority || a.due - b.due)
+  const auxPool = unique.filter(row => !isCore(row.ability, coreAbilities)).sort((a, b) => b.priority - a.priority || a.due - b.due)
   const items = fresh.map(row => ({
     id: String(row.id),
     word: String(row.word || ''),
@@ -165,8 +170,8 @@ export function buildDailyPlan({now, settings = {}, newWords = [], due = [], due
   const selectedCore = items.filter(item => item.bucket === 'core').length
   const selectedAux = items.filter(item => item.bucket === 'aux').length
   const stats = new Map((dueStats || []).map(item => [String(item.ability), Math.max(0, Math.floor(number(item.count)))]))
-  const rawCoreDue = stats.size ? PLAN_CORE_ABILITIES.reduce((n, ability) => n + (stats.get(ability) || 0), 0) : all.filter(item => isCore(item.ability)).length
-  const rawAuxDue = stats.size ? PLAN_AUX_ABILITIES.reduce((n, ability) => n + (stats.get(ability) || 0), 0) : all.filter(item => !isCore(item.ability)).length
+  const rawCoreDue = stats.size ? coreAbilities.reduce((n, ability) => n + (stats.get(ability) || 0), 0) : all.filter(item => isCore(item.ability, coreAbilities)).length
+  const rawAuxDue = stats.size ? PLAN_ABILITIES.filter(ability => !coreAbilities.includes(ability)).reduce((n, ability) => n + (stats.get(ability) || 0), 0) : all.filter(item => !isCore(item.ability, coreAbilities)).length
   const coreDue = rawCoreDue
   const auxDue = rawAuxDue
   const deferred = unique.filter(item => !selectedKeys.has(item.id + '|' + item.ability))
@@ -176,8 +181,8 @@ export function buildDailyPlan({now, settings = {}, newWords = [], due = [], due
   const coreOldest = oldest(deferredCore)
   const auxOldest = oldest(deferredAux)
   const fullDueSec = stats.size ? PLAN_ABILITIES.reduce((n, ability) => n + (stats.get(ability) || 0) * planEstimate(ability), 0) : all.reduce((n, item) => n + item.estimateSec, 0)
-  const coreDueSec = stats.size ? PLAN_CORE_ABILITIES.reduce((n, ability) => n + (stats.get(ability) || 0) * planEstimate(ability), 0) : all.filter(item => isCore(item.ability)).reduce((n, item) => n + item.estimateSec, 0)
-  const auxDueSec = stats.size ? PLAN_AUX_ABILITIES.reduce((n, ability) => n + (stats.get(ability) || 0) * planEstimate(ability), 0) : all.filter(item => !isCore(item.ability)).reduce((n, item) => n + item.estimateSec, 0)
+  const coreDueSec = stats.size ? coreAbilities.reduce((n, ability) => n + (stats.get(ability) || 0) * planEstimate(ability), 0) : all.filter(item => isCore(item.ability, coreAbilities)).reduce((n, item) => n + item.estimateSec, 0)
+  const auxDueSec = stats.size ? PLAN_ABILITIES.filter(ability => !coreAbilities.includes(ability)).reduce((n, ability) => n + (stats.get(ability) || 0) * planEstimate(ability), 0) : all.filter(item => !isCore(item.ability, coreAbilities)).reduce((n, item) => n + item.estimateSec, 0)
   const shortInterval = all.filter(item => item.last_at && item.due - item.last_at < 86400).length
   const selectedWordCount = new Set(items.map(item => item.id)).size
   const counts = {
@@ -189,6 +194,8 @@ export function buildDailyPlan({now, settings = {}, newWords = [], due = [], due
     context: items.filter(item => item.ability === 'context').length,
     total: items.length,
   }
+  const newSec = items.filter(item => item.bucket === 'new').reduce((n, item) => n + item.estimateSec, 0)
+  const requiredSec = newSec + fullDueSec
   const overBudget = usedSec > budgetSec
   const coreBacklog = Math.max(0, coreDue - selectedCore)
   const auxBacklog = Math.max(0, auxDue - selectedAux)
@@ -207,8 +214,12 @@ export function buildDailyPlan({now, settings = {}, newWords = [], due = [], due
       remainingSeconds: Math.max(0, budgetSec - usedSec),
       overBudget,
       overBySeconds: Math.max(0, usedSec - budgetSec),
-      newSeconds: items.filter(item => item.bucket === 'new').reduce((n, item) => n + item.estimateSec, 0),
-      reviewSeconds: selectedCore + selectedAux ? usedSec - items.filter(item => item.bucket === 'new').reduce((n, item) => n + item.estimateSec, 0) : 0,
+      newSeconds: newSec,
+      reviewSeconds: selectedCore + selectedAux ? usedSec - newSec : 0,
+      requiredSeconds: requiredSec,
+      requiredMinutes: Math.round(requiredSec / 60 * 10) / 10,
+      insufficient: requiredSec > budgetSec,
+      shortBySeconds: Math.max(0, requiredSec - budgetSec),
     },
     new: {
       target: targetNew,

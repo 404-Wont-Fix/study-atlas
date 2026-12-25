@@ -14,6 +14,9 @@ node tests/fsrs-intervals.mjs
 node tests/simulate-30-days.mjs
 node tests/simulate-90-days.mjs
 node tests/plan-scheduler.mjs
+node tests/plan-targets.mjs
+node tests/ai-service.mjs
+node tests/phase3-migration.mjs
 node tests/independent-judgment.mjs
 node tests/legacy-migration.mjs
 node tests/entry-consistency.mjs

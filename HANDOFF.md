@@ -1,12 +1,13 @@
-# 第二阶段交接说明
+# 第三阶段交接说明
 
 - 项目：study-atlas（拾页）
-- 阶段：第二阶段（核心学习系统与记忆调度重构）
-- 状态：完成，待用户验收
-- 第二阶段提交：`4455776`
+- 阶段：第三阶段（Workers AI 后端服务与成本控制）；第二阶段有条件验收通过
+- 状态：第三阶段完成，待用户验收
+- 第二阶段提交：`4455776`；第三阶段提交：待提交
 - 第二阶段压缩包：`dist/study-atlas-phase2-2026-12-25.zip`（SHA256 见同名 `.sha256`）
-- 补充验证：2026-12-25 已提交
-- 授权边界：只完成第二阶段；未进入 Workers AI/Analytics Engine，未操作正式环境
+- 第三阶段压缩包：待提交后生成
+- 补充验证：2026-12-25 已提交；第三阶段开发中
+- 授权边界：第二阶段有条件验收；第三阶段仅实现 Workers AI 服务层，未进入 Analytics Engine，未操作正式环境
 - 最后更新：2026-12-25
 
 ## 1. 本阶段完成
@@ -45,6 +46,14 @@
 - 旧 state 复制次数并保留显式 solo；普通 good 不变成独立；有跨日 solo 事件证据可到 L3；
 - 迁移可重复执行；D1 复合 SELECT 上限问题已修复（9 个 UNION ALL 改为 9 条 INSERT）。
 
+## 1.1 第三阶段 · Workers AI 服务层
+
+- 官方资料：`docs/phase3-ai-research.md`；默认 10,000 Neurons/UTC 日，Paid $0.011/1k，Text Generation 300 rpm。
+- 统一入口：`backend/ai/service.js`；任务白名单 `example/translation/context/hint/report`；只有该服务调用 `env.AI.run`。
+- 接口：`GET /ai-service/status`、`POST /ai-service/task`、`GET/POST /ai-service/config`。
+- 预算：应用共享 + 用户双层；UTC 日切、原子预留、usage 结算、超时保守结算、并发/调用数；缓存、请求去重和降级。
+- 权限：`AI_ENABLED=false` 默认关闭；`AI_ADMIN_TOKEN` 配置时仅该 Token 可改应用级配置；普通学习 Token 只读状态/受限任务。
+- 迁移：`database/upgrade-6.1.sql` / `rollback-6.1.sql`；Mock 测试 `tests/ai-service.mjs`；真实绑定冒烟 BLOCKED（无 QA Binding，未操作正式环境）。
 ## 2. 测试结果
 
 PASS：
@@ -62,6 +71,9 @@ node tests/fsrs-intervals.mjs
 node tests/simulate-30-days.mjs
 node tests/simulate-90-days.mjs
 node tests/plan-scheduler.mjs
+node tests/plan-targets.mjs
+node tests/ai-service.mjs
+node tests/phase3-migration.mjs
 node tests/independent-judgment.mjs
 node tests/legacy-migration.mjs
 node tests/entry-consistency.mjs
@@ -85,9 +97,11 @@ python tests/phase2-plan-ui.py
 - 90 天预算调度：60/75/85% 三档，实际时间 23.97/23.61/22.52 分钟平均且均不超过 25 分钟；完整到期复习平均 86.6/46.9/20.1 分钟；核心积压平均 167.5/33.1/8，辅助 141.5/87.9/13.1；最久延期最大 22/18/6 天；保持率 reviewed/all 0.873/0.753、0.924/0.848、0.943/0.911。60/75% 无法同时清零积压和达到目标保持率，报告取舍。
 - 同日/跨日：同日独立到 L2；同日第二次仍 L2；跨日独立到 L3。
 - 每日计划：首页“按今日计划开始”按 `/study/plan` 的 items 预排；设置面板可调每日分钟预算；计划不自动追加复测以守住预算。
+- 每日目标：0/5/10/20/50/100 与自定义 0–100；0 表示只复习；旧配置默认保留；用户设置行按 Token 哈希隔离。
+- AI：Mock 覆盖预算、缓存、去重、并发、超时、无效输出、额度不足、权限；真实 Workers AI Binding 冒烟未执行，标记 BLOCKED。
 - 迁移：普通正确不升 solo；显式 legacy solo 只到 L2；有两条跨日 solo 事件到 L3。
 - 新旧入口：旧 `/practice` 与新 `/folio` 共用 `word_ability`、`word_events`、state 和 rev。
-- 100/1000/3000 词：计划/词库共 15 条 SQL，本地毫秒级。
+- 100/1000/3000 词：计划/词库共 17 条 SQL，本地毫秒级。
 
 PASS（本地 Pages）：
 
@@ -134,7 +148,7 @@ npx wrangler d1 execute study-atlas --remote --file=database/init.sql
 - 内容不足时 L4/L5 停留在 L3 是预期行为。
 - 60/75% 正确率下，25 分钟 + 10 新词的预算不足以清零全部到期；核心优先、辅助 10% 份额和积压报告是取舍，不伪造清零。
 - 主浏览器套件既有失败未修复。
-- AI、Analytics、真题覆盖、策略评估未做。
+- AI 服务层已完成 Mock/边界测试；真实 Workers AI Binding 冒烟 BLOCKED；Analytics、真题覆盖、策略评估未做。
 
 ## 5. 下一阶段（未授权）
 

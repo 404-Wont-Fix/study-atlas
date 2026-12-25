@@ -1,10 +1,11 @@
 # 开发进度
 
-- 当前阶段：第二阶段（核心学习系统与记忆调度重构）
-- 当前状态：完成，待用户验收
+- 当前阶段：第三阶段（Workers AI 后端服务与成本控制）
+- 当前状态：第三阶段完成，待用户验收
 - 第一阶段提交：`4573a0a`（文档更新 `3fd41f9`、`f422aa1`）
-- 第二阶段提交：`4455776`
+- 第二阶段提交：`4455776`；第三阶段提交：待提交
 - 第二阶段压缩包：`dist/study-atlas-phase2-2026-12-25.zip`（SHA256 见同名 `.sha256`）
+- 第三阶段压缩包：待提交后生成
 - 补充验证：2026-12-25 已提交
 - 最后更新：2026-12-25
 
@@ -80,19 +81,36 @@
 
 ## 每日预算调度（2026-12-25）
 
-- `backend/learning/plan.js`：固定每日 10 新词目标；默认 25 分钟预算（5–180 可调）；FSRS due 与每日任务分离。
-- 核心能力（词义、语境、独立回忆）优先，辅助能力（拼写、听写、听音、拼读）保留 10% 时间份额；按过期天数、遗忘风险、weak/lapses、exam_weight 动态评分；每个词每核心/辅助桶最多一个任务，避免重复题。
-- `/study/plan` GET 返回 items、budget、new、due（core/aux 积压、oldest、fullDue）、deferred；POST `/study/plan` 可调整 `dailyMinutes`/`dailyNew`，新词不得低于 10。
+- `backend/learning/plan.js`：默认每日 10 新词（用户可设 0–100）；默认 25 分钟预算（5–180 可调）；FSRS due 与每日任务分离。
+- 专升本核心能力（英选中、中选英、语境）优先；独立回忆与拼写/听写/听音/拼读归辅助，保留 10% 时间份额；按过期天数、遗忘风险、weak/lapses、exam_weight 动态评分；每个词每核心/辅助桶最多一个任务，避免重复题。
+- `/study/plan` GET 返回 items、budget、new、due（core/aux 积压、oldest、fullDue）、deferred；POST `/study/plan` 可调整 `dailyMinutes`/`dailyNew`，新词 0–100（0 表示只复习）。
 - 前端首页新增“按今日计划开始”，计划预排不自动追加复测；设置面板增加每日分钟预算。
+## 第二阶段补充调整（进入第三阶段前，2026-12-25）
+
+- 专升本 `exam` 挡位核心能力改为英选中、中选英、语境；独立回忆、拼写、听写、听音、拼读转为辅助，`plan.js` 使用 `ABILITY_PROFILES.exam`；其他挡位保留扩展入口。
+- 每日新词默认 10，允许 0–100；0 表示只复习；设置面板提供 0/5/10/15/20/30/50 快捷项与自定义输入。
+- 用户设置由单例迁移到 `learner_settings_user`，按认证 Token 哈希隔离；首次/旧配置回退默认，跨设备使用同一 Token 同步。
+- 当天改目标时按已完成新词扣减；词库不足报告 `shortfall`，时间不足报告 `requiredMinutes/insufficient`，不降低目标、不重置进度。
+- 测试：`tests/plan-targets.mjs` 覆盖 0/5/10/20/50/100、0 只复习、旧配置保留和其他用户行隔离；`docs/personalization-audit.md` 记录硬编码审计与多用户边界。
+## 第三阶段 · Workers AI 服务层（2026-12-25）
+
+- 官方资料核对：免费 10,000 Neurons/UTC 日、Paid $0.011/1k、Text Generation 300 rpm；记录见 `docs/phase3-ai-research.md`。
+- 统一服务：`backend/ai/models.js`、`backend/ai/tasks.js`、`backend/ai/service.js`；只有 `/ai-service/task` 会触发模型。
+- 双层预算：应用共享 `appDailyNeurons` + 用户 `userDailyNeurons`；UTC 日切、调用数、并发、预留/结算、超时保守结算。
+- 缓存/去重：`ai_cache`、`ai_requests`；缓存命中不调用模型，pending 重复请求直接降级。
+- 权限：`AI_ENABLED=false` 默认关闭；配置接口由 `AI_ADMIN_TOKEN`（若配置）或 Owner 控制；普通学习 Token 不能修改应用级预算/模型。
+- 边界：AI 不判分、不写掌握、不改 FSRS/权限；所有失败返回 degraded，不阻断基础学习。
+- 迁移：`database/upgrade-6.1.sql`，回滚 `database/rollback-6.1.sql`；Mock 测试 `tests/ai-service.mjs`、`tests/phase3-migration.mjs`。真实绑定冒烟因无 QA Binding 标记 BLOCKED。
+
 ## 测试结果
 
 - PASS：`node tests/ai.mjs`、`learning.mjs`、`studio.mjs`、`folio.mjs`、`solo-reasons.mjs`、`compile-plan.mjs`。
 - PASS：`node tests/smart-learning.mjs`。
 - PASS：`node tests/fsrs-intervals.mjs`。
 - PASS：`node tests/simulate-30-days.mjs`：10 新词/天，5 拼写/天，3 语境/天，85% 正确；30 天最高约 84–87 个待复习项，约 21–25 分钟，积压 0。
-- PASS：`node tests/scale-learning.mjs`：100/1000/3000 词，计划/词库查询共 15 条 SQL，本地毫秒级。
+- PASS：`node tests/scale-learning.mjs`：100/1000/3000 词，计划/词库查询共 17 条 SQL，本地毫秒级。
 - PASS：`node tests/simulate-90-days.mjs`：三档正确率、90 天、实际时间/完整到期/核心辅助积压/延期/掌握/保持率。
-- PASS：`node tests/plan-scheduler.mjs`：预算、10 新词、核心优先、辅助延后、due 不改。
+- PASS：`node tests/plan-scheduler.mjs`：预算、新词目标、核心优先、辅助延后、due 不改。`plan-targets.mjs` 覆盖 0/5/10/20/50/100 与旧配置。`ai-service.mjs` 覆盖 AI 预算/缓存/并发/降级；`phase3-migration.mjs` 覆盖增量迁移。
 - PASS：`node tests/independent-judgment.mjs`、`legacy-migration.mjs`、`entry-consistency.mjs`。
 - PASS（浏览器）：`python tests/phase2-ui.py`，第一轮无独立，90 秒后新一轮达到 L2；`python tests/phase2-weak-ui.py`，薄弱入口在真实间隔后产生独立；`python tests/phase2-plan-ui.py`，从调度计划进入发牌；`python tests/phase1-ui.py` 通过。
 - PASS（本地 Pages）：`wrangler pages dev` 成功编译；健康、check、folio 在手动初始化的本地 D1 上 200。
@@ -101,14 +119,14 @@
 
 ## 已知问题
 
-- 60%/75% 正确率下 25 分钟 + 每天 10 新词的预算不足以清零到期量；系统选择优先核心、保留 10% 辅助份额并报告积压/延期/保持率取舍，不修改 FSRS due 或记忆稳定性。
+- 60%/75% 正确率下 25 分钟 + 默认 10 新词的预算不足以清零到期量；系统选择优先核心、保留 10% 辅助份额并报告积压/延期/保持率取舍，不修改 FSRS due 或记忆稳定性。
 - 语境内容目前只有基础示例题；多条不同例句、AI 语境题、易混词属于第五阶段。
 - 短语 UI 是基础入口；批量管理、完整短语路线、短语统计需后续完善。
 - 旧 `/practice` 已补兼容镜像；旧 `/training` 的工具训练仍只写 `learning_batches`/旧技能统计，不参与新 L 级判定（它是训练工具，不是词汇学习入口）。
 - `word_events` 中历史 `词义认读` 无法区分英选中/中选英，统一回填为 `meaning_en_zh`。
 - L4/L5 依赖足够的语境/回忆数据；内容不足时停留在 L3 是预期行为。
 - 主浏览器套件既有失败未修复。
-- AI、Analytics Engine、真题覆盖、策略评估属于后续阶段。
+- AI 服务层已完成 Mock/边界测试；真实 Workers AI 绑定冒烟未执行（没有 QA Binding，未操作正式环境）；Analytics Engine、真题覆盖、策略评估属于后续阶段。
 
 ## 后续
 

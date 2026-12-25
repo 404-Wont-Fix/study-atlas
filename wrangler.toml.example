@@ -1,0 +1,21 @@
+# Copy to wrangler.toml only in a controlled QA/deployment environment.
+# Do not commit real account IDs, tokens, or enable paid services automatically.
+name = "study-atlas-api"
+compatibility_date = "2026-12-24"
+
+[vars]
+AI_ENABLED = "false"
+# AI_ADMIN_TOKEN should be provided as a secret, not committed. When set, only this token may change ai-service/config; the normal app Owner token keeps learning access.
+
+[ai]
+binding = "AI"
+
+# The D1 binding is supplied by the Cloudflare project settings:
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "study-atlas"
+# database_id = "<QA_DATABASE_ID>"
+
+# Keep this binding disabled until the model, pricing, budget, and fallback
+# behavior have been verified in the QA environment. The application also
+# requires AI_ENABLED=true and an owner-authored enabled ai_config row.

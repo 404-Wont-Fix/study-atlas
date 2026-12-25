@@ -4,7 +4,7 @@
 
 ## 6.0 Phase 2 · 学习内核
 
-本阶段把新版词汇从“七项中文状态 + 固定 180 秒 due”重构为：九项能力独立记账、FSRS-6 间隔调度、L0–L5 教学掌握、session/pass 生命周期、短语与固定搭配、词形变化，以及按每日 10 个新词、默认 25 分钟预算编排的每日任务。
+本阶段把新版词汇从“七项中文状态 + 固定 180 秒 due”重构为：九项能力独立记账、FSRS-6 间隔调度、L0–L5 教学掌握、session/pass 生命周期、短语与固定搭配、词形变化，以及按默认每日 10 个新词（可设 0–100）、默认 25 分钟预算编排的每日任务。
 
 - 能力：英选中、中选英、句中词义、听音选义、听音选词、字母补全、独立回忆、听写、自然拼读。
 - 掌握：L0 未学习、L1 已接触、L2 初步认识、L3 稳定识别、L4 语境掌握、L5 主动回忆；专升本以 L4 为主要目标。
@@ -27,9 +27,10 @@ npm run build:api
 npx wrangler d1 export study-atlas --remote --output=before-6.0.sql
 npx wrangler d1 execute study-atlas --remote --file=database/upgrade-6.0.sql
 npx wrangler d1 execute study-atlas --remote --file=database/help-6.sql
+npx wrangler d1 execute study-atlas --remote --file=database/upgrade-6.1.sql
 ```
 
-新库直接执行 `database/init.sql`。回退时先部署上一版 API/Web，再执行 `database/rollback-6.0.sql`；新表默认保留以保护事件。Phase 2 未接入 Workers AI 和 Analytics Engine。
+新库直接执行 `database/init.sql`。回退时先部署上一版 API/Web，再执行 `database/rollback-6.0.sql`/`database/rollback-6.1.sql`；新表默认保留以保护事件。Phase 2 未接入 Workers AI 和 Analytics Engine；Phase 3 的 AI 默认关闭，详见下文。
 
 测试：
 
@@ -37,10 +38,23 @@ npx wrangler d1 execute study-atlas --remote --file=database/help-6.sql
 node tests/smart-learning.mjs
 node tests/fsrs-intervals.mjs
 node tests/simulate-30-days.mjs
+node tests/simulate-90-days.mjs
+node tests/plan-scheduler.mjs
+node tests/plan-targets.mjs
+node tests/ai-service.mjs
 node tests/scale-learning.mjs
 python tests/phase2-ui.py
 ```
 
+## 6.1 Phase 3 · Workers AI 服务层
+
+- 统一入口：`POST /ai-service/task`；状态：`GET /ai-service/status`；应用级配置：`GET/POST /ai-service/config`（配置 `AI_ADMIN_TOKEN` 时仅该 Token，否则 Owner）。
+- 默认关闭。需要 `AI` Binding、`AI_ENABLED=true`，并由管理员在 `ai_config` 中启用；不会自动升级套餐或产生付费。
+- 应用共享日预算默认 7,000 Neurons，单用户默认 1,500 Neurons；支持 UTC 日切、原子预留/结算、并发、调用数、去重、持久缓存和超时降级。
+- AI 只生成教学内容，不参与成绩判定、掌握等级、FSRS 调度或权限判断。任何失败都返回降级结果，基础学习继续可用。
+- 模型按官方定价表允许列表配置；默认 `@cf/google/gemma-4-26b-a4b-it`，不可核算的模型禁用。详见 `docs/phase3-ai-research.md`。
+- 个性化与硬编码审计见 `docs/personalization-audit.md`。
+- 迁移执行 `database/upgrade-6.1.sql`；示例绑定见 `wrangler.toml.example`。Mock 测试为 `node tests/ai-service.mjs`；未授权的真实绑定冒烟会标记 BLOCKED。
 ## 5.3 · 词汇夜航
 
 英语试卷的题干、选项及阅读材料支持逐词高亮。音色缺少单词位置时按语速估算，并显示“估时”。练习场景随窗口高度调整留白，设置页在窄屏自动切为单列。

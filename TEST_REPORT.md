@@ -1,6 +1,7 @@
 # 测试报告
 
-- 阶段：第二阶段（核心学习系统与记忆调度重构）
+- 阶段：第三阶段（Workers AI 后端服务与成本控制）
+- 第二阶段：有条件验收通过
 - 环境：Windows / PowerShell 7 / Node `v24.22.1` / npm `12.2.3` / Python `3.13.0` / Playwright / Google Chrome / wrangler `4.68.1`
 - 数据库：`node:sqlite` 内存库；本地 D1（`wrangler d1 execute --local` / `wrangler pages dev`）
 - 最后更新：2026-12-25
@@ -16,7 +17,7 @@
 
 | 检查 | 命令 | 结果 | 说明 |
 | --- | --- | --- | --- |
-| 后端 bundle | `npm run build:api` | PASS | esbuild 生成 `api/_worker.js`，约 230 KB |
+| 后端 bundle | `npm run build:api` | PASS | esbuild 生成 `api/_worker.js`，约 263 KB |
 | 无 Node 内置依赖 | 检查 bundle | PASS | 未发现 `node:` 内置模块 |
 | 语法 | `node --check api/_worker.js` | PASS | 无输出 |
 | 前端语法 | `node --check web/*.js`（关键文件） | PASS | 无输出 |
@@ -35,11 +36,14 @@
 | FSRS 间隔 | `node tests/fsrs-intervals.mjs` | PASS | 1/3/7/30 天、错误后稳定性/遗忘 |
 | 30 天负担 | `node tests/simulate-30-days.mjs` | PASS | 10 新词/天，5 拼写/天，3 语境/天，85% 正确；最高约 84 个待复习项、约 25 分钟、积压 0 |
 | 90 天预算调度 | `node tests/simulate-90-days.mjs` | PASS | 60/75/85% 三档；实际时间、完整到期复习量、新词、核心/辅助积压、最久延期、L0–L5、预计保持率；见下表 |
-| 每日计划 API | `node tests/plan-scheduler.mjs` | PASS | 10 新词、25 分钟预算、核心优先、辅助延后、不重复题、due 不被修改、预算可调 |
+| 每日计划 API | `node tests/plan-scheduler.mjs` | PASS | 预算、核心优先、辅助延后、不重复题、due 不被修改、预算可调 |
+| 每日目标 API | `node tests/plan-targets.mjs` | PASS | 0/5/10/20/50/100、0 只复习、旧配置保留、用户配置行独立 |
+| AI 服务 Mock | `node tests/ai-service.mjs` | PASS | 预算预留/结算、缓存、去重、并发、超时、无效输出、额度不足、权限、降级 |
+| Phase 3 迁移 | `node tests/phase3-migration.mjs` | PASS | 旧 Phase 2 schema 增量建表、可重复执行 |
 | 独立判定 | `node tests/independent-judgment.mjs` | PASS | 同日 L2、同日不升 L3、跨日 L3、订正、薄弱入口与提示/猜测 |
 | 历史迁移 | `node tests/legacy-migration.mjs` | PASS | 普通正确不升级；有跨日 solo 事件到 L3；仅 legacy solo 计数到 L2；重复执行幂等 |
 | 新旧入口 | `node tests/entry-consistency.mjs` | PASS | 旧 `/practice` 与新 `/folio` 共享 spelling 能力、事件、state、rev；旧盲拼 solo 保留 |
-| 规模性能 | `node tests/scale-learning.mjs` | PASS | 100/1000/3000 词；计划/词库共 15 条 SQL；本地毫秒级 |
+| 规模性能 | `node tests/scale-learning.mjs` | PASS | 100/1000/3000 词；计划/词库共 17 条 SQL；本地毫秒级 |
 
 ### 90 天预算调度结果（10 新词/天，25 分钟，5 拼写 + 3 语境/天）
 
@@ -58,6 +62,17 @@
 - L5 为 0 是因为该模拟只安排英选中、拼写、句中词义，没有独立回忆/听写；这不是 L5 判定失败。
 - 60% 的原因：核心 due 量超过 25 分钟可处理量；短于 24 小时的 FSRS 学习步骤/错误重排平均 167 次/天；同一词多能力的 due 同时出现（每个词只安排一个核心和一个辅助任务，其余成为可解释延后）；辅助能力保留 10% 份额，避免长期饥饿但不能解决核心超载。
 
+## Phase 3 · Workers AI 服务层
+
+| 检查 | 结果 | 说明 |
+| --- | --- | --- |
+| 官方模型/计费/限制核对 | PASS | 官方文档：免费 10,000 Neurons/UTC 日、Paid $0.011/1k、Text Generation 300 rpm；目录核对默认模型可见 |
+| 统一服务边界 | PASS | 只有 `backend/ai/service.js` 调用 `env.AI.run`；业务路由只调用服务 |
+| 应用/用户预算 | PASS | Mock 验证应用共享预算、用户独立预算、UTC 日切、调用数、并发 |
+| 缓存/去重 | PASS | 同输入缓存命中不调用模型；重复 pending 请求降级；缓存 TTL |
+| 超时/无效输出/额度不足 | PASS | 均返回 `degraded`，不抛 500，不写学习记录 |
+| 权限 | PASS | 普通 Owner Token 在配置 `AI_ADMIN_TOKEN` 时不能改配置；无 Owner 时由 Owner 控制 |
+| 真实 Workers AI 冒烟 | BLOCKED | 没有 QA 项目的 AI Binding/授权部署；未操作正式环境、未启用付费；只用 Mock 和模型目录核对 |
 ## 浏览器
 
 | 测试 | 命令 | 结果 | 说明 |
@@ -78,6 +93,8 @@
 | 新库 init | PASS | `database/init.sql` 在 Node SQLite 与本地 D1 成功执行 |
 | 本地 D1 迁移 | PASS | `wrangler d1 execute --local` 成功；修复了本地/生产 D1 复合 SELECT 上限问题（9 项 UNION ALL 改为 9 条 INSERT） |
 | 回滚 | PASS（脚本/审查） | `database/rollback-6.0.sql` 恢复旧 `word_book`；新表保留以保护事件 |
+| Phase 3 增量迁移 | PASS | 在 Phase 2 旧 init 上执行 `upgrade-6.1.sql` 两次；用户设置/AI 表建立且可重复 |
+| AI 默认关闭 | PASS | `ai_config.enabled=false`；无 Binding/环境开关时状态为不可用 |
 
 ## 本地 Pages
 
@@ -90,7 +107,7 @@
 ## 未验证事项
 
 - Cloudflare QA/正式环境部署与真实 D1 迁移：BLOCKED。
-- Workers AI、Analytics Engine：第三/四阶段。
+- Workers AI 服务层：第三阶段完成，Mock/边界通过；真实 QA Binding 冒烟 BLOCKED。Analytics Engine：第四阶段。
 - 真题覆盖、真实考试评估、策略评估：第五阶段。
 - 主浏览器套件的既有失败未修复。
 - 旧 `/training` 工具训练仍只写旧 `learning_batches`/技能统计，不参与新 L 级；它是训练工具，不是词汇学习入口。旧 `/practice` 已补兼容镜像。

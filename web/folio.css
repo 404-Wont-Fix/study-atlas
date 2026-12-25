@@ -158,3 +158,6 @@ html .option input[type=checkbox]:checked:after{content:'✓';font:700 14px/1 sa
 @media(max-width:600px){.work4 .felt{height:clamp(360px,calc(100dvh - 330px),500px)}}
 
 .contextSentence{display:block;font-size:clamp(17px,2.1vw,30px);line-height:1.55;letter-spacing:.01em;max-width:100%;overflow-wrap:anywhere}
+
+.quickGoals{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.quickGoals button{min-width:52px}

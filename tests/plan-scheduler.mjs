@@ -2,7 +2,11 @@ import {DatabaseSync} from 'node:sqlite'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {randomBytes} from 'node:crypto'
+import {PLAN_CORE_ABILITIES,PLAN_AUX_ABILITIES} from '../backend/learning/plan.js'
 
+assert.deepEqual(PLAN_CORE_ABILITIES,['meaning_en_zh','meaning_zh_en','context']);
+assert.ok(PLAN_AUX_ABILITIES.includes('recall'));
+assert.ok(PLAN_AUX_ABILITIES.includes('spelling'));
 const worker=(await import('data:text/javascript;base64,'+readFileSync('api/_worker.js').toString('base64'))).default
 const db=new DatabaseSync(':memory:')
 db.exec(readFileSync('database/init.sql','utf8'))

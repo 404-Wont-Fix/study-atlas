@@ -18,7 +18,7 @@ metadata:
 
 ## 每次只读相关主题
 
-- [九项能力、FSRS 到期、L0–L5 与统计](references/folio.md) · D1 主题 folio。短语与词形也见此处。新词仍用 words。
+- [九项能力、FSRS 到期、L0–L5 与统计](references/folio.md) · D1 主题 folio。短语与词形也见此处。新词仍用 words。`references/ai-service.md` 记录 Workers AI 预算、缓存和降级边界。
 - [学习日历、考试和专项练习](references/studio.md) · D1 主题 studio。仅读取，不代签、不代练。
 
 - [英语加词、查词与复习进度](references/words.md) · D1 主题 words。禁止代删词条或代练。

@@ -2553,6 +2553,16 @@ var ABILITIES = [
 var ABILITY_BY_CODE = Object.fromEntries(ABILITIES.map((a) => [a.code, a]));
 var ABILITY_BY_LABEL = Object.fromEntries(ABILITIES.map((a) => [a.label, a]));
 var CORE_ABILITIES = ABILITIES.filter((a) => a.core).map((a) => a.code);
+var ABILITY_PROFILES = {
+  exam: {
+    core: ["meaning_en_zh", "meaning_zh_en", "context"],
+    auxiliary: ["recall", "spelling", "dictation", "audio_word", "audio_meaning", "phonics"]
+  },
+  full: {
+    core: ["meaning_en_zh", "meaning_zh_en", "context", "spelling", "recall"],
+    auxiliary: ["dictation", "audio_word", "audio_meaning", "phonics"]
+  }
+};
 var ABILITY_CODES = ABILITIES.map((a) => a.code);
 var LEGACY_KIND_TO_CODE = {
   \u62FC\u5199: "spelling",
@@ -2675,12 +2685,12 @@ function getFuzzRange(interval, elapsedDays, maximumInterval, fuzzRanges = FUZZ_
   };
 }
 function fnv1a32(str) {
-  let hash2 = 2166136261;
+  let hash3 = 2166136261;
   for (let index = 0; index < str.length; index += 1) {
-    hash2 ^= str.charCodeAt(index);
-    hash2 = Math.imul(hash2, 16777619);
+    hash3 ^= str.charCodeAt(index);
+    hash3 = Math.imul(hash3, 16777619);
   }
-  return hash2 >>> 0;
+  return hash3 >>> 0;
 }
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -3485,8 +3495,8 @@ var ABILITY_RETENTION = {
   audio_meaning: 0.85,
   phonics: 0.8
 };
-function retentionFor(ability, fallback = 0.9) {
-  const value = Number(ABILITY_RETENTION[ability] ?? fallback);
+function retentionFor(ability, fallback2 = 0.9) {
+  const value = Number(ABILITY_RETENTION[ability] ?? fallback2);
   return value >= 0.7 && value <= 0.99 ? value : 0.9;
 }
 function schedulerFor(retention = 0.9) {
@@ -3565,12 +3575,12 @@ var MIRROR_KEYS = [
   ["phonics", "\u81EA\u7136\u62FC\u8BFB"]
 ];
 var CROSS_DAY_ABILITIES = /* @__PURE__ */ new Set(["meaning_en_zh", "meaning_zh_en", "context", "recall"]);
-function parse2(value, fallback) {
+function parse2(value, fallback2) {
   try {
     const out = typeof value === "string" ? JSON.parse(value) : value;
-    return out ?? fallback;
+    return out ?? fallback2;
   } catch {
-    return fallback;
+    return fallback2;
   }
 }
 function rowKey(entryType, id, ability, form = "") {
@@ -3917,12 +3927,12 @@ var IRREGULAR = {
 function vowel(ch) {
   return "aeiou".includes(ch);
 }
-function doubled(word) {
-  const n = word.length;
-  return n >= 3 && !vowel(word[n - 3]) && vowel(word[n - 2]) && !vowel(word[n - 1]) && !"wxy".includes(word[n - 1]);
+function doubled(word2) {
+  const n = word2.length;
+  return n >= 3 && !vowel(word2[n - 3]) && vowel(word2[n - 2]) && !vowel(word2[n - 1]) && !"wxy".includes(word2[n - 1]);
 }
-function regularForms(word) {
-  const w = String(word || "").toLowerCase();
+function regularForms(word2) {
+  const w = String(word2 || "").toLowerCase();
   if (!/^[a-z]{2,}$/.test(w)) return [];
   const out = [];
   const push = (form, formType) => {
@@ -3947,8 +3957,8 @@ function regularForms(word) {
   }
   return out;
 }
-function formsFor(word) {
-  const w = String(word || "").toLowerCase();
+function formsFor(word2) {
+  const w = String(word2 || "").toLowerCase();
   const irregular = IRREGULAR[w];
   if (irregular) {
     return irregular.map((form) => ({
@@ -3961,8 +3971,8 @@ function formsFor(word) {
 }
 
 // backend/learning/plan.js
-var PLAN_CORE_ABILITIES = ["meaning_en_zh", "meaning_zh_en", "context", "recall"];
-var PLAN_AUX_ABILITIES = ["spelling", "dictation", "audio_word", "audio_meaning", "phonics"];
+var PLAN_CORE_ABILITIES = ABILITY_PROFILES.exam.core;
+var PLAN_AUX_ABILITIES = ABILITY_PROFILES.exam.auxiliary;
 var PLAN_ABILITIES = [...PLAN_CORE_ABILITIES, ...PLAN_AUX_ABILITIES];
 var PLAN_ESTIMATE = {
   meaning_en_zh: 8,
@@ -4000,8 +4010,9 @@ var BASE_PRIORITY = {
   audio_meaning: 65,
   phonics: 50
 };
-var isCore = (ability) => PLAN_CORE_ABILITIES.includes(ability);
-var number = (value, fallback = 0) => Number.isFinite(Number(value)) ? Number(value) : fallback;
+var profileFor = (mode) => ABILITY_PROFILES[mode] || ABILITY_PROFILES.exam;
+var isCore = (ability, core = PLAN_CORE_ABILITIES) => core.includes(ability);
+var number = (value, fallback2 = 0) => Number.isFinite(Number(value)) ? Number(value) : fallback2;
 var clamp2 = (value, min, max) => Math.max(min, Math.min(max, value));
 function planEstimate(ability) {
   return PLAN_ESTIMATE[ability] || 12;
@@ -4022,7 +4033,7 @@ function planPriority(row, now2) {
   const contextReady = row.ability !== "context" || row.context_ready !== 0;
   return BASE_PRIORITY[ability] + examWeight * 35 + ageDays * 18 + risk * 45 + weak * 30 + lapses * 8 + errors * 2 + (contextReady ? 8 : -1e3) + Math.min(12, gap) * 2;
 }
-function candidate(row, now2) {
+function candidate(row, now2, coreAbilities = PLAN_CORE_ABILITIES) {
   const ability = String(row.ability || "");
   if (!PLAN_ESTIMATE[ability]) return null;
   const due = number(row.due);
@@ -4049,17 +4060,19 @@ function candidate(row, now2) {
     estimateSec: planEstimate(ability),
     ageDays: Math.max(0, (now2 - due) / 86400),
     priority: planPriority(row, now2),
-    core: isCore(ability)
+    core: isCore(ability, coreAbilities)
   };
 }
 function buildDailyPlan({ now: now2, settings = {}, newWords = [], due = [], dueStats = [], newDone = 0, date = "" }) {
-  const targetNew = Math.max(DEFAULT_DAILY_NEW, Math.min(50, Math.floor(number(settings.dailyNew, DEFAULT_DAILY_NEW))));
+  const targetNew = Math.max(0, Math.min(100, Math.floor(number(settings.dailyNew, DEFAULT_DAILY_NEW))));
   const dailyMinutes = clamp2(number(settings.dailyMinutes, DEFAULT_DAILY_MINUTES), 5, 180);
   const budgetSec = Math.round(dailyMinutes * 60);
   const done = Math.max(0, Math.floor(number(newDone)));
   const freshTake = Math.max(0, targetNew - done);
   const fresh = newWords.slice(0, freshTake);
-  const all = due.map((row) => candidate(row, now2)).filter(Boolean);
+  const profile = profileFor(settings.mode);
+  const coreAbilities = profile.core;
+  const all = due.map((row) => candidate(row, now2, coreAbilities)).filter(Boolean);
   const duplicateKeys = /* @__PURE__ */ new Set();
   const unique = all.filter((row) => {
     const key = row.id + "|" + row.ability;
@@ -4067,8 +4080,8 @@ function buildDailyPlan({ now: now2, settings = {}, newWords = [], due = [], due
     duplicateKeys.add(key);
     return true;
   });
-  const corePool = unique.filter((row) => isCore(row.ability)).sort((a, b) => b.priority - a.priority || a.due - b.due);
-  const auxPool = unique.filter((row) => !isCore(row.ability)).sort((a, b) => b.priority - a.priority || a.due - b.due);
+  const corePool = unique.filter((row) => isCore(row.ability, coreAbilities)).sort((a, b) => b.priority - a.priority || a.due - b.due);
+  const auxPool = unique.filter((row) => !isCore(row.ability, coreAbilities)).sort((a, b) => b.priority - a.priority || a.due - b.due);
   const items = fresh.map((row) => ({
     id: String(row.id),
     word: String(row.word || ""),
@@ -4112,8 +4125,8 @@ function buildDailyPlan({ now: now2, settings = {}, newWords = [], due = [], due
   const selectedCore = items.filter((item) => item.bucket === "core").length;
   const selectedAux = items.filter((item) => item.bucket === "aux").length;
   const stats = new Map((dueStats || []).map((item) => [String(item.ability), Math.max(0, Math.floor(number(item.count)))]));
-  const rawCoreDue = stats.size ? PLAN_CORE_ABILITIES.reduce((n, ability) => n + (stats.get(ability) || 0), 0) : all.filter((item) => isCore(item.ability)).length;
-  const rawAuxDue = stats.size ? PLAN_AUX_ABILITIES.reduce((n, ability) => n + (stats.get(ability) || 0), 0) : all.filter((item) => !isCore(item.ability)).length;
+  const rawCoreDue = stats.size ? coreAbilities.reduce((n, ability) => n + (stats.get(ability) || 0), 0) : all.filter((item) => isCore(item.ability, coreAbilities)).length;
+  const rawAuxDue = stats.size ? PLAN_ABILITIES.filter((ability) => !coreAbilities.includes(ability)).reduce((n, ability) => n + (stats.get(ability) || 0), 0) : all.filter((item) => !isCore(item.ability, coreAbilities)).length;
   const coreDue = rawCoreDue;
   const auxDue = rawAuxDue;
   const deferred = unique.filter((item) => !selectedKeys.has(item.id + "|" + item.ability));
@@ -4123,8 +4136,8 @@ function buildDailyPlan({ now: now2, settings = {}, newWords = [], due = [], due
   const coreOldest = oldest(deferredCore);
   const auxOldest = oldest(deferredAux);
   const fullDueSec = stats.size ? PLAN_ABILITIES.reduce((n, ability) => n + (stats.get(ability) || 0) * planEstimate(ability), 0) : all.reduce((n, item) => n + item.estimateSec, 0);
-  const coreDueSec = stats.size ? PLAN_CORE_ABILITIES.reduce((n, ability) => n + (stats.get(ability) || 0) * planEstimate(ability), 0) : all.filter((item) => isCore(item.ability)).reduce((n, item) => n + item.estimateSec, 0);
-  const auxDueSec = stats.size ? PLAN_AUX_ABILITIES.reduce((n, ability) => n + (stats.get(ability) || 0) * planEstimate(ability), 0) : all.filter((item) => !isCore(item.ability)).reduce((n, item) => n + item.estimateSec, 0);
+  const coreDueSec = stats.size ? coreAbilities.reduce((n, ability) => n + (stats.get(ability) || 0) * planEstimate(ability), 0) : all.filter((item) => isCore(item.ability, coreAbilities)).reduce((n, item) => n + item.estimateSec, 0);
+  const auxDueSec = stats.size ? PLAN_ABILITIES.filter((ability) => !coreAbilities.includes(ability)).reduce((n, ability) => n + (stats.get(ability) || 0) * planEstimate(ability), 0) : all.filter((item) => !isCore(item.ability, coreAbilities)).reduce((n, item) => n + item.estimateSec, 0);
   const shortInterval = all.filter((item) => item.last_at && item.due - item.last_at < 86400).length;
   const selectedWordCount = new Set(items.map((item) => item.id)).size;
   const counts = {
@@ -4136,6 +4149,8 @@ function buildDailyPlan({ now: now2, settings = {}, newWords = [], due = [], due
     context: items.filter((item) => item.ability === "context").length,
     total: items.length
   };
+  const newSec = items.filter((item) => item.bucket === "new").reduce((n, item) => n + item.estimateSec, 0);
+  const requiredSec = newSec + fullDueSec;
   const overBudget = usedSec > budgetSec;
   const coreBacklog = Math.max(0, coreDue - selectedCore);
   const auxBacklog = Math.max(0, auxDue - selectedAux);
@@ -4154,8 +4169,12 @@ function buildDailyPlan({ now: now2, settings = {}, newWords = [], due = [], due
       remainingSeconds: Math.max(0, budgetSec - usedSec),
       overBudget,
       overBySeconds: Math.max(0, usedSec - budgetSec),
-      newSeconds: items.filter((item) => item.bucket === "new").reduce((n, item) => n + item.estimateSec, 0),
-      reviewSeconds: selectedCore + selectedAux ? usedSec - items.filter((item) => item.bucket === "new").reduce((n, item) => n + item.estimateSec, 0) : 0
+      newSeconds: newSec,
+      reviewSeconds: selectedCore + selectedAux ? usedSec - newSec : 0,
+      requiredSeconds: requiredSec,
+      requiredMinutes: Math.round(requiredSec / 60 * 10) / 10,
+      insufficient: requiredSec > budgetSec,
+      shortBySeconds: Math.max(0, requiredSec - budgetSec)
     },
     new: {
       target: targetNew,
@@ -4200,6 +4219,390 @@ function buildDailyPlan({ now: now2, settings = {}, newWords = [], due = [], due
   };
 }
 
+// backend/ai/models.js
+var DEFAULT_MODEL = "@cf/google/gemma-4-26b-a4b-it";
+var MODEL_PRICING = {
+  "@cf/google/gemma-4-26b-a4b-it": { input: 9091, output: 27273, paidOnly: false },
+  "@cf/ibm-granite/granite-4.0-h-micro": { input: 1542, output: 10158, paidOnly: false },
+  "@cf/meta/llama-3.3-70b-instruct-fp8-fast": { input: 26668, output: 204805, paidOnly: false },
+  "@cf/qwen/qwen3.8-27b": { input: 40909, output: 290909, paidOnly: false },
+  "@cf/openai/gpt-oss-20b": { input: 18182, output: 27273, paidOnly: false },
+  "@cf/mistralai/mistral-small-3.1-24b-instruct": { input: 31876, output: 50488, paidOnly: false }
+};
+var DEFAULT_ALLOWED_MODELS = [
+  DEFAULT_MODEL,
+  "@cf/ibm-granite/granite-4.0-h-micro",
+  "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "@cf/qwen/qwen3.8-27b",
+  "@cf/openai/gpt-oss-20b",
+  "@cf/mistralai/mistral-small-3.1-24b-instruct"
+];
+function priceFor(model) {
+  return MODEL_PRICING[model] || null;
+}
+function isPriced(model) {
+  return !!priceFor(model) && !priceFor(model).paidOnly;
+}
+function estimateTokens(text2) {
+  const value = String(text2 || "");
+  if (!value) return 0;
+  return Math.max(1, Math.ceil(Array.from(value).length / 4));
+}
+function conservativeNeurons(model, { inputTokens, maxOutputTokens }) {
+  const price = priceFor(model);
+  if (!price) return null;
+  const input = Math.max(0, Math.ceil(Number(inputTokens) || 0));
+  const output = Math.max(0, Math.ceil(Number(maxOutputTokens) || 0));
+  return Math.max(1, Math.ceil(input * price.input / 1e6 + output * price.output / 1e6));
+}
+function actualNeurons(model, { promptTokens, completionTokens }) {
+  const price = priceFor(model);
+  if (!price) return null;
+  return Math.max(0, Math.ceil((Math.max(0, Number(promptTokens) || 0) * price.input + Math.max(0, Number(completionTokens) || 0) * price.output) / 1e6));
+}
+
+// backend/ai/tasks.js
+var MAX_MEANING = 160;
+var MAX_TEXT = 700;
+var text = (value, max) => typeof value === "string" && value.trim().length > 0 && value.length <= max;
+var word = (value) => typeof value === "string" && /^[A-Za-z][A-Za-z' -]{0,47}$/.test(value.trim());
+var object = (value) => value && typeof value === "object" && !Array.isArray(value);
+function inputError(message) {
+  const error = new Error(message);
+  error.code = "AI_INPUT";
+  error.status = 400;
+  return error;
+}
+function resultError(message) {
+  const error = new Error(message);
+  error.code = "AI_INVALID_OUTPUT";
+  error.status = 502;
+  return error;
+}
+function cleanInput(task, input) {
+  if (!object(input)) throw inputError("AI \u8F93\u5165\u683C\u5F0F\u6709\u8BEF");
+  if (task === "example" || task === "context") {
+    if (!word(input.word) || !text(input.meaning, MAX_MEANING)) throw inputError("\u8BF7\u63D0\u4F9B\u5355\u8BCD\u548C\u91CA\u4E49");
+    return { word: input.word.trim(), meaning: input.meaning.trim() };
+  }
+  if (task === "translation") {
+    if (!text(input.text, MAX_TEXT)) throw inputError("\u8BF7\u63D0\u4F9B\u5F85\u7FFB\u8BD1\u6587\u672C");
+    return { text: input.text.trim() };
+  }
+  if (task === "hint") {
+    if (!word(input.word) || !text(input.meaning, MAX_MEANING)) throw inputError("\u8BF7\u63D0\u4F9B\u5355\u8BCD\u548C\u91CA\u4E49");
+    return { word: input.word.trim(), meaning: input.meaning.trim() };
+  }
+  if (task === "report") {
+    if (!text(input.title, 80) || !Array.isArray(input.facts) || input.facts.length > 12 || input.facts.some((x) => !text(String(x), 160))) throw inputError("\u8BF7\u63D0\u4F9B\u62A5\u544A\u6807\u9898\u548C\u7B80\u77ED\u4E8B\u5B9E");
+    return { title: input.title.trim(), facts: input.facts.map((x) => String(x).trim()).slice(0, 12) };
+  }
+  throw inputError("\u4E0D\u652F\u6301\u6B64 AI \u4EFB\u52A1");
+}
+function sentenceResult(input, value) {
+  if (!object(value) || !text(value.sentence, 240) || !text(value.translation, 240)) throw resultError("\u8F93\u51FA\u7F3A\u5C11\u4F8B\u53E5\u6216\u7FFB\u8BD1");
+  if (!value.sentence.toLowerCase().includes(input.word.toLowerCase())) throw resultError("\u4F8B\u53E5\u672A\u5305\u542B\u76EE\u6807\u8BCD");
+  return { sentence: value.sentence.trim(), translation: value.translation.trim() };
+}
+var TASKS = {
+  example: {
+    version: "example-v1",
+    maxOutputTokens: 320,
+    system: "You write one short, natural English example sentence and a concise Simplified Chinese translation for a learner. Return only JSON with sentence and translation. Never judge the learner, never invent mastery, scores, or SQL.",
+    user: (input) => JSON.stringify(input),
+    validate: (input, value) => sentenceResult(input, value)
+  },
+  context: {
+    version: "context-v1",
+    maxOutputTokens: 320,
+    system: "You write one short, natural English context sentence that contains the target word and a concise Simplified Chinese translation. Return only JSON with sentence and translation. This is content only: do not grade or change learning state.",
+    user: (input) => JSON.stringify(input),
+    validate: (input, value) => sentenceResult(input, value)
+  },
+  translation: {
+    version: "translation-v1",
+    maxOutputTokens: 320,
+    system: "Translate the supplied English text into natural Simplified Chinese. Preserve meaning and do not add commentary. Return only JSON with translation.",
+    user: (input) => JSON.stringify(input),
+    validate: (input, value) => {
+      if (!object(value) || !text(value.translation, 600)) throw resultError("\u8F93\u51FA\u7F3A\u5C11\u7FFB\u8BD1");
+      return { translation: value.translation.trim() };
+    }
+  },
+  hint: {
+    version: "hint-v1",
+    maxOutputTokens: 180,
+    system: "Give one short, safe memory hint in Simplified Chinese for the supplied English word. Do not reveal the full answer unless the input already contains it. Return only JSON with hint.",
+    user: (input) => JSON.stringify(input),
+    validate: (input, value) => {
+      if (!object(value) || !text(value.hint, 180)) throw resultError("\u8F93\u51FA\u7F3A\u5C11\u63D0\u793A");
+      return { hint: value.hint.trim() };
+    }
+  },
+  report: {
+    version: "report-v1",
+    maxOutputTokens: 420,
+    system: "Summarize only the supplied learning facts in Simplified Chinese. Do not invent facts, scores, retention, or mastery. Return only JSON with summary and up to three actions.",
+    user: (input) => JSON.stringify(input),
+    validate: (input, value) => {
+      if (!object(value) || !text(value.summary, 500) || !Array.isArray(value.actions) || value.actions.length > 3 || value.actions.some((x) => !text(String(x), 160))) throw resultError("\u62A5\u544A\u8F93\u51FA\u683C\u5F0F\u6709\u8BEF");
+      return { summary: value.summary.trim(), actions: value.actions.map((x) => String(x).trim()) };
+    }
+  }
+};
+function cleanTaskInput(task, input) {
+  return cleanInput(task, input);
+}
+function buildMessages(task, input, config) {
+  const definition = TASKS[task];
+  if (!definition) throw inputError("\u4E0D\u652F\u6301\u6B64 AI \u4EFB\u52A1");
+  const clean = cleanInput(task, input);
+  return {
+    messages: [
+      { role: "system", content: definition.system },
+      { role: "user", content: definition.user(clean) }
+    ],
+    max_tokens: Math.min(Number(config.maxOutputTokens) || definition.maxOutputTokens, definition.maxOutputTokens),
+    temperature: 0.2
+  };
+}
+function validateTaskResult(task, input, value) {
+  const definition = TASKS[task];
+  if (!definition) throw inputError("\u4E0D\u652F\u6301\u6B64 AI \u4EFB\u52A1");
+  return definition.validate(cleanInput(task, input), value);
+}
+
+// backend/ai/service.js
+var DEFAULT_CONFIG = {
+  enabled: false,
+  model: DEFAULT_MODEL,
+  allowedModels: DEFAULT_ALLOWED_MODELS,
+  appDailyNeurons: 7e3,
+  userDailyNeurons: 1500,
+  concurrency: 2,
+  maxOutputTokens: 600,
+  maxInputChars: 4e3,
+  timeoutMs: 12e3,
+  cacheTtlDays: 14,
+  cacheMaxEntries: 200,
+  maxCallsPerUser: 30,
+  maxCallsPerApp: 200,
+  tasks: ["example", "translation", "context", "hint", "report"]
+};
+var encoder = new TextEncoder();
+var hash = async (value) => {
+  const bytes = await crypto.subtle.digest("SHA-256", encoder.encode(String(value)));
+  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
+};
+var utcDay = (now2) => new Date(Number(now2) * 1e3).toISOString().slice(0, 10);
+var json = (value, fallback2 = {}) => {
+  try {
+    return value ? JSON.parse(value) : fallback2;
+  } catch {
+    return fallback2;
+  }
+};
+function first(db, sql, ...args) {
+  return db.prepare(sql).bind(...args).first();
+}
+function run2(db, sql, ...args) {
+  return db.prepare(sql).bind(...args).run();
+}
+async function loadAIConfig(db) {
+  const row = await first(db, "SELECT json FROM ai_config WHERE singleton=1");
+  return { ...DEFAULT_CONFIG, ...json(row?.json, {}) };
+}
+function isAIReady(env, config) {
+  return !!(env?.AI && env.AI_ENABLED === "true" && config.enabled && isPriced(config.model) && (config.allowedModels || []).includes(config.model));
+}
+function budgetRow(db, scope, userKey, period) {
+  return first(db, "SELECT * FROM ai_budget WHERE scope=? AND user_key=? AND period=?", scope, userKey, period);
+}
+async function ensureBudgetView(db, scope, userKey, period, limit, concurrency, callLimit) {
+  const row = await budgetRow(db, scope, userKey, period);
+  if (row) return row;
+  return { scope, user_key: userKey, period, reserved: 0, spent: 0, calls: 0, in_flight: 0, limit_neurons: limit, concurrency, call_limit: callLimit };
+}
+async function reserveScope(db, scope, userKey, period, amount, limit, concurrency, callLimit) {
+  const row = await budgetRow(db, scope, userKey, period);
+  if (row) {
+    const result = await run2(db, `UPDATE ai_budget SET reserved=reserved+?, calls=calls+1, in_flight=in_flight+1, limit_neurons=?, concurrency=?, call_limit=?, updated=CURRENT_TIMESTAMP
+      WHERE scope=? AND user_key=? AND period=? AND reserved+spent+?<=? AND in_flight+1<=? AND (call_limit=0 OR calls+1<=?)`, amount, limit, concurrency, callLimit, scope, userKey, period, amount, limit, concurrency, callLimit);
+    return Number(result.meta?.changes) === 1;
+  }
+  if (amount > limit || concurrency < 1 || callLimit > 0 && 1 > callLimit) return false;
+  try {
+    await run2(db, "INSERT INTO ai_budget(scope,user_key,period,reserved,spent,calls,in_flight,limit_neurons,concurrency,call_limit) VALUES(?,?,?,?,0,1,1,?,?,?)", scope, userKey, period, amount, limit, concurrency, callLimit);
+    return true;
+  } catch {
+    return false;
+  }
+}
+async function releaseScope(db, scope, userKey, period, amount) {
+  await run2(db, `UPDATE ai_budget SET reserved=CASE WHEN reserved>=? THEN reserved-? ELSE 0 END, in_flight=CASE WHEN in_flight>0 THEN in_flight-1 ELSE 0 END, updated=CURRENT_TIMESTAMP WHERE scope=? AND user_key=? AND period=?`, amount, amount, scope, userKey, period);
+}
+async function settleScope(db, scope, userKey, period, reserved, spent) {
+  await run2(db, `UPDATE ai_budget SET reserved=CASE WHEN reserved>=? THEN reserved-? ELSE 0 END, spent=spent+?, in_flight=CASE WHEN in_flight>0 THEN in_flight-1 ELSE 0 END, updated=CURRENT_TIMESTAMP WHERE scope=? AND user_key=? AND period=?`, reserved, reserved, spent, scope, userKey, period);
+}
+function parseJSONResponse(raw) {
+  let value = raw?.response ?? raw?.result ?? raw;
+  if (value && typeof value === "object" && !Array.isArray(value)) value = value.response ?? value;
+  if (typeof value !== "string") return value;
+  let text2 = value.trim();
+  text2 = text2.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
+  try {
+    return JSON.parse(text2);
+  } catch {
+    throw Object.assign(new Error("AI output is not valid JSON"), { code: "AI_INVALID_OUTPUT" });
+  }
+}
+async function callModel(env, config, payload, timeoutMs) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(Object.assign(new Error("AI timeout"), { code: "AI_TIMEOUT" })), timeoutMs);
+  });
+  try {
+    return await Promise.race([env.AI.run(config.model, payload), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+function fallback(reason, extra = {}) {
+  return { ok: true, degraded: true, cached: false, result: null, reason, ...extra };
+}
+async function getBudget(db, scope, userKey, period, config) {
+  const limit = scope === "app" ? config.appDailyNeurons : config.userDailyNeurons;
+  const row = await ensureBudgetView(db, scope, userKey, period, limit, config.concurrency, scope === "app" ? config.maxCallsPerApp : config.maxCallsPerUser);
+  return {
+    scope,
+    period,
+    limitNeurons: limit,
+    reserved: Number(row.reserved) || 0,
+    spent: Number(row.spent) || 0,
+    calls: Number(row.calls) || 0,
+    inFlight: Number(row.in_flight) || 0,
+    callLimit: Number(row.call_limit) || (scope === "app" ? config.maxCallsPerApp : config.maxCallsPerUser),
+    remaining: Math.max(0, limit - (Number(row.reserved) || 0) - (Number(row.spent) || 0))
+  };
+}
+async function getAIStatus({ db, env, userKey, now: now2 = Math.floor(Date.now() / 1e3) }) {
+  const config = await loadAIConfig(db);
+  const period = utcDay(now2);
+  const app = await getBudget(db, "app", "", period, config);
+  const user = await getBudget(db, "user", userKey, period, config);
+  return {
+    enabled: isAIReady(env, config),
+    binding: !!env?.AI,
+    envEnabled: env?.AI_ENABLED === "true",
+    model: config.model,
+    allowedModels: config.allowedModels,
+    tasks: config.tasks,
+    period,
+    app,
+    user,
+    limits: { maxOutputTokens: config.maxOutputTokens, timeoutMs: config.timeoutMs, cacheTtlDays: config.cacheTtlDays }
+  };
+}
+async function updateAIConfig({ db, env, data }) {
+  const prev = await loadAIConfig(db);
+  const next = { ...prev };
+  const allowed = ["enabled", "model", "allowedModels", "appDailyNeurons", "userDailyNeurons", "concurrency", "maxOutputTokens", "maxInputChars", "timeoutMs", "cacheTtlDays", "cacheMaxEntries", "maxCallsPerUser", "maxCallsPerApp", "tasks"];
+  for (const key of allowed) if (Object.hasOwn(data, key)) next[key] = data[key];
+  if (typeof next.enabled !== "boolean" || !Array.isArray(next.allowedModels) || !Array.isArray(next.tasks)) throw Object.assign(new Error("AI \u914D\u7F6E\u683C\u5F0F\u6709\u8BEF"), { status: 400 });
+  if (!next.allowedModels.every((model) => isPriced(model)) || !isPriced(next.model) || !next.allowedModels.includes(next.model)) throw Object.assign(new Error("\u6A21\u578B\u672A\u6388\u6743\u6216\u65E0\u6CD5\u6838\u7B97"), { status: 400 });
+  if (next.tasks.some((task) => !TASKS[task])) throw Object.assign(new Error("AI \u4EFB\u52A1\u672A\u6388\u6743"), { status: 400 });
+  if (!Number.isInteger(next.appDailyNeurons) || next.appDailyNeurons < 0 || next.appDailyNeurons > 1e4) throw Object.assign(new Error("\u5E94\u7528\u9884\u7B97\u9700\u4E3A 0\u201310000 Neurons"), { status: 400 });
+  if (!Number.isInteger(next.userDailyNeurons) || next.userDailyNeurons < 0 || next.userDailyNeurons > 1e4) throw Object.assign(new Error("\u7528\u6237\u9884\u7B97\u9700\u4E3A 0\u201310000 Neurons"), { status: 400 });
+  if (!Number.isInteger(next.concurrency) || next.concurrency < 1 || next.concurrency > 10) throw Object.assign(new Error("\u5E76\u53D1\u9700\u4E3A 1\u201310"), { status: 400 });
+  if (!Number.isInteger(next.maxOutputTokens) || next.maxOutputTokens < 64 || next.maxOutputTokens > 1e3) throw Object.assign(new Error("\u6700\u5927\u8F93\u51FA\u9700\u4E3A 64\u20131000 tokens"), { status: 400 });
+  if (!Number.isInteger(next.maxInputChars) || next.maxInputChars < 200 || next.maxInputChars > 1e4) throw Object.assign(new Error("\u8F93\u5165\u4E0A\u9650\u9700\u4E3A 200\u201310000 \u5B57\u7B26"), { status: 400 });
+  if (!Number.isInteger(next.timeoutMs) || next.timeoutMs < 1e3 || next.timeoutMs > 2e4) throw Object.assign(new Error("\u8D85\u65F6\u9700\u4E3A 1000\u201320000ms"), { status: 400 });
+  if (!Number.isInteger(next.cacheTtlDays) || next.cacheTtlDays < 1 || next.cacheTtlDays > 90) throw Object.assign(new Error("\u7F13\u5B58 TTL \u9700\u4E3A 1\u201390 \u5929"), { status: 400 });
+  if (!Number.isInteger(next.cacheMaxEntries) || next.cacheMaxEntries < 10 || next.cacheMaxEntries > 1e3) throw Object.assign(new Error("\u7F13\u5B58\u6570\u91CF\u9700\u4E3A 10\u20131000"), { status: 400 });
+  if (!Number.isInteger(next.maxCallsPerUser) || next.maxCallsPerUser < 0 || next.maxCallsPerUser > 200) throw Object.assign(new Error("\u7528\u6237\u6BCF\u65E5\u8C03\u7528\u6570\u9700\u4E3A 0\u2013200"), { status: 400 });
+  if (!Number.isInteger(next.maxCallsPerApp) || next.maxCallsPerApp < 0 || next.maxCallsPerApp > 1e3) throw Object.assign(new Error("\u5E94\u7528\u6BCF\u65E5\u8C03\u7528\u6570\u9700\u4E3A 0\u20131000"), { status: 400 });
+  if (next.enabled && (!env?.AI || !isAIReady(env, next))) throw Object.assign(new Error("\u6CA1\u6709\u53EF\u7528 AI Binding \u6216 AI_ENABLED \u672A\u5F00\u542F"), { status: 409 });
+  await run2(db, "INSERT INTO ai_config(singleton,json) VALUES(1,?) ON CONFLICT(singleton) DO UPDATE SET json=excluded.json,updated=CURRENT_TIMESTAMP", JSON.stringify(next));
+  return next;
+}
+async function runAITask({ db, env, userKey, task, input, requestId = "", now: now2 = Math.floor(Date.now() / 1e3) }) {
+  const config = await loadAIConfig(db);
+  if (!TASKS[task] || !config.tasks.includes(task)) throw Object.assign(new Error("\u4E0D\u652F\u6301\u6B64 AI \u4EFB\u52A1"), { status: 400, code: "AI_TASK" });
+  const clean = cleanTaskInput(task, input);
+  if (JSON.stringify(clean).length > config.maxInputChars) throw Object.assign(new Error("AI \u8F93\u5165\u8FC7\u957F"), { status: 400, code: "AI_INPUT" });
+  if (!isAIReady(env, config)) return fallback("disabled");
+  const model = config.model;
+  const prompt = buildMessages(task, clean, config);
+  const inputJSON = JSON.stringify(clean);
+  const cacheKey = await hash([task, model, TASKS[task].version, inputJSON].join("\n"));
+  const cached = await first(db, "SELECT result_json,expires FROM ai_cache WHERE cache_key=?", cacheKey);
+  if (cached && Number(cached.expires) > now2) {
+    await run2(db, "UPDATE ai_cache SET hits=hits+1 WHERE cache_key=?", cacheKey);
+    return { ok: true, degraded: false, cached: true, result: json(cached.result_json, null), model };
+  }
+  const safeRequestId = typeof requestId === "string" && /^[A-Za-z0-9._:-]{1,96}$/.test(requestId) ? requestId : await hash("auto|" + userKey + "|" + task + "|" + cacheKey);
+  const requestKey = await hash(["request", userKey, task, safeRequestId, inputJSON].join("|"));
+  const existing = await first(db, "SELECT * FROM ai_requests WHERE request_key=?", requestKey);
+  if (existing) {
+    if (existing.status === "success" && existing.result_json && Number(existing.expires) > now2) return { ok: true, degraded: false, cached: true, result: json(existing.result_json, null), model };
+    if (existing.status === "pending") return fallback("duplicate_pending");
+    return fallback(existing.error || "duplicate_error");
+  }
+  const inserted = await run2(db, "INSERT OR IGNORE INTO ai_requests(request_key,user_key,task,status,model,expires) VALUES(?,?,?,'pending',?,?)", requestKey, userKey, task, model, now2 + Math.max(3600, config.cacheTtlDays * 86400));
+  if (Number(inserted.meta?.changes) !== 1) return fallback("duplicate_pending");
+  const inputTokens = estimateTokens(prompt.messages.map((x) => x.content).join("\n")) + estimateTokens(inputJSON);
+  const reserve = conservativeNeurons(model, { inputTokens, maxOutputTokens: prompt.max_tokens });
+  if (!reserve) {
+    await run2(db, "UPDATE ai_requests SET status='error',error='unpriceable',updated=CURRENT_TIMESTAMP WHERE request_key=?", requestKey);
+    return fallback("unpriceable");
+  }
+  const period = utcDay(now2);
+  const appOk = await reserveScope(db, "app", "", period, reserve, config.appDailyNeurons, config.concurrency, config.maxCallsPerApp);
+  if (!appOk) {
+    await run2(db, "UPDATE ai_requests SET status='error',error='app_budget',updated=CURRENT_TIMESTAMP WHERE request_key=?", requestKey);
+    return fallback("budget_app");
+  }
+  const userOk = await reserveScope(db, "user", userKey, period, reserve, config.userDailyNeurons, config.concurrency, config.maxCallsPerUser);
+  if (!userOk) {
+    await releaseScope(db, "app", "", period, reserve);
+    await run2(db, "UPDATE ai_requests SET status='error',error='user_budget',updated=CURRENT_TIMESTAMP WHERE request_key=?", requestKey);
+    return fallback("budget_user");
+  }
+  let raw;
+  let usage = null;
+  let status = "success";
+  let actual = reserve;
+  let result = null;
+  let reason = "";
+  try {
+    raw = await callModel(env, config, prompt, config.timeoutMs);
+    usage = raw?.usage || raw?.result?.usage || null;
+    if (usage && Number.isFinite(Number(usage.prompt_tokens)) && Number.isFinite(Number(usage.completion_tokens))) {
+      actual = actualNeurons(model, { promptTokens: usage.prompt_tokens, completionTokens: usage.completion_tokens }) || reserve;
+      if (!actual) actual = reserve;
+    }
+    const parsed = parseJSONResponse(raw);
+    result = validateTaskResult(task, clean, parsed);
+  } catch (error) {
+    status = "error";
+    reason = error?.code === "AI_TIMEOUT" ? "timeout" : error?.code === "AI_INVALID_OUTPUT" ? "invalid_output" : "provider_error";
+    result = null;
+  }
+  await settleScope(db, "app", "", period, reserve, actual);
+  await settleScope(db, "user", userKey, period, reserve, actual);
+  await run2(db, "UPDATE ai_requests SET status=?,result_json=?,error=?,spent=?,updated=CURRENT_TIMESTAMP WHERE request_key=?", status, result ? JSON.stringify(result) : null, reason || null, actual, requestKey);
+  await run2(db, "INSERT INTO ai_usage(request_key,user_key,task,model,period,input_tokens,output_tokens,neurons,status) VALUES(?,?,?,?,?,?,?,?,?)", requestKey, userKey, task, model, period, Number(usage?.prompt_tokens) || inputTokens, Number(usage?.completion_tokens) || 0, actual, status);
+  if (status === "success") {
+    const ttl = Math.max(1, Number(config.cacheTtlDays) || 14) * 86400;
+    await run2(db, `INSERT INTO ai_cache(cache_key,task,model,prompt_version,result_json,expires) VALUES(?,?,?,?,?,?)
+      ON CONFLICT(cache_key) DO UPDATE SET result_json=excluded.result_json,expires=excluded.expires`, cacheKey, task, model, TASKS[task].version, JSON.stringify(result), now2 + ttl);
+    await run2(db, "DELETE FROM ai_cache WHERE expires<=?", now2);
+    await run2(db, "DELETE FROM ai_cache WHERE cache_key IN (SELECT cache_key FROM ai_cache ORDER BY created DESC LIMIT -1 OFFSET ?)", Math.max(10, Number(config.cacheMaxEntries) || 200));
+    return { ok: true, degraded: false, cached: false, result, model, usage: { prompt_tokens: Number(usage?.prompt_tokens) || inputTokens, completion_tokens: Number(usage?.completion_tokens) || 0, neurons: actual } };
+  }
+  return fallback(reason || "provider_error", { usage: { neurons: actual } });
+}
+
 // backend/app.js
 var rates = /* @__PURE__ */ new Map();
 function allow(ip) {
@@ -4211,18 +4614,18 @@ function allow(ip) {
   }
   return ++r.count <= 60;
 }
-async function hash(value) {
+async function hash2(value) {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 function check(ok, msg = "\u63D0\u4EA4\u683C\u5F0F\u6709\u8BEF", status = 400) {
   if (!ok) throw { status, msg };
 }
-function json(value, fallback = {}) {
+function json2(value, fallback2 = {}) {
   try {
-    return value ? JSON.parse(value) : fallback;
+    return value ? JSON.parse(value) : fallback2;
   } catch {
-    return fallback;
+    return fallback2;
   }
 }
 var ABILITY_COLUMNS = ["n", "good", "errors", "first_result", "solo", "streak", "best_streak", "last_at", "last_solo_at", "last_round", "weak", "lapses", "due", "mastered", "difficulty", "stability", "retrievability", "fsrs_state", "reps", "scheduled_days", "learning_steps", "last_review", "error_types", "bad_positions", "solo_days", "last_solo_day", "context_solos", "solo_contexts", "legacy", "legacy_merged"];
@@ -4242,7 +4645,7 @@ var app_default = {
     const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Vary": "Origin" };
     const reply = (obj, status = 200) => Response.json(obj, { status, headers });
     const db = env.DB, stmt = (sql, ...args) => args.length ? db.prepare(sql).bind(...args) : db.prepare(sql);
-    const first = (...args) => stmt(...args).first(), all = async (...args) => (await stmt(...args).all()).results;
+    const first2 = (...args) => stmt(...args).first(), all = async (...args) => (await stmt(...args).all()).results;
     try {
       if (origin && origin !== url.origin) {
         check((env.ORIGIN || "").split(",").map((s) => s.trim()).includes(origin), "\u6765\u6E90\u672A\u6388\u6743", 403);
@@ -4256,24 +4659,26 @@ var app_default = {
       check(post || req.method === "GET", "\u65B9\u6CD5\u65E0\u6548", 405);
       const auth = req.headers.get("Authorization") || "";
       const isAI = path.startsWith("ai/");
-      let seed, owner;
+      let seed, owner, userKey, isOwner = false;
       if (isAI) {
         check(/^Bearer sai_[a-f0-9]{64}$/.test(auth), "\u9700\u8981\u72EC\u7ACB\u7684 AI \u5BC6\u94A5", 401);
-        const access = await first("SELECT digest FROM atlas_ai_access WHERE singleton=1");
-        check(access && await hash(auth.slice(7)) === access.digest, "AI \u5BC6\u94A5\u65E0\u6548\u6216\u5DF2\u64A4\u9500", 401);
+        const access = await first2("SELECT digest FROM atlas_ai_access WHERE singleton=1");
+        check(access && await hash2(auth.slice(7)) === access.digest, "AI \u5BC6\u94A5\u65E0\u6548\u6216\u5DF2\u64A4\u9500", 401);
         path = path.slice(3);
         const routes = post ? ["words", "publish", "subject", "category", "regrade"] : ["folio", "insights", "calendar", "skills", "words", "check", "subjects", "context", "papers", "paper", "attempts", "answers", "report", "shelf", "catalog", "mistakes", "point"];
         check(routes.includes(path), "\u6B64\u64CD\u4F5C\u4E0D\u5411 AI \u5F00\u653E", 403);
       } else {
         check(/^Bearer sy1_[a-f0-9]{64}$/.test(auth), "\u8BF7\u68C0\u67E5\u62FE\u9875 Token", 401);
         const key = auth.slice(7);
-        seed = await hash(env.TOKEN || "");
+        seed = await hash2(env.TOKEN || "");
         check(/^sy1_[a-f0-9]{64}$/.test(env.TOKEN || ""), "\u8BF7\u914D\u7F6E TOKEN", 503);
-        owner = await first("SELECT digest FROM owner_auth WHERE singleton=1");
+        owner = await first2("SELECT digest FROM owner_auth WHERE singleton=1");
         const active = owner?.digest.startsWith(seed + ".") ? owner.digest.slice(65) : seed;
-        check(await hash(key) === active, "Token \u5DF2\u5931\u6548\uFF0C\u8BF7\u91CD\u65B0\u7ED1\u5B9A", 401);
+        check(await hash2(key) === active || env.AI_ADMIN_TOKEN && key === env.AI_ADMIN_TOKEN && path.startsWith("ai-service/"), "Token \u5DF2\u5931\u6548\uFF0C\u8BF7\u91CD\u65B0\u7ED1\u5B9A", 401);
+        userKey = await hash2("learner:" + key);
+        isOwner = (env.AI_ADMIN_TOKEN ? key === env.AI_ADMIN_TOKEN : true) || await hash2(key) === active && !env.AI_ADMIN_TOKEN;
       }
-      if (path === "check") return reply({ version: (await first("SELECT version FROM system_meta")).version });
+      if (path === "check") return reply({ version: (await first2("SELECT version FROM system_meta")).version });
       let data;
       if (post) {
         check(req.headers.get("content-type")?.startsWith("application/json"));
@@ -4290,21 +4695,43 @@ var app_default = {
       }
       if (post && path === "rotate") {
         const next = "sy1_" + (crypto.randomUUID() + crypto.randomUUID()).replaceAll("-", "");
-        const r = await stmt("INSERT INTO owner_auth(singleton,digest) VALUES(1,?) ON CONFLICT(singleton) DO UPDATE SET digest=excluded.digest,updated=CURRENT_TIMESTAMP WHERE digest=?", seed + "." + await hash(next), owner?.digest || "").run();
+        const r = await stmt("INSERT INTO owner_auth(singleton,digest) VALUES(1,?) ON CONFLICT(singleton) DO UPDATE SET digest=excluded.digest,updated=CURRENT_TIMESTAMP WHERE digest=?", seed + "." + await hash2(next), owner?.digest || "").run();
         check(r.meta.changes === 1, "Token \u5DF2\u66F4\u65B0", 409);
+        const oldUserKey = await hash2("learner:" + auth.slice(7)), nextUserKey = await hash2("learner:" + next);
+        await stmt("INSERT OR IGNORE INTO learner_settings_user(user_key,json) SELECT ?,json FROM learner_settings_user WHERE user_key=?", nextUserKey, oldUserKey).run();
         return reply({ key: next });
+      }
+      if (path === "ai-service/status" && !post) return reply(await getAIStatus({ db, env, userKey }));
+      if (path === "ai-service/config" && !post) {
+        check(isOwner, "\u4EC5\u7BA1\u7406\u5458\u53EF\u67E5\u770B AI \u914D\u7F6E", 403);
+        return reply({ config: await loadAIConfig(db), scope: "app" });
+      }
+      if (path === "ai-service/config" && post && !isAI) {
+        check(isOwner, "\u4EC5\u7BA1\u7406\u5458\u53EF\u4FEE\u6539\u5E94\u7528\u7EA7 AI \u9884\u7B97\u548C\u6A21\u578B", 403);
+        try {
+          return reply({ ok: true, config: await updateAIConfig({ db, env, data }) });
+        } catch (e) {
+          check(false, e.message, e.status || 400);
+        }
+      }
+      if (path === "ai-service/task" && post && !isAI) {
+        try {
+          return reply(await runAITask({ db, env, userKey, task: data.task, input: data.input, requestId: data.requestId }));
+        } catch (e) {
+          check(false, e.message, e.status || 500);
+        }
       }
       const param = (k) => url.searchParams.get(k), off = Number(param("offset") || 0);
       check(Number.isSafeInteger(off) && off >= 0);
       if (!isAI && path === "ai-key") {
-        if (!post) return reply(await first("SELECT created FROM atlas_ai_access WHERE singleton=1") || { created: null });
+        if (!post) return reply(await first2("SELECT created FROM atlas_ai_access WHERE singleton=1") || { created: null });
         if (data.action === "revoke") {
           await stmt("DELETE FROM atlas_ai_access WHERE singleton=1").run();
           return reply({ revoked: true });
         }
         check(data.action === "generate");
         const value = "sai_" + Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
-        await stmt("INSERT INTO atlas_ai_access(singleton,digest) VALUES(1,?) ON CONFLICT(singleton) DO UPDATE SET digest=excluded.digest,created=CURRENT_TIMESTAMP", await hash(value)).run();
+        await stmt("INSERT INTO atlas_ai_access(singleton,digest) VALUES(1,?) ON CONFLICT(singleton) DO UPDATE SET digest=excluded.digest,created=CURRENT_TIMESTAMP", await hash2(value)).run();
         return reply({ key: value });
       }
       const current = cnDay();
@@ -4318,11 +4745,11 @@ var app_default = {
         const filters = { mix: "1", fresh: "NOT seen", due: "seen AND due<=unixepoch()", weak: "EXISTS(SELECT 1 FROM word_ability a WHERE a.word_id=word_book.id AND a.weak=1)", all: "1", studied: "seen" };
         check(Object.hasOwn(filters, mode));
         const order = param("order") === "az" ? "word" : param("order") === "old" ? "seq" : "added DESC,CASE WHEN added IS NULL THEN -seq ELSE seq END";
-        const summary = await first(`SELECT count(*) total,count(*) FILTER(WHERE NOT seen) fresh,count(*) FILTER(WHERE seen AND due<=unixepoch()) due,count(*) FILTER(WHERE ${filters.weak}) weak,count(*) FILTER(WHERE NOT seen AND date(added,'unixepoch','+8 hours')=?) todayNew,(SELECT count(distinct item) FROM study_events WHERE day=? AND kind IN ('\u521D\u8BC6','\u62FC\u5199','\u72EC\u7ACB\u56DE\u5FC6','\u8BCD\u4E49\u8BA4\u8BFB','\u542C\u5199','\u542C\u97F3\u9009\u8BCD','\u542C\u97F3\u9009\u4E49','\u8FD1\u97F3\u8BCD','\u81EA\u7136\u62FC\u8BFB') AND item IN(SELECT id FROM vocabulary)) done FROM word_book`, current, current);
+        const summary = await first2(`SELECT count(*) total,count(*) FILTER(WHERE NOT seen) fresh,count(*) FILTER(WHERE seen AND due<=unixepoch()) due,count(*) FILTER(WHERE ${filters.weak}) weak,count(*) FILTER(WHERE NOT seen AND date(added,'unixepoch','+8 hours')=?) todayNew,(SELECT count(distinct item) FROM study_events WHERE day=? AND kind IN ('\u521D\u8BC6','\u62FC\u5199','\u72EC\u7ACB\u56DE\u5FC6','\u8BCD\u4E49\u8BA4\u8BFB','\u542C\u5199','\u542C\u97F3\u9009\u8BCD','\u542C\u97F3\u9009\u4E49','\u8FD1\u97F3\u8BCD','\u81EA\u7136\u62FC\u8BFB') AND item IN(SELECT id FROM vocabulary)) done FROM word_book`, current, current);
         const masteryRows = await all("SELECT mastery,count(*) n FROM word_book GROUP BY mastery");
         const mastery = Object.fromEntries(masteryRows.map((x) => [String(x.mastery), x.n]));
         if (!param("mode")) {
-          const today = await first("SELECT count(distinct item) newDone FROM study_events WHERE fresh=1 AND day=? AND item IN(SELECT id FROM vocabulary)", current);
+          const today = await first2("SELECT count(distinct item) newDone FROM study_events WHERE fresh=1 AND day=? AND item IN(SELECT id FROM vocabulary)", current);
           return reply({ ...summary, mastery, ...today, recent: await all("SELECT word FROM word_book WHERE last>0 ORDER BY last DESC LIMIT 5") });
         }
         const take = (where, by, n) => all("SELECT * FROM word_book WHERE " + where + " ORDER BY " + by + " LIMIT ? OFFSET ?", n, off);
@@ -4339,17 +4766,17 @@ var app_default = {
           abilityByWord.get(a.word_id)[a.ability] = a;
         }
         const pool = isAI ? [] : await all("SELECT id,word,meaning FROM vocabulary ORDER BY rowid DESC LIMIT 120");
-        return reply({ summary: { ...summary, mastery }, rows: rows.map((w) => ({ ...w, info: json(w.info, {}), state: json(w.state, {}), abilities: abilityByWord.get(w.id) || {} })), pool });
+        return reply({ summary: { ...summary, mastery }, rows: rows.map((w) => ({ ...w, info: json2(w.info, {}), state: json2(w.state, {}), abilities: abilityByWord.get(w.id) || {} })), pool });
       }
       if (path === "folio" && post && !isAI) {
         const { batch, events, round, session } = data;
         check([batch, round].every((x) => typeof x === "string" && /^[a-f0-9-]{36}$/.test(x)) && (!session || /^[a-f0-9-]{36}$/.test(session)) && Array.isArray(events) && events.length && events.length <= 250);
-        const digest = await hash(JSON.stringify(data));
-        const receipt = () => first("SELECT digest FROM study_receipt WHERE batch=?", batch);
+        const digest = await hash2(JSON.stringify(data));
+        const receipt = () => first2("SELECT digest FROM study_receipt WHERE batch=?", batch);
         const wordIds = [...new Set(events.filter((e) => e.entryType !== "phrase").map((e) => e.id))];
         const phraseIds = [...new Set(events.filter((e) => e.entryType === "phrase").map((e) => e.id))];
         const done4 = async (extra = {}) => {
-          const rows = (await all("SELECT id,tries,rev,state,due,level,streak,errors,recalls,seen,met,mastery FROM word_book WHERE lastBatch=?", batch)).map((w) => ({ ...w, state: json(w.state, {}) }));
+          const rows = (await all("SELECT id,tries,rev,state,due,level,streak,errors,recalls,seen,met,mastery FROM word_book WHERE lastBatch=?", batch)).map((w) => ({ ...w, state: json2(w.state, {}) }));
           const wAbilities = rows.length ? await all("SELECT * FROM word_ability WHERE word_id IN(SELECT value FROM json_each(?))", JSON.stringify(rows.map((r) => r.id))) : [];
           const byWord = /* @__PURE__ */ new Map();
           for (const a of wAbilities) {
@@ -4366,7 +4793,7 @@ var app_default = {
               if (!byPhrase.has(a.phrase_id)) byPhrase.set(a.phrase_id, {});
               byPhrase.get(a.phrase_id)[a.ability] = a;
             }
-            phrases2 = phrases2.map((p) => ({ ...p, info: json(p.info, {}), examples: json(p.examples, []), abilities: byPhrase.get(p.id) || {} }));
+            phrases2 = phrases2.map((p) => ({ ...p, info: json2(p.info, {}), examples: json2(p.examples, []), abilities: byPhrase.get(p.id) || {} }));
           }
           return reply({ ok: true, rows, phrases: phrases2, ...extra });
         };
@@ -4383,11 +4810,11 @@ var app_default = {
         const phraseMap = new Map(phrases.map((p) => [p.id, p]));
         const entries = /* @__PURE__ */ new Map();
         for (const w of words) {
-          const info = json(w.info, {});
+          const info = json2(w.info, {});
           entries.set("word:" + w.id, { entryType: "word", id: w.id, word: w.word, meaning: w.meaning, example: w.example, info, seen: !!w.seen, met: w.met, last: w.last, mastery: Number(w.mastery) || 0, level: w.level, rev: w.rev, tries: w.tries });
         }
         for (const p of phrases) {
-          entries.set("phrase:" + p.id, { entryType: "phrase", id: p.id, word: p.text, meaning: p.meaning, example: p.example, info: json(p.info, {}), seen: !!p.seen, met: p.met, last: p.last, mastery: Number(p.mastery) || 0, level: 0, rev: p.rev, tries: 0 });
+          entries.set("phrase:" + p.id, { entryType: "phrase", id: p.id, word: p.text, meaning: p.meaning, example: p.example, info: json2(p.info, {}), seen: !!p.seen, met: p.met, last: p.last, mastery: Number(p.mastery) || 0, level: 0, rev: p.rev, tries: 0 });
         }
         const wordAbilityRows = wordIds.length ? await all("SELECT * FROM word_ability WHERE word_id IN(SELECT value FROM json_each(?))", JSON.stringify(wordIds)) : [];
         const phraseAbilityRows = phraseIds.length ? await all("SELECT * FROM phrase_ability WHERE phrase_id IN(SELECT value FROM json_each(?))", JSON.stringify(phraseIds)) : [];
@@ -4466,20 +4893,21 @@ var app_default = {
         const days = Math.min(90, Math.max(1, Math.floor(Number(param("days") || 7) || 7)));
         const from = new Date(Date.parse(current) - 864e5 * (days - 1)).toISOString().slice(0, 10);
         const reasons = await all(`SELECT coalesce(json_extract(j.value,'$.reason'),'legacy_unknown') reason,coalesce(json_extract(j.value,'$.kind'),'unknown') kind,count(*) n,sum(CASE WHEN CAST(json_extract(j.value,'$.solo') AS INTEGER)=1 THEN 1 ELSE 0 END) solo,sum(CASE WHEN coalesce(json_extract(j.value,'$.clientReason'),'')<>'' AND coalesce(json_extract(j.value,'$.clientReason'),'')<>coalesce(json_extract(j.value,'$.reason'),'legacy_unknown') THEN 1 ELSE 0 END) mismatches FROM learning_batches,json_each(events) j WHERE json_extract(j.value,'$.day')>=? GROUP BY reason,kind ORDER BY n DESC`, from);
-        const words = await first("SELECT count(*) total,sum(seen) seen,sum(seen AND due<=unixepoch()) due,sum(CASE WHEN due IS NULL OR due<>due THEN 1 ELSE 0 END) invalidDue FROM word_book");
-        const wp = await first("SELECT min(met) minMet,max(met) maxMet,min(last) minLast,max(last) maxLast FROM word_path");
+        const words = await first2("SELECT count(*) total,sum(seen) seen,sum(seen AND due<=unixepoch()) due,sum(CASE WHEN due IS NULL OR due<>due THEN 1 ELSE 0 END) invalidDue FROM word_book");
+        const wp = await first2("SELECT min(met) minMet,max(met) maxMet,min(last) minLast,max(last) maxLast FROM word_path");
         return reply({ days, from, total: reasons.reduce((n, r) => n + r.n, 0), solo: reasons.reduce((n, r) => n + r.solo, 0), reasons, words, path: wp });
       }
       if (path === "meta/learning" && !post) {
         return reply({ abilities: ABILITIES, reasons: REASON_LABELS, mastery: ["\u672A\u5B66\u4E60", "\u5DF2\u63A5\u89E6", "\u521D\u6B65\u8BA4\u8BC6", "\u7A33\u5B9A\u8BC6\u522B", "\u8BED\u5883\u638C\u63E1", "\u4E3B\u52A8\u56DE\u5FC6"], abilityLabels: ABILITY_LEVEL_LABELS });
       }
       if (path === "study/plan" && post && !isAI) {
-        const raw = await first("SELECT json FROM learner_settings WHERE singleton=1");
-        const prev = { mode: "exam", dailyNew: 10, dailyMinutes: 25, reviewTarget: 20, weakTarget: 8, contextTarget: 8, desiredRetention: 0.9, fatigue: true, ...json(raw?.json, {}) };
+        const legacy = await first2("SELECT json FROM learner_settings WHERE singleton=1");
+        const user = await first2("SELECT json FROM learner_settings_user WHERE user_key=?", userKey);
+        const prev = { mode: "exam", dailyNew: 10, dailyMinutes: 25, reviewTarget: 20, weakTarget: 8, contextTarget: 8, desiredRetention: 0.9, fatigue: true, ...json2(legacy?.json, {}), ...json2(user?.json, {}) };
         const next = { ...prev };
         const { dailyNew, dailyMinutes, desiredRetention, fatigue } = data;
         if (dailyNew !== void 0) {
-          check(Number.isInteger(dailyNew) && dailyNew >= 10 && dailyNew <= 50, "\u6BCF\u65E5\u65B0\u8BCD\u4E0D\u5F97\u4F4E\u4E8E 10");
+          check(Number.isInteger(dailyNew) && dailyNew >= 0 && dailyNew <= 100, "\u6BCF\u65E5\u65B0\u8BCD\u9700\u4E3A 0\u2013100");
           next.dailyNew = dailyNew;
         }
         if (dailyMinutes !== void 0) {
@@ -4494,17 +4922,20 @@ var app_default = {
           check(typeof fatigue === "boolean");
           next.fatigue = fatigue;
         }
-        await stmt("INSERT INTO learner_settings(singleton,json) VALUES(1,?) ON CONFLICT(singleton) DO UPDATE SET json=excluded.json", JSON.stringify(next)).run();
-        return reply({ ok: true, settings: next });
+        await stmt("INSERT INTO learner_settings_user(user_key,json) VALUES(?,?) ON CONFLICT(user_key) DO UPDATE SET json=excluded.json,updated=CURRENT_TIMESTAMP", userKey, JSON.stringify(next)).run();
+        return reply({ ok: true, settings: next, scope: "user" });
       }
       if (path === "study/plan" && !post) {
-        const raw = await first("SELECT json FROM learner_settings WHERE singleton=1");
-        const settings = { mode: "exam", dailyNew: 10, dailyMinutes: 25, reviewTarget: 20, weakTarget: 8, contextTarget: 8, desiredRetention: 0.9, fatigue: true, ...json(raw?.json, {}) };
+        const legacy = await first2("SELECT json FROM learner_settings WHERE singleton=1");
+        const user = await first2("SELECT json FROM learner_settings_user WHERE user_key=?", userKey);
+        const settings = { mode: "exam", dailyNew: 10, dailyMinutes: 25, reviewTarget: 20, weakTarget: 8, contextTarget: 8, desiredRetention: 0.9, fatigue: true, ...json2(legacy?.json, {}), ...json2(user?.json, {}) };
+        if (!user) await stmt("INSERT OR IGNORE INTO learner_settings_user(user_key,json) VALUES(?,?)", userKey, JSON.stringify(settings)).run();
         const now2 = Math.floor(Date.now() / 1e3);
-        const todayNew = await first("SELECT count(distinct entry_id) n FROM word_events WHERE fresh=1 AND day=? AND entry_type='word' AND entry_id IN(SELECT id FROM vocabulary)", current);
+        const todayNew = await first2("SELECT count(distinct entry_id) n FROM word_events WHERE fresh=1 AND day=? AND entry_type='word' AND entry_id IN(SELECT id FROM vocabulary)", current);
         const done = Number(todayNew?.n) || 0;
-        const target = Math.max(10, Math.min(50, Number(settings.dailyNew) || 10));
-        const fresh = await all("SELECT v.id,v.word,v.meaning,coalesce(m.mastery,0) mastery FROM word_book v LEFT JOIN word_meta m ON m.word_id=v.id WHERE NOT v.seen ORDER BY v.added DESC,v.seq LIMIT ?", Math.max(1, target - done));
+        const target = Math.max(0, Math.min(100, Number(settings.dailyNew) || 0));
+        const freshLimit = Math.max(0, target - done);
+        const fresh = freshLimit ? await all("SELECT v.id,v.word,v.meaning,coalesce(m.mastery,0) mastery FROM word_book v LEFT JOIN word_meta m ON m.word_id=v.id WHERE NOT v.seen ORDER BY v.added DESC,v.seq LIMIT ?", freshLimit) : [];
         const due = await all(`SELECT a.word_id id,v.word,v.meaning,a.ability,a.due,a.retrievability,a.stability,a.difficulty,a.weak,a.lapses,a.errors,a.n,a.streak,a.last_at,a.last_solo_at,a.last_review,coalesce(m.mastery,0) mastery,coalesce(m.exam_weight,1) exam_weight,
         CASE WHEN a.ability='context' AND NOT EXISTS(SELECT 1 FROM word_contexts c WHERE c.word_id=a.word_id AND c.status='verified') THEN 0 ELSE 1 END context_ready
         FROM word_ability a JOIN vocabulary v ON v.id=a.word_id LEFT JOIN word_meta m ON m.word_id=a.word_id
@@ -4512,9 +4943,10 @@ var app_default = {
         ORDER BY a.due LIMIT 2000`, now2);
         const dueStats = await all("SELECT ability,count(*) count FROM word_ability WHERE due>0 AND due<=? AND ability IN ('meaning_en_zh','meaning_zh_en','context','recall','spelling','dictation','audio_word','audio_meaning','phonics') GROUP BY ability", now2);
         const plan = buildDailyPlan({ now: now2, settings, newWords: fresh, due, dueStats, newDone: done, date: current });
+        plan.settings = { ...plan.settings, scope: "user" };
         const selectedIds = [...new Set(plan.items.map((item) => item.id))];
         const wordRows = selectedIds.length ? await all("SELECT * FROM word_book WHERE id IN(SELECT value FROM json_each(?))", JSON.stringify(selectedIds)) : [];
-        const rowMap = new Map(wordRows.map((w) => [w.id, { ...w, state: json(w.state, {}), info: json(w.info, {}) }]));
+        const rowMap = new Map(wordRows.map((w) => [w.id, { ...w, state: json2(w.state, {}), info: json2(w.info, {}) }]));
         plan.items = plan.items.map((item) => ({ ...item, row: rowMap.get(item.id) || null }));
         const masteryRows = await all("SELECT mastery,count(*) n FROM word_book GROUP BY mastery");
         const recent = await all("SELECT ok,solo,seconds FROM word_events WHERE day=? ORDER BY seq DESC LIMIT 20", current);
@@ -4545,28 +4977,28 @@ var app_default = {
           if (!by.has(a.phrase_id)) by.set(a.phrase_id, {});
           by.get(a.phrase_id)[a.ability] = a;
         }
-        return reply({ rows: rows.slice(0, size).map((p) => ({ ...p, info: json(p.info, {}), examples: json(p.examples, []), tags: json(p.tags, []), abilities: by.get(p.id) || {} })), next: rows.length > size ? off + size : null });
+        return reply({ rows: rows.slice(0, size).map((p) => ({ ...p, info: json2(p.info, {}), examples: json2(p.examples, []), tags: json2(p.tags, []), abilities: by.get(p.id) || {} })), next: rows.length > size ? off + size : null });
       }
       if (path === "phrases" && post && !isAI) {
         const list = Array.isArray(data.phrases) ? data.phrases : [data];
         check(list.length >= 1 && list.length <= 50, "\u6BCF\u6279 1\u201350 \u6761");
-        const en = await first("SELECT s FROM subjects WHERE name='\u82F1\u8BED'");
+        const en = await first2("SELECT s FROM subjects WHERE name='\u82F1\u8BED'");
         check(en, "\u8BF7\u5148\u521B\u5EFA\u82F1\u8BED\u5B66\u79D1", 409);
         const clean = list.map((p) => {
           check(p && typeof p.text === "string" && /^[A-Za-z][A-Za-z' -]{0,119}$/.test(p.text.trim()) && typeof p.meaning === "string" && p.meaning.trim() && p.meaning.length <= 240, "\u8BF7\u68C0\u67E5\u77ED\u8BED\u548C\u91CA\u4E49");
-          const text = p.text.trim().replace(/\s+/g, " "), normalized = text.toLowerCase();
+          const text2 = p.text.trim().replace(/\s+/g, " "), normalized = text2.toLowerCase();
           const kind = ["phrase", "collocation", "pattern", "grammar"].includes(p.kind) ? p.kind : "phrase";
-          return { text, normalized, kind, meaning: p.meaning.trim(), example: String(p.example || "").slice(0, 240), examples: JSON.stringify(Array.isArray(p.examples) ? p.examples.slice(0, 8) : []), info: JSON.stringify(p.info && typeof p.info === "object" ? p.info : {}), course_id: String(p.course_id || "").slice(0, 60), difficulty: Math.max(1, Math.min(5, Number(p.difficulty) || 1)), tags: JSON.stringify(Array.isArray(p.tags) ? p.tags.slice(0, 20) : []), source: String(p.source || "manual").slice(0, 40) };
+          return { text: text2, normalized, kind, meaning: p.meaning.trim(), example: String(p.example || "").slice(0, 240), examples: JSON.stringify(Array.isArray(p.examples) ? p.examples.slice(0, 8) : []), info: JSON.stringify(p.info && typeof p.info === "object" ? p.info : {}), course_id: String(p.course_id || "").slice(0, 60), difficulty: Math.max(1, Math.min(5, Number(p.difficulty) || 1)), tags: JSON.stringify(Array.isArray(p.tags) ? p.tags.slice(0, 20) : []), source: String(p.source || "manual").slice(0, 40) };
         });
         const ops = clean.map((p) => stmt(`INSERT OR IGNORE INTO phrases(s,text,normalized,kind,meaning,example,examples,info,course_id,difficulty,tags,source) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`, en.s, p.text, p.normalized, p.kind, p.meaning, p.example, p.examples, p.info, p.course_id, p.difficulty, p.tags, p.source));
         await db.batch(ops);
         const rows = await all("SELECT * FROM phrases WHERE s=? AND normalized IN(SELECT value FROM json_each(?))", en.s, JSON.stringify(clean.map((p) => p.normalized)));
-        return reply({ rows: rows.map((p) => ({ ...p, info: json(p.info, {}), examples: json(p.examples, []), tags: json(p.tags, []) })) });
+        return reply({ rows: rows.map((p) => ({ ...p, info: json2(p.info, {}), examples: json2(p.examples, []), tags: json2(p.tags, []) })) });
       }
       if (path === "forms" && !post) {
         const id = param("id");
         check(id, "\u7F3A\u5C11\u8BCD\u6761 id");
-        const row = await first("SELECT id,word FROM vocabulary WHERE id=?", id);
+        const row = await first2("SELECT id,word FROM vocabulary WHERE id=?", id);
         check(row, "\u8BCD\u6761\u4E0D\u5B58\u5728", 404);
         const stored = await all("SELECT * FROM word_forms WHERE base_id=? ORDER BY form", id);
         return reply({ word: row.word, forms: stored, generated: formsFor(row.word) });
@@ -4574,7 +5006,7 @@ var app_default = {
       if (path === "forms" && post && !isAI) {
         const { id, form, formType, irregular } = data;
         check(typeof id === "string" && typeof form === "string" && /^[A-Za-z'-]{1,48}$/.test(form), "\u8BF7\u68C0\u67E5\u8BCD\u5F62");
-        const base = await first("SELECT id,word FROM vocabulary WHERE id=?", id);
+        const base = await first2("SELECT id,word FROM vocabulary WHERE id=?", id);
         check(base, "\u8BCD\u6761\u4E0D\u5B58\u5728", 404);
         const type2 = ["third_person", "plural", "past", "past_participle", "present_participle", "irregular", "other"].includes(formType) ? formType : "other";
         await stmt("INSERT INTO word_forms(base_id,form,form_type,irregular,source) VALUES(?,?,?,?,?) ON CONFLICT(base_id,form) DO UPDATE SET form_type=excluded.form_type,irregular=excluded.irregular", id, form.toLowerCase(), type2, irregular ? 1 : 0, "manual").run();
@@ -4583,7 +5015,7 @@ var app_default = {
       if (path === "study/context" && !post) {
         const wordId = param("word_id");
         check(wordId, "\u7F3A\u5C11 word_id");
-        const row = await first("SELECT id,word_id,kind,sentence,translation FROM word_contexts WHERE word_id=? AND status='verified' ORDER BY last_used,created LIMIT 1", wordId);
+        const row = await first2("SELECT id,word_id,kind,sentence,translation FROM word_contexts WHERE word_id=? AND status='verified' ORDER BY last_used,created LIMIT 1", wordId);
         check(row, "\u6682\u65E0\u53EF\u7528\u8BED\u5883\u5185\u5BB9", 404);
         await stmt("UPDATE word_contexts SET last_used=unixepoch() WHERE id=?", row.id).run();
         return reply({ question: row });
@@ -4673,7 +5105,7 @@ var app_default = {
           check(e && realDay(e.day) && typeof e.key === "string" && e.key.length <= 64 && [0, 1].includes(e.ok) && Number.isInteger(e.seconds) && e.seconds >= 0 && e.seconds <= 600);
           return { day: e.day, key: e.key, ok: e.ok, seconds: e.seconds, solo: e.ok && !e.help && !kind.endsWith("\u6D4F\u89C8") ? 1 : 0, fresh: 0 };
         });
-        const row = await first("SELECT events,kind FROM learning_batches WHERE batch=?", batch);
+        const row = await first2("SELECT events,kind FROM learning_batches WHERE batch=?", batch);
         if (row) check(row.kind === kind && row.events === JSON.stringify(clean), "\u6279\u6B21\u5DF2\u4F7F\u7528", 409);
         else await record(batch, kind, clean).run();
         return reply({ batch });
@@ -4692,7 +5124,7 @@ var app_default = {
       }
       if (!isAI && post && path === "word") {
         const { id, action, tries, confirm } = data;
-        const en = await first("SELECT s FROM subjects WHERE name='\u82F1\u8BED'");
+        const en = await first2("SELECT s FROM subjects WHERE name='\u82F1\u8BED'");
         check(en, "\u8BF7\u5148\u521B\u5EFA\u82F1\u8BED\u5B66\u79D1", 409);
         check(["create", "edit", "delete"].includes(action));
         if (action !== "create") check(typeof id === "string" && Number.isSafeInteger(tries));
@@ -4701,22 +5133,22 @@ var app_default = {
           check(typeof confirm === "string" && confirm.length > 0);
           r = await stmt("DELETE FROM vocabulary WHERE s=? AND id=? AND tries=? AND word=? COLLATE BINARY", en.s, id, tries, confirm).run();
         } else {
-          const { word, meaning, example = "" } = data;
-          check(typeof word === "string" && /^[A-Za-z]{1,48}$/.test(word) && typeof meaning === "string" && meaning.trim() && meaning.length <= 160 && typeof example === "string" && example.length <= 240, "\u8BF7\u68C0\u67E5\u62FC\u5199\u3001\u4E2D\u6587\u91CA\u4E49\u548C\u4F8B\u53E5");
-          if (action === "create") r = await stmt("INSERT OR IGNORE INTO vocabulary(s,word,meaning,example) VALUES(?,?,?,?)", en.s, word, meaning.trim(), example).run();
+          const { word: word2, meaning, example = "" } = data;
+          check(typeof word2 === "string" && /^[A-Za-z]{1,48}$/.test(word2) && typeof meaning === "string" && meaning.trim() && meaning.length <= 160 && typeof example === "string" && example.length <= 240, "\u8BF7\u68C0\u67E5\u62FC\u5199\u3001\u4E2D\u6587\u91CA\u4E49\u548C\u4F8B\u53E5");
+          if (action === "create") r = await stmt("INSERT OR IGNORE INTO vocabulary(s,word,meaning,example) VALUES(?,?,?,?)", en.s, word2, meaning.trim(), example).run();
           else {
-            const prev = await first("SELECT word FROM vocabulary WHERE id=? AND s=?", id, en.s);
+            const prev = await first2("SELECT word FROM vocabulary WHERE id=? AND s=?", id, en.s);
             check(prev, "\u8BCD\u6761\u5DF2\u53D8\u52A8\uFF0C\u8BF7\u5237\u65B0", 409);
-            const reset = prev.word.toLowerCase() !== word.toLowerCase();
+            const reset = prev.word.toLowerCase() !== word2.toLowerCase();
             check(!reset || data.reset === true, "\u4FEE\u6539\u62FC\u5199\u9700\u8981\u786E\u8BA4\u91CD\u7F6E");
-            r = await stmt("UPDATE OR IGNORE vocabulary SET word=?,meaning=?,example=?,id=lower(hex(randomblob(12)))" + (reset ? ",tries=0,streak=0,errors=0,recalls=0,due=0,level=0,lastBatch=NULL" : "") + " WHERE s=? AND id=? AND tries=?", word, meaning.trim(), example, en.s, id, tries).run();
+            r = await stmt("UPDATE OR IGNORE vocabulary SET word=?,meaning=?,example=?,id=lower(hex(randomblob(12)))" + (reset ? ",tries=0,streak=0,errors=0,recalls=0,due=0,level=0,lastBatch=NULL" : "") + " WHERE s=? AND id=? AND tries=?", word2, meaning.trim(), example, en.s, id, tries).run();
           }
         }
         check(r.meta.changes === 1, "\u5355\u8BCD\u5DF2\u5B58\u5728\u6216\u8BB0\u5F55\u5DF2\u53D8\u5316\uFF0C\u8BF7\u5237\u65B0\u6838\u5BF9", 409);
         return reply({ ok: true });
       }
       if (path === "words") {
-        const en = await first("SELECT s FROM subjects WHERE name='\u82F1\u8BED'");
+        const en = await first2("SELECT s FROM subjects WHERE name='\u82F1\u8BED'");
         check(en, "\u8BF7\u5148\u521B\u5EFA\u82F1\u8BED\u5B66\u79D1", 409);
         if (post) {
           check(Array.isArray(data.words) && data.words.length >= 1 && data.words.length <= 50, "\u6BCF\u6279 1\u201350 \u8BCD");
@@ -4762,7 +5194,7 @@ var app_default = {
         const { batch, events } = data;
         check(typeof batch === "string" && /^[a-f0-9-]{36}$/.test(batch) && Array.isArray(events) && events.length > 0 && events.length <= 40);
         for (const e of events) check(e && typeof e.id === "string" && typeof e.input === "string" && /^[A-Za-z]{0,48}$/.test(e.input) && typeof e.blind === "boolean" && Number.isSafeInteger(e.tries));
-        if (await first("SELECT 1 FROM learning_batches WHERE batch=? AND kind='\u62FC\u5199'", batch)) return reply({ ok: true });
+        if (await first2("SELECT 1 FROM learning_batches WHERE batch=? AND kind='\u62FC\u5199'", batch)) return reply({ ok: true });
         const recalled = /* @__PURE__ */ new Set();
         const log = [];
         const compat = [];
@@ -4814,7 +5246,7 @@ var app_default = {
         try {
           await db.batch([edit, record(batch, "\u62FC\u5199", log), stmt(eventInsert(), JSON.stringify(compat)), ...abilityOps, pathEdit, ...stateOps]);
         } catch (e) {
-          if (!await first("SELECT 1 FROM learning_batches WHERE batch=?", batch)) check(false, "\u8FDB\u5EA6\u51B2\u7A81\uFF0C\u8BF7\u5237\u65B0", 409);
+          if (!await first2("SELECT 1 FROM learning_batches WHERE batch=?", batch)) check(false, "\u8FDB\u5EA6\u51B2\u7A81\uFF0C\u8BF7\u5237\u65B0", 409);
         }
         return reply({ ok: true });
       }
@@ -4827,7 +5259,7 @@ var app_default = {
         if (path === "subjects") return paged("SELECT s,name FROM subjects ORDER BY s");
         if (path === "context") {
           check(s, "\u8BF7\u6307\u5B9A s");
-          const x = await first("SELECT * FROM v_ai_context WHERE s=?", s);
+          const x = await first2("SELECT * FROM v_ai_context WHERE s=?", s);
           check(x, "\u5B66\u79D1\u4E0D\u5B58\u5728", 404);
           return reply(x);
         }
@@ -4845,7 +5277,7 @@ var app_default = {
         }
         if (path === "paper") {
           check(p && Number.isSafeInteger(v) && v >= 0, "\u8BF7\u6307\u5B9A\u5377\u53F7\u548C\u6709\u6548\u7248\u672C");
-          const paper = await first("SELECT doc FROM papers WHERE p=? AND (?=0 OR v=?) ORDER BY v DESC LIMIT 1", p, v, v);
+          const paper = await first2("SELECT doc FROM papers WHERE p=? AND (?=0 OR v=?) ORDER BY v DESC LIMIT 1", p, v, v);
           check(paper, "\u8BD5\u5377\u4E0D\u5B58\u5728", 404);
           const doc = JSON.parse(paper.doc), q = doc.q;
           const pos = param("i") === null ? off : Number(param("i")), size = param("i") === null ? 10 : 1;
@@ -4875,7 +5307,7 @@ var app_default = {
           const fields = full ? "*,json_extract(groups_md,'$.'||json_quote(json_extract(question,'$.g'))) material" : "id,p,v,s,i,q,chosen,pair,c,flag,original,earned,revision";
           const rows = await all("SELECT " + fields.replace("*,", "id,p,v,s,i,q,chosen,pair,c,flag,original,earned,revision,question,") + " FROM " + (full ? "v_ai_attempt_details" : "grades") + " WHERE " + where.join(" AND ") + " ORDER BY i LIMIT ? OFFSET ?", ...args, full ? 11 : 31, off);
           const size = full ? 10 : 30;
-          if (!rows.length && !off) check(await first("SELECT id FROM attempts WHERE id=?", id), "\u63D0\u4EA4\u4E0D\u5B58\u5728", 404);
+          if (!rows.length && !off) check(await first2("SELECT id FROM attempts WHERE id=?", id), "\u63D0\u4EA4\u4E0D\u5B58\u5728", 404);
           return reply({ rows: rows.slice(0, size).map((r) => ({ ...r, chosen: JSON.parse(r.chosen), pair: JSON.parse(r.pair || "[]"), ...full ? { question: JSON.parse(r.question) } : {} })), next: rows.length > size ? off + size : null });
         }
         if (path === "publish") {
@@ -4887,11 +5319,11 @@ var app_default = {
             seen.add(b.p);
             check(new TextEncoder().encode(JSON.stringify(b)).length <= 4e5, "\u5355\u5377\u8D85\u8FC7 400000 \u5B57\u8282", 413);
           }
-          const json2 = JSON.stringify(data);
+          const json3 = JSON.stringify(data);
           try {
             const out = await db.batch([
-              stmt("INSERT INTO publish(payload) VALUES(?)", json2),
-              stmt("SELECT b.p,b.s,b.v,b.doc->>'title' title,json_array_length(b.doc,'$.q') n,b.doc=json(j.value) matched FROM json_each(?,'$.papers') j JOIN papers b ON b.p=j.value->>'p' AND b.v=j.value->>'v' ORDER BY j.key", json2)
+              stmt("INSERT INTO publish(payload) VALUES(?)", json3),
+              stmt("SELECT b.p,b.s,b.v,b.doc->>'title' title,json_array_length(b.doc,'$.q') n,b.doc=json(j.value) matched FROM json_each(?,'$.papers') j JOIN papers b ON b.p=j.value->>'p' AND b.v=j.value->>'v' ORDER BY j.key", json3)
             ]);
             const rows = out[1].results;
             check(rows.length === seen.size && rows.every((x) => x.matched === 1), "\u8BF7\u6838\u5BF9\u5377\u53F7\u548C\u7248\u672C", 409);
@@ -4910,14 +5342,14 @@ var app_default = {
           } catch {
             check(false, "\u91CD\u5224\u5931\u8D25\uFF0C\u8BF7\u6838\u5BF9\u539F\u63D0\u4EA4\u3001\u7248\u672C\u4E0E\u53EF\u4FEE\u8BA2\u5B57\u6BB5", 409);
           }
-          return reply(await first("SELECT id,p,v,revision,score,total FROM history WHERE id=?", data.id));
+          return reply(await first2("SELECT id,p,v,revision,score,total FROM history WHERE id=?", data.id));
         }
       }
       if (post && path === "subject") {
         if (isAI && data.s) check(["rules", "progress", "goal"].every((k) => Object.hasOwn(data, k)), "\u4FEE\u6539\u65F6\u9700\u63D0\u4EA4\u5B8C\u6574\u6863\u6848");
         const { name, rules = "", progress = "", goal = 2 } = data;
         check(typeof name === "string" && name.trim().length > 0 && name.length <= 40 && typeof rules === "string" && typeof progress === "string" && rules.length <= 3e3 && progress.length <= 3e3 && Number.isInteger(goal) && goal >= 1 && goal <= 99, "\u8BF7\u68C0\u67E5\u540D\u79F0\u3001\u8303\u56F4\u548C\u76EE\u6807");
-        const s = data.s || (name.trim() === "\u82F1\u8BED" && !await first("SELECT s FROM subjects WHERE s='en'") ? "en" : "s_" + crypto.randomUUID().slice(0, 12));
+        const s = data.s || (name.trim() === "\u82F1\u8BED" && !await first2("SELECT s FROM subjects WHERE s='en'") ? "en" : "s_" + crypto.randomUUID().slice(0, 12));
         const r = await (data.s ? stmt("UPDATE OR IGNORE subjects SET name=?,rules=?,progress=?,goal=?,updated=CURRENT_TIMESTAMP WHERE s=?", name.trim(), rules, progress, goal, s) : stmt("INSERT OR IGNORE INTO subjects(name,rules,progress,goal,s) VALUES(?,?,?,?,?)", name.trim(), rules, progress, goal, s)).run();
         check(r.meta.changes === 1, "\u5B66\u79D1\u91CD\u540D\u6216\u5DF2\u53D8\u66F4", 409);
         return reply({ s });
@@ -4931,10 +5363,10 @@ var app_default = {
       if (!isAI && path === "subject-delete") {
         const s = post ? data.s : param("s");
         check(typeof s === "string" && s.length > 0, "\u8BF7\u6307\u5B9A\u5B66\u79D1");
-        const row = await first("SELECT * FROM subject_delete_preview WHERE s=?", s);
+        const row = await first2("SELECT * FROM subject_delete_preview WHERE s=?", s);
         check(row, "\u5B66\u79D1\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u5237\u65B0", 404);
         const { snapshot, ...info } = row;
-        const proof = await hash(JSON.stringify([s, snapshot]));
+        const proof = await hash2(JSON.stringify([s, snapshot]));
         if (!post) return reply({ ...info, proof });
         check(data.confirm === row.name && data.proof === proof, "\u5B66\u79D1\u6216\u5173\u8054\u6570\u636E\u5DF2\u53D8\u5316\uFF0C\u8BF7\u5173\u95ED\u540E\u91CD\u65B0\u6838\u5BF9", 409);
         try {
@@ -5015,7 +5447,7 @@ var app_default = {
       }
       if (path === "history") return reply(await all("SELECT * FROM history ORDER BY seq DESC LIMIT 51 OFFSET ?", off));
       if (path === "paper") {
-        const b = await first("SELECT doc FROM papers WHERE p=? AND v=?", param("p"), param("v"));
+        const b = await first2("SELECT doc FROM papers WHERE p=? AND v=?", param("p"), param("v"));
         check(b, "\u6CA1\u6709\u627E\u5230\u6B64\u7248\u672C", 404);
         const { p, v, s, title, type: type2, note, groups, q } = JSON.parse(b.doc);
         return reply({ p, v, s, title, type: type2, note, groups, q: q.map(({ id, t, stem, o, pts, g, a }) => ({ id, t, stem, o, pts, g, ...t === "fill" ? { blanks: a.length } : {} })) });
@@ -5023,7 +5455,7 @@ var app_default = {
       if (path === "attempt" && post) {
         const { id, p, v, seconds, answers } = data;
         check(data.schema === "1.0" && typeof id === "string" && /^[a-f0-9-]{36}$/.test(id) && typeof p === "string" && Number.isSafeInteger(v) && Number.isInteger(seconds) && seconds >= 0 && seconds < 31536e3 && Array.isArray(answers));
-        const b = await first("SELECT doc FROM papers WHERE p=? AND v=?", p, v);
+        const b = await first2("SELECT doc FROM papers WHERE p=? AND v=?", p, v);
         check(b, "\u65E0\u6B64\u8BD5\u5377", 404);
         const { q } = JSON.parse(b.doc);
         check(answers.length === q.length);
@@ -5050,15 +5482,15 @@ var app_default = {
         });
         const days = data.days || {};
         check(typeof days === "object" && !Array.isArray(days) && Object.entries(days).every(([d, n]) => realDay(d) && Number.isInteger(n) && n >= 0) && Object.values(days).reduce((a, b2) => a + b2, 0) <= seconds + 1, "\u8BF7\u68C0\u67E5\u6709\u6548\u7B54\u9898\u65F6\u95F4");
-        const h = await hash(JSON.stringify([p, v, seconds, normalized, ...doubts.length ? [doubts] : []]));
-        let old = await first("SELECT h FROM attempts WHERE id=?", id);
+        const h = await hash2(JSON.stringify([p, v, seconds, normalized, ...doubts.length ? [doubts] : []]));
+        let old = await first2("SELECT h FROM attempts WHERE id=?", id);
         if (!old) {
           try {
             await db.batch([stmt("INSERT INTO attempts(id,h,p,v,seconds) SELECT ?,?,?,?,? WHERE ?=(SELECT max(v) FROM papers WHERE p=?)", id, h, p, v, seconds, v, p), stmt("INSERT INTO responses SELECT ?,key,value->>0,value->1,value->>2,value->>3,value->>4 FROM json_each(?)", id, JSON.stringify(normalized)), stmt("INSERT INTO exam_clock VALUES(?,?)", id, JSON.stringify(days)), ...doubts.length ? [stmt("INSERT INTO doubts SELECT ?,value->>0,value->1 FROM json_each(?)", id, JSON.stringify(doubts))] : []]);
           } catch (e) {
-            old = await first("SELECT h FROM attempts WHERE id=?", id);
+            old = await first2("SELECT h FROM attempts WHERE id=?", id);
             if (!old) {
-              check((await first("SELECT max(v) v FROM papers WHERE p=?", p)).v === v, "\u5DF2\u6709\u65B0\u7248\uFF0C\u8BF7\u4FDD\u7559\u8349\u7A3F\u5E76\u6253\u5F00\u65B0\u7248", 409);
+              check((await first2("SELECT max(v) v FROM papers WHERE p=?", p)).v === v, "\u5DF2\u6709\u65B0\u7248\uFF0C\u8BF7\u4FDD\u7559\u8349\u7A3F\u5E76\u6253\u5F00\u65B0\u7248", 409);
               throw e;
             }
           }
@@ -5067,9 +5499,9 @@ var app_default = {
         return reply({ id });
       }
       if (path === "result") {
-        const id = param("id"), a = await first("SELECT * FROM history WHERE id=?", id);
+        const id = param("id"), a = await first2("SELECT * FROM history WHERE id=?", id);
         check(a, "\u672A\u627E\u5230\u5DF2\u4EA4\u5377\u8BB0\u5F55", 404);
-        return reply({ a, doc: JSON.parse((await first("SELECT doc FROM papers WHERE p=? AND v=?", a.p, a.revision || a.v)).doc), rows: await all("SELECT * FROM grades WHERE id=? ORDER BY i", id), changes: await all("SELECT * FROM corrections WHERE id=?", id) });
+        return reply({ a, doc: JSON.parse((await first2("SELECT doc FROM papers WHERE p=? AND v=?", a.p, a.revision || a.v)).doc), rows: await all("SELECT * FROM grades WHERE id=? ORDER BY i", id), changes: await all("SELECT * FROM corrections WHERE id=?", id) });
       }
       if (path === "point") return reply(await all("SELECT * FROM evidence WHERE s=? AND k=? ORDER BY seq DESC LIMIT 40", param("s"), param("k")));
       if (path === "mastery") return reply(await all("SELECT * FROM v_ai_mastery ORDER BY s,k LIMIT 101 OFFSET ?", off));

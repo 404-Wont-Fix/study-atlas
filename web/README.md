@@ -4,8 +4,11 @@
 
 ## 6.0 Phase 2 · 学习内核
 
-九项能力独立记账、FSRS-6 调度、L0–L5 掌握、session/pass、短语/固定搭配、词形与按每日 10 个新词、25 分钟预算编排的每日任务已接入。旧词库状态与批次保留，历史普通正确不迁移为独立正确。后端用 `npm run build:api` 打包；数据库执行 `database/upgrade-6.0.sql`，新库使用 `database/init.sql`。完整说明见根目录 README。
+九项能力独立记账、FSRS-6 调度、L0–L5 掌握、session/pass、短语/固定搭配、词形与按默认每日 10 个新词、25 分钟预算编排的每日任务已接入。旧词库状态与批次保留，历史普通正确不迁移为独立正确。后端用 `npm run build:api` 打包；数据库执行 `database/upgrade-6.0.sql` 和 `database/upgrade-6.1.sql`，新库使用 `database/init.sql`。完整说明见根目录 README。
 
+## 6.1 · Workers AI 服务层
+
+`POST /ai-service/task` 是统一任务入口，`GET /ai-service/status` 返回应用/用户预算和降级状态。应用级模型与预算只能由 Owner 或 `AI_ADMIN_TOKEN` 修改。AI 默认关闭，需要 `AI` Binding、`AI_ENABLED=true` 和管理员配置；缓存、去重、并发、UTC 日切、预留/结算、输出校验和降级在服务层统一处理。基础学习接口不依赖 AI。
 ## 5.3 · 词汇夜航
 
 英语试卷的题干、选项及阅读材料支持逐词高亮。音色缺少单词位置时按语速估算，并显示“估时”。练习场景随窗口高度调整留白，设置页在窄屏自动切为单列。

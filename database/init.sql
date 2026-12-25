@@ -986,7 +986,76 @@ INSERT INTO ai_help(topic,body) VALUES('folio','# 词汇与统计 6.0
 - 能力：word_ability 每个词 × 9 项能力独立记录 n/good/errors/solo/streak/solo_days/weak/lapses/due/mastered；ability 为 meaning_en_zh、meaning_zh_en、context、audio_meaning、audio_word、spelling、recall、dictation、phonics。form 为空表示原形。
 - 掌握：word_meta.mastery 0–5（未学习、已接触、初步认识、稳定识别、语境掌握、主动回忆）。L4 需要不同例句的语境独立正确；L5 还需要主动回忆与拼写/听写。专升本以 L4 为主要目标。
 - 独立：初识、同轮、90 秒内、猜测、提示、订正、搁置不计独立；同日满足条件可到 L2，跨日 solo_days≥2 才到 L3。word_events.reason 记录实际依据。历史普通 good 不自动升级；显式 legacy solo 仅作弱证据。
-- 到期：word_ability.due 是能力级 FSRS due；word_book.due 是核心能力最早 due。GET /study/plan 按每日预算（默认 25 分钟，可 POST 调整 dailyMinutes）编排任务，每日新词目标 10；items 是实际任务，due/coreBacklog/auxBacklog/fullDueMinutes 是到期与延后量，不删除到期任务。
+- 到期：word_ability.due 是能力级 FSRS due；word_book.due 是核心能力最早 due。GET /study/plan 按每日预算（默认 25 分钟，可 POST 调整 dailyMinutes）编排任务，每日新词目标默认 10、可设 0–100（0 表示只复习）；专升本核心为英选中/中选英/语境，独立回忆/拼写等辅助能力可延后；items 是实际任务，due/coreBacklog/auxBacklog/fullDueMinutes 是到期与延后量，不删除到期任务。
 - 短语：phrases 与 phrase_ability 独立掌握，不从组成词继承。词形：word_forms 关联原形，word_ability.form 保留独立记录。
 - GET /skills?id=词条ID&smart=1 返回分能力明细。GET /phrases、GET /forms?id= 读取短语/词形。不要把 AI 分析写回学习记录。
 ') ON CONFLICT(topic) DO UPDATE SET body=excluded.body;
+
+-- Phase 3: per-user learning settings and application AI budget.
+CREATE TABLE IF NOT EXISTS learner_settings_user(
+ user_key TEXT PRIMARY KEY,
+ json TEXT NOT NULL CHECK(json_valid(json)),
+ updated TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS ai_config(
+ singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+ json TEXT NOT NULL CHECK(json_valid(json)),
+ updated TEXT DEFAULT CURRENT_TIMESTAMP
+);
+INSERT OR IGNORE INTO ai_config(singleton,json) VALUES(1,'{"enabled":false,"model":"@cf/google/gemma-4-26b-a4b-it","allowedModels":["@cf/google/gemma-4-26b-a4b-it","@cf/ibm-granite/granite-4.0-h-micro","@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/qwen/qwen3.8-27b","@cf/openai/gpt-oss-20b","@cf/mistralai/mistral-small-3.1-24b-instruct"],"appDailyNeurons":7000,"userDailyNeurons":1500,"concurrency":2,"maxOutputTokens":600,"maxInputChars":4000,"timeoutMs":12000,"cacheTtlDays":14,"cacheMaxEntries":200,"maxCallsPerUser":30,"maxCallsPerApp":200,"tasks":["example","translation","context","hint","report"]}');
+CREATE TABLE IF NOT EXISTS ai_budget(
+ scope TEXT NOT NULL CHECK(scope IN('app','user')),
+ user_key TEXT NOT NULL DEFAULT '',
+ period TEXT NOT NULL,
+ reserved INTEGER NOT NULL DEFAULT 0,
+ spent INTEGER NOT NULL DEFAULT 0,
+ calls INTEGER NOT NULL DEFAULT 0,
+ in_flight INTEGER NOT NULL DEFAULT 0,
+ limit_neurons INTEGER NOT NULL,
+ concurrency INTEGER NOT NULL DEFAULT 1,
+ call_limit INTEGER NOT NULL DEFAULT 0,
+ updated TEXT DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(scope,user_key,period)
+);
+CREATE INDEX IF NOT EXISTS ai_budget_period ON ai_budget(period,scope);
+CREATE TABLE IF NOT EXISTS ai_requests(
+ request_key TEXT PRIMARY KEY,
+ user_key TEXT NOT NULL,
+ task TEXT NOT NULL,
+ status TEXT NOT NULL,
+ result_json TEXT,
+ error TEXT,
+ reserved INTEGER NOT NULL DEFAULT 0,
+ spent INTEGER NOT NULL DEFAULT 0,
+ model TEXT NOT NULL,
+ created TEXT DEFAULT CURRENT_TIMESTAMP,
+ updated TEXT DEFAULT CURRENT_TIMESTAMP,
+ expires INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS ai_requests_user ON ai_requests(user_key,created);
+CREATE INDEX IF NOT EXISTS ai_requests_pending ON ai_requests(status,created);
+CREATE TABLE IF NOT EXISTS ai_cache(
+ cache_key TEXT PRIMARY KEY,
+ task TEXT NOT NULL,
+ model TEXT NOT NULL,
+ prompt_version TEXT NOT NULL,
+ result_json TEXT NOT NULL,
+ expires INTEGER NOT NULL,
+ hits INTEGER NOT NULL DEFAULT 0,
+ created TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ai_cache_expiry ON ai_cache(expires);
+CREATE TABLE IF NOT EXISTS ai_usage(
+ seq INTEGER PRIMARY KEY AUTOINCREMENT,
+ request_key TEXT,
+ user_key TEXT,
+ task TEXT,
+ model TEXT,
+ period TEXT NOT NULL,
+ input_tokens INTEGER NOT NULL DEFAULT 0,
+ output_tokens INTEGER NOT NULL DEFAULT 0,
+ neurons INTEGER NOT NULL DEFAULT 0,
+ status TEXT NOT NULL,
+ created TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ai_usage_period ON ai_usage(period,user_key);

@@ -13,6 +13,17 @@ export const ABILITIES = [
 export const ABILITY_BY_CODE = Object.fromEntries(ABILITIES.map(a => [a.code, a]))
 export const ABILITY_BY_LABEL = Object.fromEntries(ABILITIES.map(a => [a.label, a]))
 export const CORE_ABILITIES = ABILITIES.filter(a => a.core).map(a => a.code)
+
+export const ABILITY_PROFILES = {
+  exam: {
+    core: ['meaning_en_zh', 'meaning_zh_en', 'context'],
+    auxiliary: ['recall', 'spelling', 'dictation', 'audio_word', 'audio_meaning', 'phonics'],
+  },
+  full: {
+    core: ['meaning_en_zh', 'meaning_zh_en', 'context', 'spelling', 'recall'],
+    auxiliary: ['dictation', 'audio_word', 'audio_meaning', 'phonics'],
+  },
+}
 export const ABILITY_CODES = ABILITIES.map(a => a.code)
 
 const LEGACY_KIND_TO_CODE = {

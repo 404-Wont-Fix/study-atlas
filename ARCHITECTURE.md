@@ -194,7 +194,8 @@ backend/
 - 源码：`backend/index.js` → `backend/app.js`；`backend/learning/abilities.js`、`reason.js`、`scheduler.js`、`mastery.js`、`engine.js`、`forms.js`、`plan.js`。
 - 构建：`scripts/build-api.mjs` 用 esbuild 生成 `api/_worker.js`；提交 `package-lock.json`。
 - 新表：`word_ability`、`word_meta`、`word_events`、`learning_sessions`、`learner_settings`、`phrases`、`phrase_ability`、`word_forms`、`word_contexts`、`vocabulary_occurrences`。
-- 新流程：客户端发送 `session`/`round`/`ability`/`form`/`contextId`；`backend/learning/engine.js` 计算 reason、solo、分能力状态、FSRS、L0–L5；`backend/app.js` 以单条 JSON 批量写入 D1。\n- 每日编排：`backend/learning/plan.js` 将 FSRS due 与实际任务分开；默认 10 新词、25 分钟预算；核心/语境/高遗忘/高频优先，辅助能力保留 10% 时间份额，按 overdue 天数动态评分，任务只延后不删除。
+- 新流程：客户端发送 `session`/`round`/`ability`/`form`/`contextId`；`backend/learning/engine.js` 计算 reason、solo、分能力状态、FSRS、L0–L5；`backend/app.js` 以单条 JSON 批量写入 D1。
+- 每日编排：`backend/learning/plan.js` 将 FSRS due 与实际任务分开；默认 10 新词、25 分钟预算；核心/语境/高遗忘/高频优先，辅助能力保留 10% 时间份额，按 overdue 天数动态评分，任务只延后不删除。
 - 调度：FSRS-6 负责 due；核心能力在 solo_days<2 时强制次日验证；L0–L5 只负责教学评价，不另设第二套调度。
 - 掌握语义：同日满足独立条件可到 L2；L3 必须 `streak>=2 && solo_days>=2`，即跨日稳定验证。同轮/订正/提示/猜测/短间隔不产生 solo。
 - 入口语义：薄弱强化不再因为入口而强制 `retry=true`；即时订正仍标 `retry`，薄弱入口按真实作答间隔、提示、猜测和同轮条件判定。
@@ -202,4 +203,14 @@ backend/
 - 前端：默认“专升本应试”路线；结算页“新一轮复测”生成新 pass；短语入口；语境基础题；首页计划摘要。
 - 迁移/回滚：`database/upgrade-6.0.sql`、`database/rollback-6.0.sql`；`database/init.sql` 同步。
 - 负担模拟：`tests/simulate-90-days.mjs` 跑 60/75/85% 三档；同时报告 capped 时间、未处理到期卡（backlog）、完整到期工作量和 L0–L5 分布。
-- 未实现：Workers AI、Analytics Engine、真题覆盖、真实考试评估、策略评估、完整语境/易混词系统（后续阶段）。
+- Workers AI 服务层见第 10 节；Analytics Engine、真题覆盖、真实考试评估、策略评估、完整语境/易混词系统仍属后续阶段。
+
+## 10. Phase 3 实际实现
+
+- 统一服务：`backend/ai/models.js`（官方模型价格/允许列表）、`backend/ai/tasks.js`（固定 prompt、输入清洗、输出校验）、`backend/ai/service.js`（预算、缓存、去重、并发、超时、降级）。
+- 路由：`GET /ai-service/status`、`POST /ai-service/task`、`GET/POST /ai-service/config`；配置仅 Owner/`AI_ADMIN_TOKEN` 可改。
+- 预算：应用共享 + 用户双层 `ai_budget`；UTC 日切；调用前原子预留、成功后按 usage 结算、超时/错误保守结算；单用户与应用调用数/并发上限。
+- 缓存/去重：`ai_cache` 持久缓存，`ai_requests` 幂等/并发 pending；缓存命中不调用模型。
+- 安全：`AI_ENABLED=false` 默认关闭；必须同时有 `AI` Binding、环境开关和管理员配置；不允许任意 prompt/模型参数；AI 输出不写学习记录、不判分、不修改 FSRS 或掌握。
+- 测试：`tests/ai-service.mjs` 使用 Mock 验证预算、缓存、并发/重复、超时、无效输出、额度不足、权限和降级；真实绑定冒烟因无 QA Binding 标记 BLOCKED。
+- 迁移：`database/upgrade-6.1.sql`、`database/rollback-6.1.sql`；`database/init.sql` 同步。
