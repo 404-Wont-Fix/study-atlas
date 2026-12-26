@@ -2,7 +2,7 @@ import {spawn} from 'node:child_process'
 import {readdirSync} from 'node:fs'
 function test(cmd,args){
  return new Promise(resolve=>{
- const child=spawn(cmd,args,{stdio:'inherit',shell:process.platform==='win32'})
+ const child=spawn(cmd,args,{stdio:'inherit'})
  child.on('error',()=>resolve(false));child.on('close',code=>{console.log(code===0?'PASS':'FAIL',args.join(' '));resolve(code===0)})
  })
 }

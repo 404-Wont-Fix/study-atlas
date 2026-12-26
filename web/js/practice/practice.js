@@ -297,15 +297,18 @@ function frame(title,content,k='report',kind='panel'){
  if(!same)d.scrollTop=0
  if(kind==='inGame'&&round.queue[round.index].result)d.querySelector('.answerFoot').scrollIntoView({block:'nearest'})
 }
-function menu(){
+function menu(confirm=false){
  dedicatedRail=dedicatedType=false
  const resume=JSON.parse(localStorage.getItem(key())||'null'), marks=stamps()
  const path=Object.keys(realms).slice(0,6)
  const trail=path.map((k,i)=>button('play:'+k,scene(k)+`<span><b>${realms[k][0]}</b><em>${names[k]}　↗</em></span><i>${marks[k]?'✓':'0'+(i+1)}</i>`,'class="land"')).join('')
+ const sheet=confirm?`<div class="resumeSheet" role="dialog" aria-modal="true" aria-label="放弃这轮航程">
+ <section>${button('menu','×','class="resumeClose" aria-label="保留进度"')}<small>未完成的航程</small><h3>放弃这轮航程？</h3><p>已同步的作答保留，未同步的进度会丢失。</p><div class=sheetActions>${button('menu','保留进度','class=solid')+button('abandon','放弃本轮')}</div></section></div>`:
+ resume?`<div class="resumeSheet" role="dialog" aria-modal="true" aria-label="未完成的航程">
+ <section>${button('close','×','class="resumeClose" aria-label="关闭拾光群岛"')}<small>未完成的航程</small><h3>${names[resume.queue[resume.index]?.g]||'混合练习'}</h3><p>已完成 ${resume.queue.filter(q=>q.result).length} / ${resume.queue.length}　·　进度保存在本机</p><div class=sheetActions>${button('discard','放弃本轮')+button('resume','继续航程 →','class=solid')}</div></section></div>`:''
  frame('拾光群岛',`<div class="routeHead"><b>航海印章　${path.filter(k=>marks[k]).length} / 6</b>${button('report','学习分析 ↗')}</div>
- ${resume?`<div class="mooring"><b>${names[resume.queue[resume.index]?.g]||'混合练习'} · 已完成 ${resume.queue.filter(q=>q.result).length} / ${resume.queue.length}</b>${button('resume','继续航程 →','class=solid')+button('discard','放弃本轮')}</div>`:
- `<div class="isles">${trail}</div>${button('play:auto','✦　'+(focusWords?'用选中的词出发':'薄弱词混合练习')+'　→','class="solid full"')}<div class=extra7>${extra7.map(k=>button('play:'+k,art7(k)+'<b>'+realms[k][0]+'</b><small>'+realms[k][1]+'</small>')).join('')}${button('garden','❧　词汇花园 · 收藏')}</div><p class="caption">法庭、小镇和故事使用分级短篇，可能出现新词。</p>`}
- <p class="caption">每轮最多 ${settings7().limit} 题，独立答对即可在本机集章。练习不影响复习时间。</p>`,'sentence','mapBook')
+ <div class="isles">${trail}</div>${button('play:auto','✦　'+(focusWords?'用选中的词出发':'薄弱词混合练习')+'　→','class="solid full"')}<div class=extra7>${extra7.map(k=>button('play:'+k,art7(k)+'<b>'+realms[k][0]+'</b><small>'+realms[k][1]+'</small>')).join('')}${button('garden','❧　词汇花园 · 收藏')}</div><p class="caption">法庭、小镇和故事使用分级短篇，可能出现新词。</p>
+ <p class="caption">每轮最多 ${settings7().limit} 题，独立答对即可在本机集章。练习不影响复习时间。</p>${sheet}`,'sentence','mapBook')
 }
 function replay(){
  const queue=round.queue.filter(q=>!q.result.ok||q.help).filter((q,i,all)=>q.g!=='sentence'||all.findIndex(x=>x.g===q.g&&x.ref===q.ref)===i).map(q=>({...q,id:id(),repaired:false,deadline:null,inspect:null,mark:null,steps:0,tiles:shuffle(q.tiles),used:[],tip:'',help:false,synced:false,result:null}))
@@ -345,9 +348,10 @@ function recap(){
  localStorage.setItem(badgeKey(),JSON.stringify(marks))
  localStorage.removeItem(key())
  if(round.mode==='sentence')return frame('星轨列车 · 到站记录',NightLine.journal(round,miss),'sentence','recap')
+ const room=round.mode==='auto'?'choice':round.mode,again=round.mode==='auto'?'play:auto':round.mode==='letters'&&round.dedicatedType?'typeDirect':'play:'+round.mode
  frame(miss?'靠岸，再看一眼':'满载而归',`<div class="summary">${puffin(miss?'think':'happy')}<b>${points} / ${queue.length}</b> 独立答对<p>${earned.size?'本轮印章　'+[...earned].join(' · '):'跟着提示练过的词，再独立试一次。'}</p></div>
  ${queue.map(q=>`<div class="reviewLine"><b>${q.left?'中英配对':E(q.word)}</b><span>${E(q.g==='sentence'?q.target.join(' '):q.left?q.target.map(x=>x.join(' · ')).join('，'):q.meaning)}</span><em>${!q.result.ok?'再练':q.help?'有辅助':'✓ 独立'}</em></div>`).join('')}
- <div class="deckActions">${miss?button('retry','重练这 '+miss+' 题 →','class=solid'):button('play:auto','再来一轮 →','class=solid')}${button('menu','返回群岛')+button('report','看分析')}</div>`,'choice','recap')
+ <div class="deckActions">${miss?button('retry','重练这 '+miss+' 题 →','class=solid'):button(again,'再来一轮 →','class=solid')}${button('menu','返回群岛')+button('report','看分析')}</div>`,room,'recap')
 }
 
 function make(w,g,words){
@@ -834,7 +838,7 @@ document.addEventListener('click',async ev=>{
    if(token===generation)await ai()
   }else if(a==='provider'){await api('ai-service/providers/default',{id:v});if(actionGeneration===generation)await ai()}
   else if(a==='toggle'){await api('ai-service/config',{enabled:v==='1'});if(actionGeneration===generation)await ai()}
-  else if(a==='discard')frame('放弃这轮航程？','<p>已同步的作答保留，未同步的进度会丢失。</p>'+button('menu','保留进度','class=solid')+button('abandon','放弃本轮'))
+  else if(a==='discard')menu(true)
   else if(a==='abandon'){localStorage.removeItem(key());menu()}
   else if(a==='resume'){round=JSON.parse(localStorage.getItem(key()));draw()}
   else if(a==='typeDirect'||(a==='play'&&v==='letters'&&localStorage.getItem(prefix+'type-room-v1'))){

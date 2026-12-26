@@ -1,6 +1,6 @@
 from playwright.sync_api import sync_playwright
-import subprocess,pathlib
-s=subprocess.Popen(['env','FIXTURE_PORT=8732','node','tests/fixture.mjs'],stdout=subprocess.PIPE)
+import subprocess,pathlib,os
+s=subprocess.Popen(['node','tests/fixture.mjs'],stdout=subprocess.PIPE,env=dict(os.environ,FIXTURE_PORT='8732'))
 assert s.stdout.readline()
 try:
  with sync_playwright() as p:

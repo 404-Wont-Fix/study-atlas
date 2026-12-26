@@ -41,4 +41,7 @@ python tests/journey.py
 python tests/controls.py
 python tests/polish.py
 python tests/scope.py
+python tests/smoke-ui.py
 ```
+
+`tests/ui_helpers.py` 提供登录、路由和场景截图的可复用封装；`tests/smoke-ui.py` 跑记单词、星轨列车、机械打字机和未完成航程弹窗。使用 Playwright MCP 时可直接执行 `tests/mcp-login.js`（fixture 端口 8731），避免重复生成登录步骤。
