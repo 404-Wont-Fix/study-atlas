@@ -10,7 +10,7 @@ assert.ok(PLAN_AUX_ABILITIES.includes('spelling'));
 const worker=(await import('data:text/javascript;base64,'+readFileSync('api/_worker.js').toString('base64'))).default
 const db=new DatabaseSync(':memory:')
 db.exec(readFileSync('database/init.sql','utf8'))
-db.exec(readFileSync('database/upgrade-ai.sql','utf8'))
+db.exec(readFileSync('tests/fixtures/migrations/upgrade-ai.sql','utf8'))
 const env={TOKEN:'sy1_'+randomBytes(32).toString('hex'),DB:{
   prepare(sql){const st=db.prepare(sql);let args=[];return {bind(...a){args=a;return this},first(){return st.get(...args)},run(){return {meta:st.run(...args)}},all(){return {results:st.all(...args)}}}},
   batch(arr){db.exec('BEGIN');try{const rows=arr.map(a=>a.all());db.exec('COMMIT');return rows}catch(e){db.exec('ROLLBACK');throw e}}

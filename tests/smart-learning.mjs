@@ -6,7 +6,7 @@ import {randomBytes} from 'node:crypto'
 const worker=(await import('data:text/javascript;base64,'+readFileSync('api/_worker.js').toString('base64'))).default
 const db=new DatabaseSync(':memory:')
 db.exec(readFileSync('database/init.sql','utf8'))
-db.exec(readFileSync('database/upgrade-ai.sql','utf8'))
+db.exec(readFileSync('tests/fixtures/migrations/upgrade-ai.sql','utf8'))
 const env={TOKEN:'sy1_'+randomBytes(32).toString('hex'),DB:{
  prepare(sql){const st=db.prepare(sql);let args=[];return {bind(...a){args=a;return this},first(){return st.get(...args)},run(){return {meta:st.run(...args)}},all(){return {results:st.all(...args)}}}},
  batch(arr){db.exec('BEGIN');try{const rows=arr.map(a=>a.all());db.exec('COMMIT');return rows}catch(e){db.exec('ROLLBACK');throw e}}
@@ -171,8 +171,8 @@ const legacyId=legacy.prepare("SELECT id FROM vocabulary WHERE word='legacy'").g
 legacy.prepare('UPDATE word_path SET met=?,last=?,state=? WHERE id=?').run(base,base+100,JSON.stringify({词义认读:{at:base,n:4,good:3,errors:1,weak:0,due:base+600},拼写:{at:base+100,n:2,good:1,errors:1,weak:1,due:base+900}}),legacyId)
 legacy.exec(`INSERT INTO learning_batches(batch,kind,events) VALUES('legacy-batch','词义认读','[{"key":"${legacyId}","day":"2026-01-01","ok":1,"solo":0,"seconds":3,"fresh":1,"reason":"first_exposure"}]')`)
 legacy.exec('DELETE FROM smart_migrations')
-legacy.exec(readFileSync('database/upgrade-6.0.sql','utf8'))
-legacy.exec(readFileSync('database/upgrade-6.0.sql','utf8'))
+legacy.exec(readFileSync('tests/fixtures/migrations/upgrade-6.0.sql','utf8'))
+legacy.exec(readFileSync('tests/fixtures/migrations/upgrade-6.0.sql','utf8'))
 const la=legacy.prepare("SELECT ability,n,solo,streak,legacy_merged FROM word_ability WHERE word_id=? AND ability='meaning_en_zh'").get(legacyId)
 assert.equal(la.n,4)
 assert.equal(la.solo,0)

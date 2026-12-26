@@ -7,7 +7,7 @@ import {getAIStatus,runAITask} from '../backend/ai/service.js'
 const worker=(await import('data:text/javascript;base64,'+readFileSync('api/_worker.js').toString('base64'))).default
 const db=new DatabaseSync(':memory:')
 db.exec(readFileSync('database/init.sql','utf8'))
-db.exec(readFileSync('database/upgrade-ai.sql','utf8'))
+db.exec(readFileSync('tests/fixtures/migrations/upgrade-ai.sql','utf8'))
 const good={response:JSON.stringify({sentence:'Alpha is the first letter.',translation:'Alpha 是第一个字母。'}),usage:{prompt_tokens:80,completion_tokens:40}}
 let calls=0
 const env={TOKEN:'sy1_'+randomBytes(32).toString('hex'),AI_ENABLED:'true',AI:{

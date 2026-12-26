@@ -21,7 +21,7 @@ batch(ordinary,'ordinary-batch',[{day:'2026-01-01',ok:1,solo:0,seconds:3,fresh:1
 batch(evidenced,'evidenced-batch-a',[{day:'2026-01-02',ok:1,solo:1,seconds:3,fresh:0,reason:'independent_correct'}])
 batch(evidenced,'evidenced-batch-b',[{day:'2026-01-03',ok:1,solo:1,seconds:3,fresh:0,reason:'independent_correct'}])
 db.exec('DELETE FROM smart_migrations')
-const upgrade=readFileSync('database/upgrade-6.0.sql','utf8')
+const upgrade=readFileSync('tests/fixtures/migrations/upgrade-6.0.sql','utf8')
 db.exec(upgrade)
 db.exec(upgrade)
 

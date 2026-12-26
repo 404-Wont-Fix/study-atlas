@@ -55,6 +55,3 @@ python tests/phase7-world-ui.py
 - `tests/smoke-ui.py` 跑记单词、星轨列车、机械打字机和未完成航程弹窗。
 - 使用 Playwright MCP 时直接执行 `tests/mcp-login.js`（fixture 端口 8731），避免重复生成登录步骤。
 
-## 旧测试
-
-5.x/6.x 的 `browser.py`、`bar.py`、`hover.py`、`polish.py`、`scope.py`、`mobile.py`、`scroll.py`、`tabs.py`、`controls.py` 已移到 `tests/legacy/`，默认不运行。它们依赖旧 UI 或已知失败，只用于查历史。

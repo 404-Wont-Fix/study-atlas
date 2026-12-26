@@ -6,7 +6,7 @@ import {randomBytes} from 'node:crypto'
 const worker=(await import('data:text/javascript;base64,'+readFileSync('api/_worker.js').toString('base64'))).default
 const db=new DatabaseSync(':memory:')
 db.exec(readFileSync('database/init.sql','utf8'))
-db.exec(readFileSync('database/upgrade-ai.sql','utf8'))
+db.exec(readFileSync('tests/fixtures/migrations/upgrade-ai.sql','utf8'))
 const env={TOKEN:'sy1_'+randomBytes(32).toString('hex'),DB:{
  prepare(sql){
   const st=db.prepare(sql);let args=[]

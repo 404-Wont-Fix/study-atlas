@@ -22,9 +22,9 @@ try:
   try:
    l('#pass').fill('sy1_'+'0'*64);l('#connect button').click()
    def snap(name):
-    pathlib.Path('../shots').mkdir(exist_ok=True)
+    pathlib.Path('verification/smoke').mkdir(parents=True,exist_ok=True)
     t.wait_for_timeout(630)
-    t.screenshot(path='../shots6/'+name+'.png')
+    t.screenshot(path='verification/smoke/'+name+'.png')
     print(name,l('body').evaluate('(x)=>[x.scrollWidth,innerWidth,document.querySelector("#view").scrollHeight,document.querySelector("#view").clientHeight]'))
    click('nav:10');click('fxLibrary');click('nxSelect')
    t.evaluate("""()=>{window.voiced=[];speechSynthesis.speak=u=>{voiced.push(u.text);u.onstart?.();setTimeout(()=>u.onend(),180)}}""")
@@ -62,7 +62,7 @@ try:
      click('fxCheck')
     if n in [0,1]:
      assert l('.flare5 canvas').count()==1
-     t.wait_for_timeout(250);t.screenshot(path='../shots6/'+('wrong' if n==0 else 'correct')+'.png')
+     t.wait_for_timeout(250);t.screenshot(path='verification/smoke/'+('wrong' if n==0 else 'correct')+'.png')
     click('fxNext')
     l('[data-a=fxNext]').wait_for(state='hidden')
    l('[data-a=fxDone]').wait_for()
