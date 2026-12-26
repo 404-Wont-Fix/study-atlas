@@ -61,6 +61,8 @@ try:
         assert rail['mode']=='sentence'
         lab('typeDirect')
         loc('.twRack').wait_for()
+        assert loc('.twWell .twReturn').is_hidden()
+        assert loc('.twLever').is_visible()
         shot('typewriter-desktop')
         def question():
             return progress('type-room-v1')['queue'][0]
@@ -79,13 +81,19 @@ try:
         for width,height in [(320,640),(390,844),(768,1024),(1366,768)]:
             page.set_viewport_size({'width':width,'height':height})
             assert loc('dialog').evaluate('e=>e.scrollWidth<=e.clientWidth')
+            if width<=760:
+                assert loc('.twWell .twReturn').is_visible()
+                assert loc('.twLever').is_hidden()
+            else:
+                assert loc('.twWell .twReturn').is_hidden()
+                assert loc('.twLever').is_visible()
             if width==390:
                 shot('typewriter-mobile')
         for c in word[1:]:
             cap(c)
         assert len(question()['used'])==len(word)
         shot('twReady')
-        cap('enter')
+        page.keyboard.press('Enter')
         loc('.twFoot .right').wait_for()
         page.wait_for_function("()=>document.querySelector('[data-lab=next]').textContent!=='保存并继续'")
         shot('twCorrect')

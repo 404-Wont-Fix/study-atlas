@@ -89,6 +89,7 @@ html body .twStage .twWell .twKey:enabled:active{transform:translateY(.5cqw)}
 .twRoom .twHead>div{flex-wrap:nowrap}
 html body .twStage .twWell span.twSpace{background:linear-gradient(#514a3e,#191718);color:#dcbc80}
 .twStage .twSeal{pointer-events:none}
+@media(min-width:761px){html body .twRoom .twStage .twWell .twReturn{display:none}}
 @media(max-width:760px){
  .twMachine{width:99vw;filter:drop-shadow(0 12px 8px #120b09a8)}
  .twStill{display:none}

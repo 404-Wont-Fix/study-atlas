@@ -37,6 +37,9 @@ try:
    assert l('.indexRail').is_hidden()
    for i in range(3):click('fxFlip:'+str(i))
    click('fxCollect')
+   assert '这次作答' in t.locator('.actions4').inner_text()
+   assert '需要提示' in t.locator('.actions4').inner_text()
+   assert '全轮' in t.locator('.hud5').inner_text()
    for n in range(35):
     if l('.album5').count():break
     q=t.evaluate('''()=>{const r=readRound(),q=r.queue[0],w=r.words[q.i];return {...q,word:w.word,answer:q.opts?.findIndex(x=>x.id===w.id)}}''')

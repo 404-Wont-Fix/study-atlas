@@ -7,6 +7,7 @@ server = subprocess.Popen(['node', 'tests/fixture.mjs'], stdout=subprocess.PIPE,
 assert server.stdout.readline()
 try:
     with sync_playwright() as p:
+        os.makedirs('verification/smoke', exist_ok=True)
         browser = p.chromium.launch(
             executable_path=os.environ.get('CHROMIUM'),
             args=['--no-sandbox', '--disable-gpu', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
@@ -47,7 +48,7 @@ try:
         def lab(a):
             loc('[data-lab="'+a+'"]').last.click()
         lab('menu')
-        page.locator('.atlasPractice').screenshot(path='verification/menu.png')
+        page.locator('.atlasPractice').screenshot(path='verification/smoke/practice-menu.png')
         for mode in ['choice','chunk','parts','letters','sentence','pairs']:
             lab('play:'+mode)
             loc('[data-lab=skip]').wait_for()
@@ -68,7 +69,8 @@ try:
                     for x in q['target']:
                         i=next(i for i,t in enumerate(q['tiles']) if t==x and i not in used)
                         lab('tile:'+str(i));used.add(i)
-                    if len(used)>1:lab('check')
+                    if mode=='letters': page.keyboard.press('Enter')
+                    elif len(used)>1:lab('check')
                 loc('.atlasPractice .right').wait_for()
                 loc('[data-lab=next]').wait_for()
                 page.wait_for_function("()=>document.querySelector('[data-lab=next]').textContent!=='保存并继续'")
@@ -77,7 +79,7 @@ try:
         lab('report')
         loc('.metrics').wait_for()
         page.set_viewport_size({'width':1320,'height':1750})
-        loc('.atlasPractice').screenshot(path='verification/report.png')
+        loc('.atlasPractice').screenshot(path='verification/smoke/practice-report.png')
         assert loc('.metrics strong').count()==14
         page.set_viewport_size({'width':390,'height':844})
         assert page.evaluate("document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth+1")
@@ -95,7 +97,7 @@ try:
             subprocess.run(['node','scripts/restore.mjs',tmp+'/backup.json',tmp+'/new.db'],check=True)
             import sqlite3,json
             db=sqlite3.connect(tmp+'/new.db')
-            payload=json.load(open(tmp+'/backup.json'))
+            with open(tmp+'/backup.json', encoding='utf-8') as f: payload=json.load(f)
             assert db.execute('SELECT sum(ok) FROM game_attempts').fetchone()[0]==len(payload['data']['game_attempts'])
             for t in ['word_ability','word_meta','word_events','game_attempts','event_evidence','learning_sessions']:
                 db.row_factory=sqlite3.Row

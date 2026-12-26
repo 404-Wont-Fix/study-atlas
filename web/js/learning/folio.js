@@ -98,7 +98,7 @@ function scene(r){
  const q=r.queue[0],w=r.words[q.i],lock=r.lock
  const tools=[0,1,2,3,5].map((v,i)=>btn(['字母','音标','拼读','朗读','跟读'][i],'fxTool:'+v,'link')).join('')
  const actions=lock?split('<div role=status><b>'+E(lock.ok?'✓ '+(lock.reason||'正确'):'重新核对 · '+lock.error)+'</b>　'+E(w.word+'　'+w.meaning)+' '+(lock.diff||'')+'</div>'+row(!lock.ok&&!q.retry&&r.history.length+r.queue.length<240?btn('订正','fxFix'):'',)+btn(r.queue.length===1?'查看结算 →':r.queue[1].stage!==q.stage?'下一阶段 →':'下一题 →','fxNext','primary')):
- split(row(btn(q.guess?'✓ 猜的':'猜的','fxGuess',q.guess?'active':'')+btn('想不起来','nxUnknown')+btn('暂时搁置','fxSkip','link'))+row(tools))
+ split('<div class=toolSet><small>这次作答</small>'+row(btn(q.guess?'✓ 猜的':'猜的','fxGuess',q.guess?'active':'')+btn('想不起来','nxUnknown')+btn('暂时搁置','fxSkip','link'))+'</div><div class=toolSet><small>需要提示</small>'+row(tools)+'</div>')
  return '<div class="work4 '+(lock?(lock.ok?'success4':'wrong4'):'')+'" data-round='+r.round+' data-step='+r.index+'>'+scenesTop(r,q.kind+(q.retry?' · 强化':q.help?' · 已提示':q.study?' · 初识练习':q.simple?' · 选项不足，改为输入':''))+(q.opts||q.labels?table4(q,w,lock):paper4(r,q,w))+'<div class=actions4>'+actions+'</div></div>'
 }
 function diff4(a,b){
@@ -174,6 +174,37 @@ function weak4(r){
  }
  return [...list.values()]
 }
+async function rebase4(r){
+ const words=[];let woff=0
+ do{const page=await api('words?mode=all&bulk=1&offset='+woff);words.push(...page.rows);woff=page.next}while(woff!=null)
+ let phrases=[]
+ if(r.events.some(e=>e.entryType==='phrase')){
+  let poff=0
+  do{const page=await api('phrases?mode=all&size=50&offset='+poff);phrases.push(...page.rows);poff=page.next}while(poff!=null)
+ }
+ const by=new Map([...words,...phrases].map(x=>[x.id,x])),byWord=new Map(words.map(w=>[w.word.toLowerCase(),w]))
+ const remap=new Map()
+ for(const w of r.words){
+  let x=by.get(w.id)
+  if(!x){
+   const hit=byWord.get(w.word.toLowerCase())
+   if(hit){remap.set(w.id,hit.id);x=hit}
+  }
+  if(x){w.id=x.id;w.rev=x.rev;w.tries=x.tries;if(x.due!=null)w.due=x.due;if(x.meaning)w.meaning=x.meaning}
+ }
+ if(remap.size){
+  for(const e of [...r.events,...(r.history||[])])if(remap.has(e.id))e.id=remap.get(e.id)
+  for(const q of r.queue||[])if(remap.has(q.ref))q.ref=remap.get(q.ref)
+ }
+ const missing=[]
+ for(const e of r.events){
+  const x=by.get(e.id)
+  if(!x){missing.push(e);continue}
+  if(e.entryType==='phrase')e.rev=x.rev
+  else{e.rev=x.rev;e.base=x.tries}
+ }
+ return missing
+}
 async function sync4(r,end,checkpoint=false){
  stopSound()
  if(end){r.phase='receipt';r.paused=false}
@@ -201,7 +232,7 @@ async function sync4(r,end,checkpoint=false){
   }catch(e){r.pending=true;r.paused=!end;toast(e.message+' · 已保留在本机')}finally{status.remove()}
  }
  saveRound(r)
- if(page===10){if(end||checkpoint&&!r.pending)paint4(r);else if(r.pending)modal('<h2>本轮尚未同步</h2>'+row(btn('重试','fxPause')+btn('冲突处理','fxConflict')));else await go(10)}
+ if(page===10){if(end||checkpoint&&!r.pending)paint4(r);else if(r.pending)modal('<h2>本轮尚未同步</h2><p>作答已保存在本机。可以重试、重新加载词库，或先返回学习桌。</p>'+row(btn('重试','fxPause')+btn('重载词库并重试','fxRebase'))+row(btn('保留并返回','fxLeave')+btn('冲突处理','fxConflict')));else await go(10)}
 }
 async function folioAction(a,v,b){
  if(storyBusy)return
@@ -214,8 +245,21 @@ async function folioAction(a,v,b){
   if(a==='fxStart'&&!r)return await smart6()
   if(!r?.folio)return
   if($('.work4')?.dataset.round&&($('.work4').dataset.round!==r.round||Number($('.work4').dataset.step)!==r.index))return go(10)
-  if(a==='fxConflict'){if($('dialog').open)$('dialog').close();return modal('<h2>放弃未同步的本轮记录？</h2><p>仅当词条已被修改或删除且无法重试时使用。云端已保存的记录会保留。</p>'+split(btn('取消','close')+btn('放弃本机本轮','wcDiscard','danger')))}
-  if(a==='fxResume'){if(r.pending)return await sync4(r,false);r.paused=false;meter(true);return paint4(r)}
+  if(a==='fxConflict'){if($('dialog').open)$('dialog').close();return modal('<h2>放弃未同步的本轮记录？</h2><p>仅当词条已被修改或删除且无法重试时使用。云端已保存的记录会保留。</p>'+split(btn('取消','close')+btn('保留并返回','fxLeave','solid')+btn('放弃本机本轮','wcDiscard','danger')))}
+  if(a==='fxLeave'){r.paused=true;saveRound(r);if($('dialog').open)$('dialog').close();return go(10)}
+ if(a==='fxRebase'){
+  if($('dialog').open)$('dialog').close()
+  const missing=await rebase4(r)
+  if(missing.length){r.missing=missing.map(e=>e.id);return modal('<h2>部分词条已删除</h2><p>'+missing.length+' 条作答对应的词条已不在词库。可以跳过这些作答后重试，或保留本机记录返回。</p>'+split(btn('保留并返回','fxLeave')+btn('跳过并重试','fxSkipMissing','primary')))}
+  return await sync4(r,true)
+ }
+ if(a==='fxSkipMissing'){
+  if($('dialog').open)$('dialog').close()
+  const gone=new Set(r.missing||[])
+  r.events=r.events.filter(e=>!gone.has(e.id));r.missing=null
+  return await sync4(r,true)
+ }
+ if(a==='fxResume'){if(r.pending)return await sync4(r,false);r.paused=false;meter(true);return paint4(r)}
   
    if(a==='fxPause'||a==='fxEnd'){if($('dialog').open)$('dialog').close();return await sync4(r,a==='fxEnd')}
    if(a==='fxPass'){
@@ -226,7 +270,7 @@ async function folioAction(a,v,b){
     const next=compile5(p,{rows:words,pool:r.pool});next.replace=true;return start5(next)
    }
    if(['fxBook','fxDone','fxWeak'].includes(a)){
-   if(r.events.length)return
+   if(r.events.length)return toast('还有未同步的作答，请先保存或保留本机记录。')
    if(a==='fxWeak'){
     const weak=weak4(r).slice(0,200)
     return await begin4('weak',{rows:weak.map(e=>r.words.find(w=>w.id===e.id)),kinds:weak.map(e=>e.kind),pool:r.pool})

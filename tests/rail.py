@@ -63,10 +63,15 @@ try:
         shot('home')
         lab('railDirect')
         loc('.nlTrain').wait_for()
+        assert '计辅助' in loc('[data-lab=broadcast]').inner_text()
+        assert '计辅助' in loc('[data-lab=half]').inner_text()
+        assert '不计独立' in loc('.nlAssist').inner_text()
         assert loc('.nlHandle').is_disabled()
         for w,h in [(320,568),(360,740),(390,844),(820,1180),(1320,800)]:
             view(w,h)
             shot('start'+str(w))
+        lever=loc('.nlHandle').bounding_box()
+        assert lever and lever['y']+lever['height']<=800.5,lever
         ids=order(state())
         loc('[data-wagon="'+str(ids[1])+'"]').drag_to(loc('.nlInsert'))
         assert state()['used']==[ids[1]],state()

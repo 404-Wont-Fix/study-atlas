@@ -43,7 +43,7 @@ const TypeDesk=(()=>{
    <div class="slots twSlots">${q.tiles.map((_,i)=>i<q.used.length?button('remove:'+i,E(q.tiles[q.used[i]]),'data-drag=1 '+(done?'disabled':'')+(done&&q.tiles[q.used[i]]!==q.target[i]?' class="twError"':'')):'<i></i>').join('')}</div>`
   return `<header class="twHead"><b>✦　机械打字机 <small>TYPE ROOM</small></b><span>字母拼图　${round.index+1} / ${round.queue.length}</span><div>${button('twSound',ls.chime5==='yes'?'音效开':'音效关')+button('close','×','aria-label="关闭"')}</div></header>
   ${machine(sheet,{game:true,locked:done,count:q.used.length,available:left,ready:!left.length})}
-  <footer class="answerFoot twFoot"><p id="hintText">${E(q.tip||'')}</p>${done?feedback:'<span>拖动字粒或敲亮键拼词，回车交卷</span><div class="deckActions">'+button('hint','提示')+button('skip','记不得了')+button('undo','撤回',q.used.length?'':'disabled')+'</div>'}</footer><p role="status" id="practiceNote"></p>`
+  <footer class="answerFoot twFoot"><p id="hintText">${E(q.tip||'')}</p>${done?feedback:'<span>拖动字粒或敲亮键拼词，回车或拨杆交卷</span><div class="deckActions">'+button('hint','提示')+button('skip','记不得了')+button('undo','撤回',q.used.length?'':'disabled')+'</div>'}</footer><p role="status" id="practiceNote"></p>`
  }
  let current,audio
  document.addEventListener('focusin',e=>{if(e.target.matches('.twSheet input'))current=e.target})

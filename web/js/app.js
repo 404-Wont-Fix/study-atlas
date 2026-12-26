@@ -22,7 +22,7 @@ if(!/^sy1_[a-f0-9]{64}$/.test(key))throw Error('请输入以 sy1_ 开头的拾�
 let res
 try{res=await fetch(url+'/api/'+path,{method:data?'POST':'GET',credentials:'omit',headers:{...(data?{'Content-Type':'application/json'}:{}),Authorization:'Bearer '+key},body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(20000),redirect:'error',referrerPolicy:'no-referrer'})}catch{throw Error('无法连接 API，请检查网络、地址及允许的来源')}
 let val=await res.json().catch(()=>({error:'数据源未返回有效 JSON'}))
-if(!res.ok||val.error)throw Object.assign(Error(val.error||'请求失败'),{status:res.status})
+if(!res.ok||val.error)throw Object.assign(Error(val.error||'请求失败'),{status:res.status,code:val.code})
 return val}
 async function api(path,data){try{return await request(base,token,path,data)}catch(e){if(e.status===401)connect(e.message);throw e}}
 

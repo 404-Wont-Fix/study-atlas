@@ -1,6 +1,11 @@
 /* 万象书境 | Full-viewport learning spaces */
 html body dialog.practiceDialog{inset:0;margin:0;width:100vw;height:100dvh;max-height:100dvh;border-radius:0;overflow-x:hidden;background:var(--bg)}
 html body:has(.practiceDialog[open]){overflow:hidden}
+html body dialog.practiceDialog.recapDialog{inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);margin:0;width:min(880px,95vw);height:auto;max-height:92dvh;border-radius:24px;overflow:auto;background:var(--bg)}
+html body dialog.practiceDialog.recapDialog .atlasPractice{min-height:0;height:auto}
+html body dialog.practiceDialog.recapDialog .atlasPractice .logbook{width:min(780px,100%);padding:18px 24px 24px}
+html body dialog.practiceDialog.recapDialog .atlasPractice .vista{min-height:76px}
+@media(max-width:760px){html body dialog.practiceDialog.recapDialog{width:96vw;max-height:94dvh;border-radius:18px}}
 .practiceDialog .atlasPractice{min-height:100dvh;--paper:var(--bg)}
 .atlasPractice .vista{min-height:112px;padding-left:max(5%,calc(50% - 555px));background:linear-gradient(120deg,#152732,var(--tone))}
 .vista .engraving{max-width:520px}

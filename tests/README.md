@@ -31,6 +31,8 @@ python tests/rail-touch.py
 python tests/typewriter.py
 python tests/journey.py
 python tests/smoke-ui.py
+python tests/phase8-conflict.py
+python tests/phase8-recap.py
 ```
 
 学习内核与页面回归：

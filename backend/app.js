@@ -22,8 +22,8 @@ async function hash(value) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return Array.from(new Uint8Array(bytes), b=>b.toString(16).padStart(2,'0')).join('');
 }
-function check(ok, msg='提交格式有误', status=400) {
-  if (!ok) throw {status,msg};
+function check(ok, msg='提交格式有误', status=400, code) {
+  if (!ok) throw {status,msg,...(code?{code}:{})};
 }
 function json(value, fallback = {}) {
   try { return value ? JSON.parse(value) : fallback } catch { return fallback }
@@ -261,7 +261,7 @@ export default {
       if(old){check(old.digest===digest,'同步编号冲突',409);return await done4()}
       const words=wordIds.length?await all('SELECT * FROM word_book WHERE id IN(SELECT value FROM json_each(?))',JSON.stringify(wordIds)):[]
       const phrases=phraseIds.length?await all('SELECT * FROM phrases WHERE id IN(SELECT value FROM json_each(?))',JSON.stringify(phraseIds)):[]
-      check(words.length===wordIds.length&&phrases.length===phraseIds.length,'词条不存在，请重新加载',409)
+      check(words.length===wordIds.length&&phrases.length===phraseIds.length,'词条不存在，请重新加载',409,'ENTRY_MISSING')
       const now=Math.floor(Date.now()/1000)
       const wordMap=new Map(words.map(w=>[w.id,w]))
       const phraseMap=new Map(phrases.map(p=>[p.id,p]))
@@ -283,13 +283,13 @@ export default {
         check(typeof e.id==='string'&&typeof e.kind==='string'&&['初识','独立回忆','拼写','听音选词','听音选义','听写','词义认读','自然拼读','英选中','中选英','句中词义','语境'].includes(e.kind),'学习事件格式有误')
         check(realDay(e.day)&&Number.isInteger(e.seconds)&&e.seconds>=0&&e.seconds<=600&&typeof e.input==='string'&&e.input.length<=200,'学习事件格式有误')
         const entry=entries.get(type+':'+e.id)
-        check(entry,'词条不存在：'+e.id,409)
+        check(entry,'词条不存在：'+e.id,409,'ENTRY_MISSING')
         if(type==='word'){
           const w=wordMap.get(e.id)
-          check(w&&w.rev===e.rev&&w.tries===e.base,'词库已在其他设备变化，请重新加载',409)
+          check(w&&w.rev===e.rev&&w.tries===e.base,'词库已在其他设备变化，请重新加载',409,'WORD_REV_CONFLICT')
         }else{
           const p=phraseMap.get(e.id)
-          check(p&&(e.rev===undefined||p.rev===e.rev),'短语已在其他设备变化，请重新加载',409)
+          check(p&&(e.rev===undefined||p.rev===e.rev),'短语已在其他设备变化，请重新加载',409,'PHRASE_REV_CONFLICT')
         }
       }
       const submittedContexts=events.filter(e=>e.ability==='context'||e.kind==='句中词义')
@@ -958,7 +958,7 @@ export default {
       return reply(await all('SELECT * FROM '+table+' ORDER BY rowid LIMIT 100 OFFSET ?',off));
     }
     return reply({error:'接口不存在'},404);
-  } catch(e){if(!e.status||e.status>=500)console.error('API_ERROR',e?.message||e,e?.stack||'');return reply({error:e.msg||'服务暂不可用，请重试'},e.status||500)}
+  } catch(e){if(!e.status||e.status>=500)console.error('API_ERROR',e?.message||e,e?.stack||'');return reply({error:e.msg||'服务暂不可用，请重试',...(e.code?{code:e.code}:{})},e.status||500)}
  }
 };
 

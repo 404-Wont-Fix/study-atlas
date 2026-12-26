@@ -5150,8 +5150,8 @@ async function hash2(value) {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
 }
-function check(ok, msg = "\u63D0\u4EA4\u683C\u5F0F\u6709\u8BEF", status = 400) {
-  if (!ok) throw { status, msg };
+function check(ok, msg = "\u63D0\u4EA4\u683C\u5F0F\u6709\u8BEF", status = 400, code) {
+  if (!ok) throw { status, msg, ...code ? { code } : {} };
 }
 function json3(value, fallback2 = {}) {
   try {
@@ -5185,7 +5185,7 @@ var app_default = {
       }
       if (req.method === "OPTIONS") return reply({});
       check(allow(req.headers.get("CF-Connecting-IP") || "local"), "\u8BF7\u6C42\u9891\u7E41\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5", 429);
-      if (url.pathname === "/" || url.pathname === "/api/health") return reply({ service: "study-atlas-api", version: "1.0", api: 1, release: "7.0.0-rc.1" });
+      if (url.pathname === "/" || url.pathname === "/api/health") return reply({ service: "study-atlas-api", version: "1.0", api: 1, release: "8.3.0" });
       check(url.pathname.startsWith("/api/"), "\u63A5\u53E3\u4E0D\u5B58\u5728", 404);
       const post = req.method === "POST";
       check(post || req.method === "GET", "\u65B9\u6CD5\u65E0\u6548", 405);
@@ -5448,7 +5448,7 @@ var app_default = {
         }
         const words = wordIds.length ? await all("SELECT * FROM word_book WHERE id IN(SELECT value FROM json_each(?))", JSON.stringify(wordIds)) : [];
         const phrases = phraseIds.length ? await all("SELECT * FROM phrases WHERE id IN(SELECT value FROM json_each(?))", JSON.stringify(phraseIds)) : [];
-        check(words.length === wordIds.length && phrases.length === phraseIds.length, "\u8BCD\u6761\u4E0D\u5B58\u5728\uFF0C\u8BF7\u91CD\u65B0\u52A0\u8F7D", 409);
+        check(words.length === wordIds.length && phrases.length === phraseIds.length, "\u8BCD\u6761\u4E0D\u5B58\u5728\uFF0C\u8BF7\u91CD\u65B0\u52A0\u8F7D", 409, "ENTRY_MISSING");
         const now2 = Math.floor(Date.now() / 1e3);
         const wordMap = new Map(words.map((w) => [w.id, w]));
         const phraseMap = new Map(phrases.map((p) => [p.id, p]));
@@ -5470,13 +5470,13 @@ var app_default = {
           check(typeof e.id === "string" && typeof e.kind === "string" && ["\u521D\u8BC6", "\u72EC\u7ACB\u56DE\u5FC6", "\u62FC\u5199", "\u542C\u97F3\u9009\u8BCD", "\u542C\u97F3\u9009\u4E49", "\u542C\u5199", "\u8BCD\u4E49\u8BA4\u8BFB", "\u81EA\u7136\u62FC\u8BFB", "\u82F1\u9009\u4E2D", "\u4E2D\u9009\u82F1", "\u53E5\u4E2D\u8BCD\u4E49", "\u8BED\u5883"].includes(e.kind), "\u5B66\u4E60\u4E8B\u4EF6\u683C\u5F0F\u6709\u8BEF");
           check(realDay(e.day) && Number.isInteger(e.seconds) && e.seconds >= 0 && e.seconds <= 600 && typeof e.input === "string" && e.input.length <= 200, "\u5B66\u4E60\u4E8B\u4EF6\u683C\u5F0F\u6709\u8BEF");
           const entry = entries.get(type2 + ":" + e.id);
-          check(entry, "\u8BCD\u6761\u4E0D\u5B58\u5728\uFF1A" + e.id, 409);
+          check(entry, "\u8BCD\u6761\u4E0D\u5B58\u5728\uFF1A" + e.id, 409, "ENTRY_MISSING");
           if (type2 === "word") {
             const w = wordMap.get(e.id);
-            check(w && w.rev === e.rev && w.tries === e.base, "\u8BCD\u5E93\u5DF2\u5728\u5176\u4ED6\u8BBE\u5907\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u52A0\u8F7D", 409);
+            check(w && w.rev === e.rev && w.tries === e.base, "\u8BCD\u5E93\u5DF2\u5728\u5176\u4ED6\u8BBE\u5907\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u52A0\u8F7D", 409, "WORD_REV_CONFLICT");
           } else {
             const p = phraseMap.get(e.id);
-            check(p && (e.rev === void 0 || p.rev === e.rev), "\u77ED\u8BED\u5DF2\u5728\u5176\u4ED6\u8BBE\u5907\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u52A0\u8F7D", 409);
+            check(p && (e.rev === void 0 || p.rev === e.rev), "\u77ED\u8BED\u5DF2\u5728\u5176\u4ED6\u8BBE\u5907\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u52A0\u8F7D", 409, "PHRASE_REV_CONFLICT");
           }
         }
         const submittedContexts = events.filter((e) => e.ability === "context" || e.kind === "\u53E5\u4E2D\u8BCD\u4E49");
@@ -6243,7 +6243,7 @@ var app_default = {
       }
       if (path === "backup-manifest" && !isAI && !post) {
         const pages = await db.batch(tables.map((t) => stmt("SELECT * FROM " + t + " ORDER BY rowid LIMIT 16")));
-        return reply({ tables, version: "7.0.0-rc.1", data: Object.fromEntries(tables.map((t, i) => [t, pages[i].results])) });
+        return reply({ tables, version: "8.3.0", data: Object.fromEntries(tables.map((t, i) => [t, pages[i].results])) });
       }
       if (path === "export") {
         const table = param("table");
@@ -6253,7 +6253,7 @@ var app_default = {
       return reply({ error: "\u63A5\u53E3\u4E0D\u5B58\u5728" }, 404);
     } catch (e) {
       if (!e.status || e.status >= 500) console.error("API_ERROR", e?.message || e, e?.stack || "");
-      return reply({ error: e.msg || "\u670D\u52A1\u6682\u4E0D\u53EF\u7528\uFF0C\u8BF7\u91CD\u8BD5" }, e.status || 500);
+      return reply({ error: e.msg || "\u670D\u52A1\u6682\u4E0D\u53EF\u7528\uFF0C\u8BF7\u91CD\u8BD5", ...e.code ? { code: e.code } : {} }, e.status || 500);
     }
   }
 };

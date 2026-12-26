@@ -33,6 +33,7 @@
 .nlTask h2 em{font:600 .58em/1.35 Georgia,serif;vertical-align:.12em}
 .nlBroadcast{display:inline-flex;align-items:center;border-radius:28px;background:#15253cd9;box-shadow:0 4px 12px #0002,inset 0 0 0 1px #ffe1aa96;overflow:hidden}
 .nlBroadcast button+button{color:var(--gold);border-left:1px solid #fff4;border-radius:0}
+.nlAssist{display:block;margin-top:5px;color:#ffdca0;font-size:12px;letter-spacing:.04em}
 .nightLine #soundStatus{display:block;font-size:13px;color:#fff9e3;background:#11243dca;max-width:340px;margin:auto;border-radius:9px}
 .nightLine #soundStatus:empty{display:none}
 .nlPlatforms{position:relative;width:100%;padding:0 6% 0 max(7%,44px);margin:0;isolation:isolate}
@@ -79,7 +80,7 @@
 .nightLine.atlasPractice button.nlCar.lifting{opacity:.32}
 .nightLine .aim{outline:3px dashed #ffdd86;outline-offset:4px}
 .nightLine .nlCar.fault{outline:4px solid #ff8662;outline-offset:4px}
-.nlDock{background:#0d1929;border-top:1px solid #6d634c;padding:15px 4% max(17px,env(safe-area-inset-bottom));color:#fce8c3}
+.nlDock{background:#0d1929;border-top:1px solid #6d634c;padding:15px 4% max(17px,env(safe-area-inset-bottom));color:#fce8c3;position:sticky;bottom:0;z-index:5;flex:none;box-shadow:0 -8px 18px #050d17a8}
 .nlControls{display:flex;align-items:center;margin:auto;width:min(100%,1040px);gap:12px}
 .nlControls button,.nlControls button:hover:not(:disabled){border:1px solid #617185;background:#253349;min-height:48px;border-radius:10px;box-shadow:0 4px 0 #070f1e}
 .nlControls .nlHandle,.nlControls .nlHandle:hover:not(:disabled),.nlControls .nlNext,.nlControls .nlNext:hover:not(:disabled){background:linear-gradient(#ffe4a4,#e8a94f);color:#382616;margin-left:auto;border:2px solid #ffcd69;box-shadow:0 4px 0 #965026,inset 0 0 0 2px #b48142;min-width:154px;font-size:18px;gap:14px}

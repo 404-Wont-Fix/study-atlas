@@ -46,7 +46,7 @@ const NightLine=(()=>{
    <div class="nlExit"><span>✦　连对 <b class="nlCount"></b></span>${btn('close',ic('close'),'aria-label="暂停并退出"')}</div>
   </header>
   <div class="nlTask"><div>✦　还原词库原句　✦</div><h2>${E(q.word)}<span> / </span><em>${E(q.meaning)}</em></h2>
-  <div class="nlBroadcast">${btn('broadcast',ic('hear')+' 听原句')+btn('half','慢读')}</div><small id="soundStatus" role="status"></small></div>
+  <div class="nlBroadcast">${btn('broadcast',ic('hear')+' 听原句（计辅助）')+btn('half','慢读（计辅助）')}</div><small class="nlAssist">播放后本题不计独立</small><small id="soundStatus" role="status"></small></div>
   <div class="nlWorld">${panorama(i,n)}</div>
   <div class="nlPlatforms"></div>
   </div>
@@ -85,7 +85,7 @@ const NightLine=(()=>{
    (!ok&&!q.repaired?btn('railRepair','重新调车'):'')+btn('example',q.aiRetry?'重试 AI 例句':'AI 例句')+btn('verify','收录例句')+
    btn('next',q.synced?(round.index+1===round.queue.length?'查看结算':'下一题 →'):'保存并继续','class="nlNext"'):
    btn('hint',ic('hint')+' 提示')+btn('undo',ic('undo')+' 撤回',m?'':'disabled')+btn('skip','记不得了')+lever}</div>`
-  root.querySelector('[data-lab=broadcast]').innerHTML=ic('hear')+(q.help&&!done?' 听原句 · 已辅助':' 听原句')
+  root.querySelector('[data-lab=broadcast]').innerHTML=ic('hear')+(q.help&&!done?' 听原句 · 已辅助':' 听原句（计辅助）')
  }
  function read(q,root,rate,el){
   const spans=root.querySelectorAll('.nlRead span')
