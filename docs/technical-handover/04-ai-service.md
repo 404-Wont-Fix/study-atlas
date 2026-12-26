@@ -47,7 +47,7 @@
 | `GET /ai-service/providers/models?id=` | 模型列表 | 无 |
 | `POST /ai-service/providers/default` | 切换默认 provider，校验价格/Key/启用 | 无 |
 
-网页“系统设置 → AI 接入方式”管理的是旧的外部 AI `sai_` 密钥/插件连接（`web/app.js:264-285`），不是上述服务商配置。截图 `assets/10-settings-ai.png` 是这一真实 UI，不能宣称已有 AI 服务商管理页。
+网页“系统设置 → AI 接入方式”管理的是旧的外部 AI `sai_` 密钥/插件连接（`web/js/app.js:264-285`），不是上述服务商配置。截图 `assets/10-settings-ai.png` 是这一真实 UI，不能宣称已有 AI 服务商管理页。
 
 ## 3. 完整调用链
 

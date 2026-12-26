@@ -216,7 +216,7 @@ erDiagram
 | 场景 | 实现 |
 | --- | --- |
 | 上海学习日 | `dayAt(at)=new Date((at+28800)*1000).toISOString().slice(0,10)`；`cnDay()`；`backend/app.js:840-841` |
-| 前端学习日 | `studyDay(ms)=new Date(ms+28800000).toISOString().slice(0,10)`；`web/calendar.js:2` |
+| 前端学习日 | `studyDay(ms)=new Date(ms+28800000).toISOString().slice(0,10)`；`web/js/pages/calendar.js:2` |
 | 事件日 | 服务端 `app.js:226-229` 用 `dayAt(at)` 覆盖客户端 `day`，避免客户端时区 |
 | 旧卷历史 | `date(created,'+8 hours')`；`insights/calendar` 查询 |
 | AI 预算 | `utcDay(now)`，00:00 UTC 重置；与上海学习日不同 |

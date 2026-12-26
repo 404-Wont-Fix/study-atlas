@@ -9,7 +9,7 @@
 
 | 路径 | 职责 |
 | --- | --- |
-| `web/` | 静态前端。`index.html` 顺序加载 classic script；`app.js` 是主应用；`folio.js`/`night.js`/`stage.js` 是新版词汇学习；`library.js` 是词库；`insights.js` 是统计；`quiz.js` 是学习工具；`calendar.js` 是日历；`refine.js` 是设置/偏好；`scratch.js` 是草稿纸。 |
+| `web/` | 静态前端，`index.html` 按顺序加载经典 script（无构建）。`js/app.js` 是主应用外壳，`js/boot.js` 是启动壳；`js/learning/` 词汇学习（`night.js` 路线、`folio.js` 回合、`stage.js` 回合界面、`library.js` 词库）；`js/pages/` 独立页面（`calendar.js` 日历、`insights.js` 统计、`studio.js` 教学工具、`refine.js` 语音设置）；`js/practice/` 练习与测验（`practice.js`、`quiz.js`）；`js/scenes/` 场景玩法（`scratch.js` 草稿纸、`voyage.js`、`atelier.js`、`rail.js`/`rail-art.js`、`typewriter.js`）；`js/core/` 公共能力（`controls.js` 控件增强、`media.js` 录音朗读、`sounds.js` 音素资料）。`css/` 按同一功能域分层；`web/audio/` 是音素录音，`web/ai/` 是对外 Agent Skill。 |
 | `api/_worker.js` | Pages Functions 高级模式后端。负责 CORS、Token、AI 密钥、D1 读写、词汇同步、试卷、提交、统计。 |
 | `database/init.sql` | 全新 D1 建库：表、视图、触发器、AI 指引、初始学科。 |
 | `database/upgrade-*.sql` | 历史增量迁移。 |

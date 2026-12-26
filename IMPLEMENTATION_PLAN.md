@@ -251,7 +251,7 @@
 
 ### 5.1 任务
 
-1. 阅读 `api/_worker.js`、`web/folio.js`、`web/night.js`、`web/stage.js`、`web/insights.js`、`web/library.js`、`database/init.sql`、`database/upgrade-folio.sql`、`tests/*.mjs`。
+1. 阅读 `api/_worker.js`、`web/js/learning/folio.js`、`web/js/learning/night.js`、`web/js/learning/stage.js`、`web/js/pages/insights.js`、`web/js/learning/library.js`、`database/init.sql`、`database/upgrade-folio.sql`、`tests/*.mjs`。
 2. 运行现有四组回归测试并记录基线。
 3. 复现首轮 12 词 × 7 阶段 = 84 次作答，确认 solo=0 的原因。
 4. 在 `/folio` 同步中增加 `reason`，并对每个事件记录 `clientReason` 对照。

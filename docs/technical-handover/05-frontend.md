@@ -4,7 +4,7 @@
 
 ## 1. 页面清单与导航
 
-前端是一个**单页应用状态机**，没有 History API/URL 路由。页面由 `page` 变量控制，刷新后回到连接/学习桌；`web/app.js:77-114` 的 `go(n)` 负责切换。
+前端是一个**单页应用状态机**，没有 History API/URL 路由。页面由 `page` 变量控制，刷新后回到连接/学习桌；`web/js/app.js:77-114` 的 `go(n)` 负责切换。
 
 | `page` | 页面 | 主要实现 | 已实现功能 |
 | ---: | --- | --- | --- |
@@ -14,14 +14,14 @@
 | 2 | 答题记录 | `historyView()` `app.js:708-711` | 试卷记录、分数、用时、日期筛选 |
 | 3 | 错题本 | `errors()` `app.js:725-733` | 按学科查看错误/猜测/不会/漏答，原卷定位 |
 | 4 | 知识点 | `mastery()` `app.js:734-742` | 旧知识点统计、连过、分类、关联作答 |
-| 5 | 学习统计 | `stats()` → `insights()` `web/insights.js` | 学习轨迹/答题质量/词汇档案/知识点，7/28/90 天 |
+| 5 | 学习统计 | `stats()` → `insights()` `web/js/pages/insights.js` | 学习轨迹/答题质量/词汇档案/知识点，7/28/90 天 |
 | 6 | 学科档案 | `teaching()` `app.js:743-747` | 规则、进度、目标、旧复习任务；新建/编辑/删除学科 |
 | 7 | 系统设置 | `settings()` `app.js:252-255` | 主题/答题模式、数据连接、语音、AI 接入、本机备份/手册 |
 | 8 | 专注答题 | `exam()`/`repaint()` `app.js:759-810` | 逐题/整卷、题干/材料/选项朗读、标记、保存草稿、交卷 |
 | 9 | 答题结果 | `result()` `app.js:781-792` | 分数、题目明细、答案/解析、重判/错题查看 |
 | 10 | 记单词 | `wordDesk()` `app.js:935-1038`；`folio.js`/`night.js`/`stage.js`/`library.js`/`refine.js` | 新词汇夜航、发牌、九题型、结算、复习、自定路线、词库、短语 |
-| 11 | 学习工具 | `studyTools()` `web/studio.js:36-46` + `app.js:1039-1089` | 字母盘、音标图、自然拼读、朗读、听力/听写、录音、遮挡、一分钟白纸 |
-| 12 | 学习日历 | `calendar()` `web/calendar.js:27-35` | 月历、打卡/补签、考试计划、每日学习记录 |
+| 11 | 学习工具 | `studyTools()` `web/js/pages/studio.js:36-46` + `app.js:1039-1089` | 字母盘、音标图、自然拼读、朗读、听力/听写、录音、遮挡、一分钟白纸 |
+| 12 | 学习日历 | `calendar()` `web/js/pages/calendar.js:27-35` | 月历、打卡/补签、考试计划、每日学习记录 |
 | 静态 | AI 使用目录 | `web/ai/study-atlas/` | SKILL、references、HTTP/Cloudflare 插件说明 |
 | 弹窗 | 词库/路线/短语/删除/密钥等 | `modal()` `app.js:217` + 各动作 | 对话框不是页面路由 |
 
@@ -30,7 +30,7 @@
 - 桌面左侧 `indexRail` 顺序为 `[学习桌, 学习日历, 试卷夹, 答题记录, 错题本, 知识点, 记单词, 学习工具, 学习统计, 学科档案, 系统设置]`；`app.js:662-669`。
 - 移动端底部 4 个主入口：学习桌、试卷夹、记单词、学习统计；其余通过“更多”弹层。
 - 页面 8/9 不在侧栏，分别由试卷和交卷结果进入。
-- 窄屏 `<=900px` 隐藏侧栏，使用底部 tabbar；`web/mobile.css`。
+- 窄屏 `<=900px` 隐藏侧栏，使用底部 tabbar；`web/css/mobile.css`。
 
 ### 页面截图索引
 
@@ -79,10 +79,10 @@
 
 - `start()` 使用 `navigator.locks` 防止同一试卷多标签作答；`app.js:143-159`。
 - `D` 是草稿，`P` 是试卷；每 10 秒本机 IndexedDB 自动保存；`app.js:140-142`。
-- 题目类型：single/multi/tf/fill；`web/quiz.js` 另用于工具小测。
+- 题目类型：single/multi/tf/fill；`web/js/practice/quiz.js` 另用于工具小测。
 - `send()` 提交 `/attempt`，成功后进入结果页；`app.js:220-226`。
 - `result()` 读 `/result`，支持按题定位、分数、重判/复测记录；结果页不是独立 URL。
-- 考试计时是“有效时间”：`meter()` 只在页面可见/有活动且间隔合理时累计；`web/studio.js:1-29`。
+- 考试计时是“有效时间”：`meter()` 只在页面可见/有活动且间隔合理时累计；`web/js/pages/studio.js:1-29`。
 
 ### 记单词
 
@@ -132,14 +132,14 @@
 
 - `E()` → HTML 转义；`btn()` → `data-a` 动作按钮；`card()`/`row()`/`split()`/`tag()`/`bar()`/`empty()`/`choose()`/`serial()`/`stampLabel()`；`app.js:5-6,660-661`。
 - `icon()` 是内联 SVG；`logo`/`brand`/`mark`/`motif`/`folder`/`paperCard`/`recall` 等是局部模板。
-- `web/folio.js` 复用 `scene()`/`table4()`/`paper4()`/`diff4()`/`ability4()`，把语言学习场景集中在少量函数；`night.js` 复用 `compile5()` 生成所有路线。
+- `web/js/learning/folio.js` 复用 `scene()`/`table4()`/`paper4()`/`diff4()`/`ability4()`，把语言学习场景集中在少量函数；`night.js` 复用 `compile5()` 生成所有路线。
 - 复用是**函数级**，不是组件级；状态通过全局变量/闭包和模板参数传递，缺少 props/事件边界。`app.js` 95KB 是主要维护风险。
 
 ## 5. 主题、颜色、字体、间距、圆角、阴影、动画
 
 ### 主题
 
-- 两套主题：`html` 默认暖纸色、`html.dark` 暗色；`web/style.css:13-14` 覆盖早期蓝灰变量。
+- 两套主题：`html` 默认暖纸色、`html.dark` 暗色；`web/css/style.css:13-14` 覆盖早期蓝灰变量。
 - 关键 token：
   - `--bg` 纸色、`--card` 纸白、`--ink` 墨色、`--soft` 次要文字、`--line` 分隔线、`--accent` 朱红、`--btn` 黑、`--tint` 浅橙、`--slip` 便签黄、`--hot` 高亮橙红、`--grid` 点阵。
   - 早期 token（`style.css:1-2`）仍有蓝/金/玫瑰/紫，部分页面沿用；词模块自己使用夜间深绿/橙色渐变（`night.css`）。
@@ -191,10 +191,10 @@
 | 技术 | 使用 |
 | --- | --- |
 | 内联 SVG | 图标、logo、文件夹 motif、splash 翻书、发牌卡牌、主题预览 |
-| Canvas 2D | `web/scratch.js` 草稿纸（笔迹、橡皮、撤销、导出 PNG） |
+| Canvas 2D | `web/js/scenes/scratch.js` 草稿纸（笔迹、橡皮、撤销、导出 PNG） |
 | CSS 动画 | 首屏、卡牌散开/聚拢、纸张、粒子、按钮、列表 |
 | Web Audio | `stage.js:burst5` 用 `AudioContext` 合成短音效；`web/audio/` 74 个 MP3 |
-| Web Speech | `web/media.js` 语音合成；录音/跟读使用 Web Audio/MediaRecorder（见 `media.js`） |
+| Web Speech | `web/js/core/media.js` 语音合成；录音/跟读使用 Web Audio/MediaRecorder（见 `media.js`） |
 | WebGL | **未使用** |
 | 动画库 | **未使用**（无 GSAP/Framer Motion/Three.js） |
 
@@ -206,8 +206,8 @@
 
 ## 10. 性能瓶颈与重复代码
 
-1. `web/app.js` 95KB 单文件、全局函数/变量；首屏要解析整个 app，且所有页面共享。
-2. `web/style.css` 58KB + `night.css` 19KB + `folio.css` 17KB；多套变量和几百个选择器，未按路由拆分。
+1. `web/js/app.js` 95KB 单文件、全局函数/变量；首屏要解析整个 app，且所有页面共享。
+2. `web/css/style.css` 58KB + `web/css/learning/night.css` 19KB + `web/css/learning/folio.css` 17KB；多套变量和几百个选择器，未按路由拆分。
 3. `pool5()` 会分页读取全部词（`words?bulk=1`，100/页），自定义路线/候选干扰项在浏览器内存中处理；词库 3000+ 时仍有明显成本。
 4. `candidates()` 对每个题遍历 pool 并按释义/POS 过滤；不是向量搜索，质量/性能都受限。
 5. `learning_batches` JSON / `word_events` 双写；前端 `word_book`/`home` 一次取许多字段。
@@ -297,12 +297,12 @@
 
 | 文件 | 职责 |
 | --- | --- |
-| `web/app.js` | 外壳/页面/旧试卷/词库入口/动作分发/会话 |
-| `web/night.js` | 首页、路线向导、`compile5`、`compilePlan5`、`smart6` 入口 |
-| `web/folio.js` | 回合场景、题型 prompt、评分/日志/同步/发牌动作 |
-| `web/stage.js` | `deal4`/`scene` 顶部/结算/音效粒子/卡牌 fan |
-| `web/library.js` | 回合保存/恢复/词库/短语/批量/旧 ladder |
-| `web/refine.js` | 音色/朗读/智能开始/录音 |
-| `web/sounds.js` | 教学词典、音素/词形资料 |
-| `web/quiz.js` | 工具小测 |
-| `web/style.css`/`folio.css`/`night.css`/`mobile.css` | 布局/主题/响应式 |
+| `web/js/app.js` | 外壳/页面/旧试卷/词库入口/动作分发/会话 |
+| `web/js/learning/night.js` | 首页、路线向导、`compile5`、`compilePlan5`、`smart6` 入口 |
+| `web/js/learning/folio.js` | 回合场景、题型 prompt、评分/日志/同步/发牌动作 |
+| `web/js/learning/stage.js` | `deal4`/`scene` 顶部/结算/音效粒子/卡牌 fan |
+| `web/js/learning/library.js` | 回合保存/恢复/词库/短语/批量/旧 ladder |
+| `web/js/pages/refine.js` | 音色/朗读/智能开始/录音 |
+| `web/js/core/sounds.js` | 教学词典、音素/词形资料 |
+| `web/js/practice/quiz.js` | 工具小测 |
+| `web/css/style.css`、`web/css/mobile.css`、`web/css/learning/folio.css`/`night.css` | 布局/主题/响应式 |

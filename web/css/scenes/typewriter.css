@@ -4,7 +4,7 @@ html body .work4:has(.twStage),html body .twRoom.atlasPractice{
  --brass:linear-gradient(#784522,#efc481 15%,#ffe4a3 28%,#bc8046 63%,#714020 86%,#d2a76a);
  --nickel:linear-gradient(#221e1b,#b7ad92 23%,#fff6df 36%,#595345 65%,#272520 85%,#a69880);
  --rim:linear-gradient(138deg,#ffe8ac,#986331 31%,#fddc92 54%,#925129 76%,#f0c280);
- --wood:radial-gradient(ellipse at 46% 32%,transparent 16%,#13090550 66%,#110a09c7),url("grain.svg"),repeating-linear-gradient(95deg,#210e08ab 0,#e39d681f 2px,transparent 4px 16vw),repeating-linear-gradient(95deg,#5c2c1b33 0 1px,transparent 2px 5px),linear-gradient(115deg,#5c3122,#aa6540 46%,#52291f);
+ --wood:radial-gradient(ellipse at 46% 32%,transparent 16%,#13090550 66%,#110a09c7),url("../../assets/grain.svg"),repeating-linear-gradient(95deg,#210e08ab 0,#e39d681f 2px,transparent 4px 16vw),repeating-linear-gradient(95deg,#5c2c1b33 0 1px,transparent 2px 5px),linear-gradient(115deg,#5c3122,#aa6540 46%,#52291f);
  background:var(--wood);display:flex;flex-direction:column;align-items:stretch;min-height:100dvh;height:auto;max-height:none;overflow:clip;padding:0;gap:0;isolation:isolate;color:#ffebc8;width:100%;max-width:none
 }
 html body .twRoom .twHead,html body .twRoom .twFoot{background:#201611ab;display:flex;align-items:center;justify-content:space-between;padding:10px max(4vw,(100vw - 1280px)/2);gap:12px;flex-wrap:wrap;border-block:1px solid #f3c48a44;color:#ffe8c4;font:600 15px/1.5 system-ui;backdrop-filter:blur(12px);z-index:2}

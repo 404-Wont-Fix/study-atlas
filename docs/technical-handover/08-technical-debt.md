@@ -102,7 +102,7 @@
 
 ### P1-7 AI 服务没有真实业务接入/前端
 
-**位置**：`backend/app.js:90-124`；`web/` 无 `ai-service/task` 调用；`web/app.js:264-285` 只有旧 AI 接入。
+**位置**：`backend/app.js:90-124`；`web/` 无 `ai-service/task` 调用；`web/js/app.js:264-285` 只有旧 AI 接入。
 
 **影响**：第三阶段“AI 生成例句/语境/提示”对用户不可见；验收只能证明 API，不是功能完成。真实 Binding 也未验证。
 
@@ -150,7 +150,7 @@
 
 ### P2-4 旧 `/practice` 兼容只写 spelling，绕过新引擎
 
-**位置**：`backend/app.js:548-588`；旧 `web/app.js:1005-1029`/`practiceCard`。
+**位置**：`backend/app.js:548-588`；旧 `web/js/app.js:1005-1029`/`practiceCard`。
 
 **影响**：旧客户端/旧本地回合只更新 `spelling` 兼容行与 `learning_batches`，不产生完整九能力事件；可能让统计看起来“有学习但没有新能力”。正常新 UI 不会走 `wcStart` 旧分支，但旧缓存/旧客户端仍可能。
 
@@ -196,7 +196,7 @@
 
 ### P2-11 前端资源版本重复/不一致
 
-`web/index.html` preload `/style.css?v=55`，`web/boot.js` 又 load `/style.css?v=54`；同一资源不同 query，缓存重复/版本不明。`index.html` 里各脚本版本也需手改。建议统一版本注入或构建时替换。
+`web/index.html` preload `/style.css?v=55`，`web/js/boot.js` 又 load `/style.css?v=54`；同一资源不同 query，缓存重复/版本不明。`index.html` 里各脚本版本也需手改。建议统一版本注入或构建时替换。
 
 ### P2-12 浏览器基线测试失效
 
@@ -218,7 +218,7 @@
 
 ### P2-16 前端单文件/全局状态
 
-`web/app.js` 95KB、`style.css` 58KB；全局变量/函数，`innerHTML` 全量替换，缺少组件边界。影响可维护性/性能/测试定位。建议按页面/领域拆模块，但仍保持无框架或引入最小运行时；优先拆 `app.js` 的试卷/词库/设置。
+`web/js/app.js` 95KB、`style.css` 58KB；全局变量/函数，`innerHTML` 全量替换，缺少组件边界。影响可维护性/性能/测试定位。建议按页面/领域拆模块，但仍保持无框架或引入最小运行时；优先拆 `app.js` 的试卷/词库/设置。
 
 ### P2-17 词库全量加载/候选计算
 
@@ -258,8 +258,8 @@
 | `vocabulary_occurrences` | `init.sql:714` | 无读写；Phase 4/5 预留，删除或实现 |
 | `smart_migrations` | `init.sql:509` | 未统一登记 |
 | `atlas_features` | `init.sql:197` | 只 seed words，代码不读 |
-| `oldStats` | `web/app.js:749-757` | 功能重复/未用；清理需确认 |
-| `oldTools` | `web/app.js:1039-1089` | 仍是工具页的一部分；保留但拆出 |
+| `oldStats` | `web/js/app.js:749-757` | 功能重复/未用；清理需确认 |
+| `oldTools` | `web/js/app.js:1039-1089` | 仍是工具页的一部分；保留但拆出 |
 | `api/index.html` | `api/index.html` | 错误页快照（P2-9） |
 | `web/index.html` 版本重复 | index/boot | 统一 `?v=`（P2-11） |
 | `package.json` version/health | `app.js:54` | 同步 release |
@@ -293,7 +293,7 @@
 ## 模块耦合
 
 - `backend/app.js` 同时负责路由、鉴权、SQL、业务、校验、旧接口；`backend/ai` 已拆出，但 `/folio` 与 `engine`/receipt/legacy 仍强耦合。
-- `web/app.js` 全局函数 + DOM 模板 + 状态；`folio.js` 依赖 `app.js` 的 `api`, `E`, `btn`, `readRound`, `saveRound` 全局。
+- `web/js/app.js` 全局函数 + DOM 模板 + 状态；`folio.js` 依赖 `app.js` 的 `api`, `E`, `btn`, `readRound`, `saveRound` 全局。
 - 统计/日历/首页/计划使用不同事件源，跨模块口径耦合。
 - 迁移文件与 `init.sql` 手工同步，无自动 schema diff。
 

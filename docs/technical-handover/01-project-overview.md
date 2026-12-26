@@ -26,9 +26,9 @@
 
 | 层 | 技术 | 事实 |
 | --- | --- | --- |
-| 前端 | 原生 HTML/CSS/JavaScript（经典 `<script>`，无框架） | `web/index.html`、`web/app.js` 等；无前端 npm 构建 |
-| 前端富文本 | markdown-it 14.1.1、KaTeX 0.16.22、highlight.js 11.11.1 | 运行时从 jsDelivr 加载，`web/app.js:120-135` |
-| 前端音频 | Web Speech API + 本地 MP3 | `web/media.js`、`web/sounds.js`、`web/audio/` |
+| 前端 | 原生 HTML/CSS/JavaScript（经典 `<script>`，无框架） | `web/index.html`、`web/js/app.js` 等；无前端 npm 构建 |
+| 前端富文本 | markdown-it 14.1.1、KaTeX 0.16.22、highlight.js 11.11.1 | 运行时从 jsDelivr 加载，`web/js/app.js:120-135` |
+| 前端音频 | Web Speech API + 本地 MP3 | `web/js/core/media.js`、`web/js/core/sounds.js`、`web/audio/` |
 | 后端 | Cloudflare Pages Functions 高级模式（Workers 运行时） | `backend/index.js` 导出 `app`；构建到 `api/_worker.js` |
 | 后端语言 | JavaScript ESM，无 TypeScript | `backend/*.js` |
 | 构建 | esbuild 0.25.12 | `scripts/build-api.mjs`，`platform:neutral`、`target:es2022` |
@@ -107,10 +107,10 @@ study-atlas/
 | --- | ---: | --- |
 | `api/_worker.js` | 约 289 KB | 构建产物，约 296,178 bytes |
 | `backend/app.js` | 69 KB | 单文件路由/业务，明显偏大 |
-| `web/app.js` | 95 KB | 单文件页面/动作，最大前端文件 |
-| `web/style.css` | 58 KB | 主题与页面样式 |
-| `web/night.js` | 26 KB | 词汇计划/编译 |
-| `web/folio.js` | 22 KB | 词汇回合 |
+| `web/js/app.js` | 95 KB | 单文件页面/动作，最大前端文件 |
+| `web/css/style.css` | 58 KB | 主题与页面样式 |
+| `web/js/learning/night.js` | 26 KB | 词汇计划/编译 |
+| `web/js/learning/folio.js` | 22 KB | 词汇回合 |
 | `web/phrase/…` | — | 短语仍由 app.js/library.js 承载 |
 | `web/audio` | 0.52 MB / 74 个文件 | 本地发音音频 |
 
@@ -128,9 +128,9 @@ flowchart LR
   B -->|/api/ai 指令复制| A
 ```
 
-- 浏览器只访问自己的 API 根地址；API 根地址在 `web/app.js:2` 默认值中，自部署需替换。
+- 浏览器只访问自己的 API 根地址；API 根地址在 `web/js/app.js:2` 默认值中，自部署需替换。
 - 浏览器用 `sy1_` Owner Token；外部 AI 用 `sai_` 独立 Token；两者在 `backend/app.js:58-75` 分开校验。
-- D1 是业务权威数据；浏览器 IndexedDB `study.connection.v1` 保存 URL/Token，localStorage 保存词汇回合、偏好、草稿索引；`web/app.js:11-19`。
+- D1 是业务权威数据；浏览器 IndexedDB `study.connection.v1` 保存 URL/Token，localStorage 保存词汇回合、偏好、草稿索引；`web/js/app.js:11-19`。
 - AI 服务不直接写学习记录；只有外部 AI 通过 `/api/ai/publish` 写试卷，属于旧题库通道。
 
 ## 5. Cloudflare 资源、Binding、环境变量
@@ -149,7 +149,7 @@ flowchart LR
 | Secret | `AI_SECRET` | 第三方 Key AES-GCM 派生密钥，至少 16 字符 | `backend/ai/crypto.js` | `[已实现]` |
 | Analytics Engine | `ANALYTICS`（计划名） | Phase 4 事件写入/查询 | 尚未出现在代码/Binding | `[未实现]` |
 | KV / R2 / Durable Objects / Queues / Cron | 无 | 当前代码未使用 | — | `[未实现]` |
-| 自定义域名 | `study.tianjiaji.top`、`api-study.tianjiaji.top`；README 还列 `study-atlas.pages.dev`、`api-study-atlas.pages.dev` | 前端/API | `web/app.js:2`、README | `[无法确认]` 实际 DNS/绑定 |
+| 自定义域名 | `study.tianjiaji.top`、`api-study.tianjiaji.top`；README 还列 `study-atlas.pages.dev`、`api-study-atlas.pages.dev` | 前端/API | `web/js/app.js:2`、README | `[无法确认]` 实际 DNS/绑定 |
 
 - `AI_SECRET` 不是 Worker 的 `TOKEN`；没有 `AI_SECRET` 时第三方 Key 保存会返回 503。
 - `AI_ENABLED=true` 只是环境开关，还需要 `ai_config.enabled=true`；两者都满足才 `isAIReady`。
@@ -236,7 +236,7 @@ README 有一处不一致：部署章节说“构建命令留空”，前文又�
 | 前端 | 当前 `web/` 版本；含新词汇夜航 | 无法确认 CDN/Pages 部署资源版本 |
 | 结论 | 本地全貌可按源码审计 | 不能声称生产功能/数据状态 |
 
-`README` 的公开域名和 `web/app.js` 的默认 API 地址是目标/历史部署信息，不是本轮生产核验结果。
+`README` 的公开域名和 `web/js/app.js` 的默认 API 地址是目标/历史部署信息，不是本轮生产核验结果。
 
 ## 8. 三阶段完成度
 

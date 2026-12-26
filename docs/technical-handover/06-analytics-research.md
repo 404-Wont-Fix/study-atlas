@@ -129,7 +129,7 @@ receipt, hour, reasonLabel, error
 
 ### 3.2 前端计算（非持久）
 
-`web/insights.js` 的 `atlas4()` 在浏览器中计算：
+`web/js/pages/insights.js` 的 `atlas4()` 在浏览器中计算：
 
 - `duration=clock+tools`、时间范围筛选、活跃日、本期/前期；
 - 每日 `days` 序列、正确率、柱高、签到标记；

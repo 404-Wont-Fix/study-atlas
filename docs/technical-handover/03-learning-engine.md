@@ -1,6 +1,6 @@
 # 03 · 第二阶段学习引擎与 FSRS
 
-> 状态：`[已实现]`、`[已测试]`、`[已实现未验证]`、`[建议]` 按项标注。实现以 `backend/learning/*`、`backend/app.js`、`web/folio.js`、`web/night.js` 为准；不以早期设计文档代替。
+> 状态：`[已实现]`、`[已测试]`、`[已实现未验证]`、`[建议]` 按项标注。实现以 `backend/learning/*`、`backend/app.js`、`web/js/learning/folio.js`、`web/js/learning/night.js` 为准；不以早期设计文档代替。
 
 ## 1. FSRS 版本、依赖与参数
 

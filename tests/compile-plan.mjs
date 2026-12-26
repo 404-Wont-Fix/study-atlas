@@ -21,7 +21,7 @@ const context={
  lesson:()=>({}),
 }
 vm.createContext(context)
-vm.runInContext(readFileSync('web/night.js','utf8'),context,{filename:'web/night.js'})
+vm.runInContext(readFileSync('web/js/learning/night.js','utf8'),context,{filename:'web/js/learning/night.js'})
 const compile5=context.compile5
 assert.equal(typeof compile5,'function')
 

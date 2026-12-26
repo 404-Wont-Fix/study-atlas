@@ -1,6 +1,6 @@
 # 07 · 第五阶段游戏化学习技术预研
 
-> 状态：`[未实现]`；本文只做设计与可行性分析，未改代码、未改学习流程。目标是“后端决定学习内容，前端负责玩法生成与交互，学习引擎负责能力评价和记忆调度”。引用现有字段来自 `database/init.sql`、`backend/learning/*`、`web/folio.js`/`night.js`/`stage.js`。
+> 状态：`[未实现]`；本文只做设计与可行性分析，未改代码、未改学习流程。目标是“后端决定学习内容，前端负责玩法生成与交互，学习引擎负责能力评价和记忆调度”。引用现有字段来自 `database/init.sql`、`backend/learning/*`、`web/js/learning/folio.js`/`night.js`/`stage.js`。
 
 ## 1. 当前单词数据包含什么
 
@@ -23,7 +23,7 @@
 - `mastery`（来自 `word_meta`）；
 - `info`（来自 `lesson_notes`）。
 
-`lesson_notes.info` 是当前可编辑教学资料 JSON，前端 `lesson()`（`web/sounds.js:123`）实际读取：
+`lesson_notes.info` 是当前可编辑教学资料 JSON，前端 `lesson()`（`web/js/core/sounds.js:123`）实际读取：
 
 - `pos` 词性/释义分组；
 - `ipa` 英式音标；
