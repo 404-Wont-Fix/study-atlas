@@ -172,3 +172,77 @@ html body .twStage button.twLever:enabled:active{transform:rotate(23deg)}
  html .twStage .twSheet:has(.twSeal){padding-top:34px}
 }
 @media(prefers-reduced-motion:reduce){.twStage *,.twGate svg{transition:none!important;animation:none!important}}
+
+.twStage::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 62% 48% at 26% 6%,#ffe6ad24,transparent 62%),radial-gradient(ellipse 26% 16% at 74% 22%,#fff2c01c,transparent 70%),radial-gradient(ellipse 18% 10% at 61% 44%,#fff7d216,transparent 72%)}
+.twStage::after{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;background:radial-gradient(ellipse 120% 96% at 50% 42%,transparent 46%,#1a0c0680 100%),radial-gradient(ellipse 42% 26% at 84% 92%,#12080336,transparent 72%);box-shadow:inset 0 0 11vw #140a05a6}
+.twMachine::before{content:"";position:absolute;left:1%;right:1%;bottom:-3.4cqw;height:7.5cqw;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,#070302d9,#07030266 42%,transparent 72%);filter:blur(1.3cqw)}
+.twMail,.twPen,.twCoffee,.twLedger{filter:blur(.7px) saturate(.9) brightness(.92);box-shadow:5px 9px 12px #170c07d1,16px 30px 38px #0f0704b8}
+.twCase{background:linear-gradient(116deg,transparent 32%,#ffffff1c 45%,transparent 57%),linear-gradient(150deg,#4d837a 0%,#1c5c55 26%,#0c403c 52%,#2b6b62 74%,#123b37 100%);box-shadow:inset 0 .42cqw .18cqw #cfe4d3b0,inset 0 .08cqw .08cqw #ffffffb8,inset 0 -.7cqw .8cqw #041514,inset 0 -1.7cqw 2.2cqw #00100e8c,0 .65cqw #051a17,0 1cqw .1cqw #a67b42,0 1.9cqw 2.3cqw #000000a8}
+.twPlaten{background:linear-gradient(#0b0a0a,#5d5142 5%,#171615 17%,#4d4840 46%,#0e0d0c 68%,#33302a 92%,#0a0909);box-shadow:inset 0 .28cqw .2cqw #9a8d7a2e,inset 0 -.4cqw .5cqw #000,0 .34cqw #b98e57,0 .55cqw .6cqw #000000a8}
+.twSheet{box-shadow:0 .18cqw .7cqw #160806a8,0 1.5cqw 2.4cqw #0d050494,inset 0 .16cqw .22cqw #fffdf2,inset 0 -.9cqw 1.5cqw #9c6b3230;border-bottom:1px solid #c8b287}
+.twSheet::after{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:none;background:radial-gradient(#00000012 .6px,transparent .9px) 0 0/3px 3px,linear-gradient(101deg,transparent 60%,#fff3cf2b 70%,transparent 84%),radial-gradient(ellipse at 50% -6%,#fffef2c4,transparent 48%);mix-blend-mode:multiply;opacity:.6}
+.twSheet>:not(.twNative):not(.twSeal){position:relative;z-index:3}
+html .twStage .twSheet input,html .twRoom .twStage .twSlots button,.twSlots i,.twGaps span{text-shadow:0 1px 0 #fff9}
+.twRuler{box-shadow:0 .4cqw #1a1b18,0 .62cqw .7cqw #0000008c,inset 0 .12cqw #fff3c88c,inset 0 -.16cqw #6b3d18a8}
+.twRuler i{box-shadow:inset 0 .2cqw .2cqw #ffffff8c,0 .2cqw .35cqw #000000a8}
+.twRuler b{filter:drop-shadow(0 .18cqw .12cqw #000c)}
+.twWheel{box-shadow:0 0 0 .4cqw #0a2424,0 .6cqw .7cqw #021a19,0 .9cqw 1.1cqw #000000c4,inset 0 -.5cqw #724427,inset 0 .3cqw .3cqw #fff2c48c}
+.twWheel::before{content:"";position:absolute;inset:0;border-radius:50%;z-index:2;pointer-events:none;background:conic-gradient(from 205deg,#ffffff00,#fff6d761 12%,#ffffff00 27%,#00000030 56%,#fff2c952 78%,#ffffff00 93%);mix-blend-mode:screen}
+.twWheel::after{content:"";position:absolute;inset:11%;border-radius:50%;z-index:2;pointer-events:none;box-shadow:inset 0 .05cqw .05cqw #fff6d78c,inset 0 .45cqw .6cqw #fff3c75e,inset 0 -.55cqw .75cqw #2b180a99,inset 0 0 .2cqw #000000a8}
+.twFan{background:radial-gradient(ellipse at 50% 16%,#0b0d0c00 38%,#0a0c0b8c 100%);filter:drop-shadow(0 .35cqw .3cqw #000000b8)}
+.twFork,.twHammer{filter:drop-shadow(0 .18cqw .12cqw #000000c4);box-shadow:inset 0 .1cqw #fff8}
+.twRibbon{background:linear-gradient(#2b1a1c 0 26%,#6f251d 42%,#c8493a 49%,#8e2b21 57%,#241518 80%);border-radius:.25cqw;box-shadow:0 .26cqw .32cqw #030101c4,0 .55cqw .8cqw #000000b8,inset 0 .12cqw #ff9a8466}
+.twWell{box-shadow:inset 0 1cqw 2cqw #000,inset 0 1.3cqw 2.6cqw #000000c4,0 .22cqw #8ba595,0 -.23cqw #032823,0 .4cqw .4cqw #000000b8}
+html body .twStage .twWell .twKey{box-shadow:inset 0 .3cqw .34cqw #fffdf0c2,inset 0 -.5cqw .5cqw #6f45238c,inset .16cqw 0 .28cqw #ffffff66,inset -.18cqw 0 .3cqw #6a452466,0 .34cqw #996334,0 .72cqw #161411,0 1.02cqw .66cqw #000000c4;text-shadow:0 .07cqw 0 #fffdf0b8}
+html body .twStage .twWell .twKey:enabled:active{transform:translateY(.32cqw);box-shadow:inset 0 .3cqw .34cqw #fffdf0c2,inset 0 -.34cqw .42cqw #6f4523a6,0 .12cqw #996334,0 .3cqw #161411,0 .46cqw .36cqw #000000b8}
+html body .twStage .twWell .twWide,html body .twStage .twWell .twSpace,html body .twStage .twWell span.twSpace{box-shadow:inset 0 .34cqw .4cqw #fffdf0b8,inset 0 -.5cqw .5cqw #6f45238c,0 .34cqw #8a5b30,0 .72cqw #161411,0 1.05cqw .7cqw #000000c4}
+html body .twStage .twWell .twReturn:enabled{box-shadow:inset 0 .34cqw .4cqw #ffd7b8a6,inset 0 -.5cqw .6cqw #4c120a99,0 .34cqw #7a3322,0 .72cqw #161411,0 1.05cqw .7cqw #000000c4}
+
+@media(min-width:761px){
+ .twStage{perspective:2400px;perspective-origin:50% 2%}
+ .twMachine{transform:rotateX(7deg);transform-origin:50% 92%}
+}
+.twMail,.twPen,.twCoffee,.twLedger{filter:blur(1.5px) saturate(.8) brightness(.82)}
+.twCase::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:5;background:repeating-linear-gradient(114deg,#ffffff0b 0 1px,#00000009 1px 2px),linear-gradient(108deg,transparent 44%,#ffffff12 50%,transparent 56%);mix-blend-mode:overlay}
+.twWell>div:nth-child(1){transform:scale(.965)}
+.twWell>div:nth-child(3){transform:scale(1.025)}
+html body .twStage .twWell .twKey::before{content:"";position:absolute;left:9%;right:9%;bottom:-.82cqw;height:.8cqw;pointer-events:none;background:radial-gradient(ellipse at 50% 20%,#000000a6,transparent 72%);filter:blur(.1cqw)}
+.twSheet{background:linear-gradient(90deg,transparent 7%,#bb605a62 7% 7.25%,transparent 7.25%),repeating-linear-gradient(transparent 0 calc(3.9cqw - 1px),#587e9024 calc(3.9cqw - 1px) 3.9cqw),linear-gradient(#f3e2b8,#fff5d8 20%,#fbecc8 77%,#b6a37d)}
+html .twRoom .twStage .twRack button{background:linear-gradient(#77807c,#343b38 52%,#151a19);border:1px solid #090d0c;color:#fff7dd;border-radius:.2em;box-shadow:inset 0 .1em .16em #ffffff66,inset 0 -.16em .2em #000000a8,0 .14em 0 #070b0a,0 .3em .4em #000000b8;text-shadow:0 .04em 0 #ffffff3d,0 -.05em 0 #000000b8}
+
+@media(min-width:761px){
+ .twStage{perspective:1500px;perspective-origin:50% 0%}
+ .twMachine{transform:rotateX(15deg);transform-origin:50% 0%}
+}
+.twSheet::before{content:"";position:absolute;left:-4%;right:-4%;top:7%;height:.95cqw;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 10% 50%,#080807 0 30%,#5a5a55 33% 48%,#0d0d0c 52% 100%) no-repeat 0 50%/7% 240%,radial-gradient(ellipse at 90% 50%,#080807 0 30%,#5a5a55 33% 48%,#0d0d0c 52% 100%) no-repeat 100% 50%/7% 240%,linear-gradient(#fdfcf2,#b3b3a8 26%,#fbfbf1 44%,#75756c 68%,#e2e2d5);box-shadow:0 .18cqw .24cqw #00000094,0 .5cqw .8cqw #0000005c,inset 0 .09cqw #ffffff}
+
+@media(min-width:761px){
+ .twStage{perspective:1800px;perspective-origin:50% 50%}
+ .twMachine{transform:rotateX(12deg) scale(.945);transform-origin:50% 50%}
+}
+.twSheet::before{left:-2.5%;right:-2.5%;height:.72cqw;background:radial-gradient(ellipse at 20% 50%,#080807 0 30%,#5a5a55 33% 48%,#0d0d0c 52% 100%) no-repeat 0 50%/5% 260%,radial-gradient(ellipse at 80% 50%,#080807 0 30%,#5a5a55 33% 48%,#0d0d0c 52% 100%) no-repeat 100% 50%/5% 260%,linear-gradient(#f2f1e7,#9c9c92 30%,#e9e9de 46%,#6b6b63 70%,#cfcfc2)}
+html body .twStage .twWell .twKey{box-shadow:inset 0 0 0 .1cqw #fffdf4a6,inset 0 .3cqw .34cqw #fffdf0c2,inset 0 -.5cqw .5cqw #6f45238c,0 .34cqw #996334,0 .72cqw #161411,0 1.02cqw .66cqw #000000c4}
+
+@media(min-width:761px){
+ .twStage{perspective:1500px;perspective-origin:46% 44%}
+ .twMachine{transform:rotateX(11deg) rotateY(-3deg) scale(.95);transform-origin:50% 50%}
+}
+.twMail,.twPen,.twCoffee,.twLedger{filter:blur(2.4px) saturate(.72) brightness(.74);opacity:.94}
+.twCase{background:linear-gradient(90deg,#03201e 0 1.2%,#ffffff1f 1.5%,transparent 2.4% 97.6%,#ffffff14 98%,#03201e 98.8%),linear-gradient(116deg,transparent 32%,#ffffff1a 45%,transparent 57%),linear-gradient(150deg,#4d837a 0%,#1c5c55 26%,#0c403c 52%,#2b6b62 74%,#123b37 100%)}
+.twCase::before{content:"";position:absolute;inset:auto 6% 3.2% 6%;height:.16cqw;border-radius:1cqw;pointer-events:none;box-shadow:0 -.1cqw #ffffff1f,0 .1cqw #00100e8c;z-index:4}
+.twFan{background:radial-gradient(ellipse at 50% 10%,#0000 30%,#05080766 62%,#020403c4 100%);filter:drop-shadow(0 .4cqw .35cqw #000000d1) drop-shadow(0 1cqw 1.2cqw #00000066)}
+.twMark{background:linear-gradient(#2b3a34,#0c1714 45%,#1c2a25);box-shadow:inset 0 .12cqw .16cqw #9ab3a48c,inset 0 -.16cqw .2cqw #000000b8,0 .28cqw .35cqw #000000a8,0 .55cqw .8cqw #0000005c}
+.twWheel{filter:drop-shadow(0 .3cqw .3cqw #000000c4)}
+html body .twStage .twWell .twKey::before{bottom:-1cqw;height:1.05cqw;left:6%;right:6%;background:radial-gradient(ellipse at 50% 14%,#000000c4,transparent 74%)}
+
+.twCase{background:radial-gradient(ellipse 34% 14% at 27% 3%,#ffffff26,transparent 72%),linear-gradient(90deg,#03201e 0 1.1%,#ffffff12 1.35%,transparent 2.1% 97.9%,#ffffff0d 98.1%,#03201e 98.9%),linear-gradient(116deg,transparent 32%,#ffffff1a 45%,transparent 57%),linear-gradient(150deg,#4d837a 0%,#1c5c55 26%,#0c403c 52%,#2b6b62 74%,#123b37 100%)}
+.twCover::before,.twCover::after{content:"";position:absolute;top:1.3cqw;width:5.2cqw;height:2.5cqw;border-radius:.35cqw;pointer-events:none;background:repeating-linear-gradient(#0a2421c4 0 .3cqw,transparent .3cqw .62cqw);box-shadow:inset 0 0 .5cqw #0000008c,0 .12cqw #9db7a52e;transform:skewX(-8deg);opacity:.85}
+.twCover::before{left:18.5%}
+.twCover::after{right:18.5%;transform:skewX(8deg)}
+.twSheet{filter:drop-shadow(0 .28cqw .42cqw #0000005c)}
+
+/* —— 桌面道具：压成背景虚焦并落地，消除“贴纸/悬浮”穿帮 —— */
+.twMail,.twPen,.twCoffee,.twLedger{filter:blur(3.6px) saturate(.6) brightness(.68) contrast(.95) drop-shadow(0 2vw 1.7vw #0a0503c4)}
+.twMail{left:-9vw;top:11%}
+.twCoffee{height:11.5vw;right:7%;top:11%;rotate:24deg}
+.twCoffee{filter:blur(2.2px) saturate(.72) brightness(.82) drop-shadow(0 1.6vw 1.4vw #0a0503cc)}
