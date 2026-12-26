@@ -21,6 +21,37 @@ async function pool5(){
  }while(off!=null)
  return out
 }
+let day5state=null
+function dayGroups5(field,all){
+ const map=new Map()
+ for(const w of all){
+  const ts=Number(w[field])||0
+  if(!ts)continue
+  const day=studyDay(ts*1000)
+  if(!map.has(day))map.set(day,[])
+  map.get(day).push(w)
+ }
+ return [...map.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([day,words])=>({day,words}))
+}
+function dayPeek5(p){
+ const g=dayGroups5('added',cache5||[]).find(x=>x.day===(p.day||studyDay()))
+ return '<p class=dayPeek5>'+(g?'共 '+g.words.length+' 词：'+g.words.map(w=>E(w.word)).join(' · '):'这一天还没有录入的词条。')+'</p>'
+}
+function dayPick5(){
+ day5state={field:'added',day:null,sel:new Set()}
+ renderDay5()
+}
+function renderDay5(){
+ const st=day5state,groups=dayGroups5(st.field,cache5||[])
+ if(!groups.some(g=>g.day===st.day)){
+  st.day=groups.length?groups[0].day:''
+  st.sel=new Set(groups.length?groups[0].words.map(w=>w.id):[])
+ }
+ const cur=groups.find(g=>g.day===st.day),n=cur?cur.words.length:0
+ const dates=groups.map(g=>btn('<b>'+E(g.day.slice(5))+'</b><small>'+g.words.length+' 词</small>','nxDaySel:'+g.day,'dayDate5','aria-pressed="'+(g.day===st.day)+'"')).join('')
+ const words=(cur?cur.words:[]).map(w=>btn('<b>'+E(w.word)+'</b><small>'+E(w.meaning)+'</small>','nxDayWord:'+w.id,'dayWord5','aria-pressed="'+(st.sel.has(w.id))+'"')).join('')
+ $('dialog').innerHTML='<section class="planner5 dayPick5">'+stampLabel('DATE LEDGER　/　按日期挑词')+'<h2>先选日期，再勾选当天的词</h2><p>'+(st.field==='added'?'按录入日':'按首次学习日')+'分组 · '+groups.length+' 天 / '+groups.reduce((s,g)=>s+g.words.length,0)+' 词</p>'+row(btn('录入日','nxDaySrc:added','','aria-pressed="'+(st.field==='added')+'"')+btn('首次学习日','nxDaySrc:met','','aria-pressed="'+(st.field==='met')+'"'))+'<div class=dayBody5><div class=dayDates5 role=list aria-label="日期">'+(dates||'<p>没有日期记录。</p>')+'</div><div><div class=split><b id=dayCount>'+(st.day||'—')+' · 已选 '+st.sel.size+' / '+n+'</b>'+row(btn('全选','nxDayAll')+btn('清空','nxDayNone'))+'</div><div class=dayWords5 role=list aria-label="词条">'+(words||'<p>这一天没有词条。</p>')+'</div></div></div>'+split(btn('← 返回调整','nxDayBack')+btn('练习所选 →','nxDayGo','primary'))+'</section>'
+}
 function home5(m,r){
  today51=m.newDone||0;const p=rule5(),done=m.newDone||0,old=Math.max(0,m.done-done)
  const fresh=(m.plan?.new?.target??p.goal)>0&&m.fresh>0&&(done<p.goal||m.total===m.fresh),action=fresh?'开始新词学习':m.due?'开始到期复习':m.weak?'开始薄弱强化':'开始巩固练习'
@@ -75,13 +106,14 @@ function render5(){
  const steps=order.map(k=>'<label><input type=checkbox data-stage="'+k+'" '+(p.modes.includes(k)?'checked':'')+'><span><b>'+(k==='独立回忆'?'独立回忆 · 默写':k)+'</b><small>'+notes6[[...modes5,'自适应'].indexOf(k)]+'</small></span></label>').join('')
  const advanced=order.map(k=>'<div data-extra="'+k+'">'+k+'<input type=number min=1 max=120 placeholder="练习全部" aria-label="'+k+'题量上限" data-count="'+k+'" value="'+(p.counts[k]||'')+'">'+(k==='初识'?'':btn('↑','nxUp:'+k,'link','aria-label="前移'+k+'"'))+'</div>').join('')
  const body='<section class="planner5 wizard6">'+split(stampLabel('航线规划　 /　 0'+step6+'　 ·　 04')+btn('关闭 ×','close','link'))+bar(25*step6)+
- '<div data-step6=1><h2>这次想练哪些词？</h2><div class=scope6>'+choices+'</div><label>全部范围与专项筛选'+choose('scope4',scopes,p.mode)+'</label><label id=dayline>录入日<input type=date id=day5 value="'+E(p.day||studyDay())+'"></label><label id=batchline>同秒录入'+choose('batch5',dates.map(x=>[String(x),new Date(x*1000).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})]),String(p.batch))+'</label>'+ (saved?'<h3>已存路线</h3>'+row(saved):'')+'</div>'+
+ '<div data-step6=1><h2>这次想练哪些词？</h2><div class=scope6>'+choices+'</div><label>全部范围与专项筛选'+choose('scope4',scopes,p.mode)+'</label><label id=dayline>录入日<input type=date id=day5 value="'+E(p.day||studyDay())+'"></label>'+(p.mode==='day'?dayPeek5(p):'')+'<div class=dayOpen5><small>按日期核对、精确勾选具体词条</small>'+btn('日期词表','nxDayPick')+'</div><label id=batchline>同秒录入'+choose('batch5',dates.map(x=>[String(x),new Date(x*1000).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})]),String(p.batch))+'</label>'+ (saved?'<h3>已存路线</h3>'+row(saved):'')+'</div>'+
  '<div data-step6=2><h2>本轮练多少词？</h2><p>可选 '+avail+' 词。初识时每批最多 8 张牌，同一词可在多个阶段出现。</p>'+row([...new Set([10,20,30,Math.min(120,avail)])].filter(Boolean).map(n=>btn(n===Math.min(120,avail)?(avail>120?'本轮最多 120':'全部 '+n):n+' 词','nxAmount:'+n,'','aria-pressed="'+(p.size===n)+'"')).join(''))+'<div class=spec5>'+numeric('size','自定词数 · 1–120',1,120)+'<label>选词顺序'+choose('rank4',rank4,p.order)+'</label></div><p>到期词按到期时间优先。题量和训练轮数可在下一步调整。</p></div>'+
  '<div data-step6=3><h2>用什么方式练习？</h2>'+row(presets)+'<div class=scope6>'+steps+'</div><details id=advanced6><summary>调整顺序、题量及复测</summary><div class=spec5><label>训练策略'+choose('flow5',[['ordered','按列表顺序'],['mix','打乱题目']],p.flow)+'</label>'+numeric('rounds','轮数 · 初识仅一次',1,6)+numeric('minutes','目标分钟',1,300)+'</div><label><input type=checkbox id=retest6 '+(p.retest===false?'':'checked')+'> 错题及提示题间隔复测</label><p>每项的题量上限可留空。初识上限会限定整轮词单。↑ 前移阶段。</p><div class=limits6>'+advanced+'</div></details><details><summary>保存方案与每日目标</summary>'+row('<input id=profile5 maxlength=22 placeholder="方案名">'+btn('另存方案','nxStore'))+'<div class=spec5><div class=quickGoals>'+[0,5,10,15,20,30,50].map(n=>btn(n+' 词','nxGoal:'+n,'','aria-pressed="'+(p.goal===n)+'"')).join('')+'</div>'+numeric('goal','自定义新词 0–100',0,100)+numeric('dailyMinutes','每日时间预算（分钟）',5,180)+'</div><p>仅保存为默认时更新每日目标。首页智能入口始终按学习进度安排。</p>'+btn('保存为默认','fxSave')+'</details></div><p id=planMsg role=alert></p>'+split(btn(step6===1?'取消':'← 上一步',step6===1?'close':'nxBack')+btn(step6===3?'预览本轮 →':'下一步 →',step6===3?'nxPreview':'nxForward','primary'))+'</section>'
  if(d.open)d.innerHTML=body;else modal(body)
  d.scrollTop=0
  for(const x of d.querySelectorAll('[data-step6]'))x.hidden=+x.dataset.step6!==step6
  $('#scope4').onchange=()=>{if(parse5())render5()}
+ $('#day5').onchange=e=>{if(p.mode==='day'){p.day=e.target.value;render5()}}
  $('#dayline').hidden=p.mode!=='day';$('#batchline').hidden=p.mode!=='batch'
  d.querySelector('[data-num=size]').oninput=e=>d.querySelectorAll('[data-a^="nxAmount:"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a==='nxAmount:'+e.target.value))
  const sync=()=>{
@@ -283,6 +315,35 @@ async function nightAction(a,v,b){
   if(a==='nxUnknown')return folioAction('fxUnknown',undefined,b)
  const list=profiles5()
  if(a==='nxLoad'){draft5=list[+v].value;step6=3;return render5()}
+ if(a==='nxDayPick')return dayPick5()
+ if(a==='nxDayBack'){day5state=null;return render5()}
+ if(a==='nxDaySrc'){day5state.field=v==='met'?'met':'added';day5state.day=null;return renderDay5()}
+ if(a==='nxDaySel'){
+  day5state.day=v
+  const g=dayGroups5(day5state.field,cache5||[]).find(x=>x.day===v)
+  day5state.sel=new Set(g?g.words.map(w=>w.id):[])
+  return renderDay5()
+ }
+ if(a==='nxDayWord'){
+  const s=day5state.sel,g=dayGroups5(day5state.field,cache5||[]).find(x=>x.day===day5state.day)
+  if(s.has(v))s.delete(v);else s.add(v)
+  b.setAttribute('aria-pressed',String(s.has(v)))
+  const c=$('#dayCount')
+  if(c)c.textContent=(day5state.day||'—')+' · 已选 '+s.size+' / '+(g?g.words.length:0)
+  return
+ }
+ if(a==='nxDayAll'||a==='nxDayNone'){
+  const g=dayGroups5(day5state.field,cache5||[]).find(x=>x.day===day5state.day)
+  day5state.sel=new Set(a==='nxDayAll'&&g?g.words.map(w=>w.id):[])
+  return renderDay5()
+ }
+ if(a==='nxDayGo'){
+  const ids=[...day5state.sel]
+  if(!ids.length)return toast('先勾选至少一个词')
+  if(ids.length>120)return toast('本轮最多选择 120 个词，请减少选择')
+  day5state=null
+  return configure5('picked',ids)
+ }
  if(!parse5())return
  const p=draft5
  if(a==='nxForward'&&step6===1&&!selectWords5(p,cache5).length)return $('#planMsg').textContent='当前范围没有可练的词，请换一个范围。'

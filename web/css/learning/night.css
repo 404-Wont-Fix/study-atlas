@@ -195,3 +195,17 @@ html .work4 .keys5 button:disabled{opacity:.84}
 @media(min-width:761px){html .work4 .dealHand:has(:nth-child(7)) .dealCard{width:min(13.8vw,190px)}html .work4 .dealHand:has(:nth-child(7)) .dealCard+.dealCard{margin-left:-3vw}}
 @media(max-width:760px){html .work4 .dealHand:has(:nth-child(7)) .dealCard{width:27%}.handInfo5 .split>b{width:100%}}
 .work4 .dealHand.gather .cardCore{transform:rotateY(0deg);transition-duration:.18s}
+
+body dialog:has(.dayPick5){width:min(900px,94vw)}
+.dayOpen5{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:2px 0 12px}
+.dayOpen5 button{padding:7px 12px}
+.dayPeek5{font-size:13px;color:var(--soft);margin:0 0 12px;overflow-wrap:anywhere}
+.dayBody5{display:grid;grid-template-columns:158px minmax(0,1fr);gap:14px;margin:14px 0}
+.dayDates5,.dayWords5{display:grid;gap:8px;align-content:start;max-height:min(52vh,430px);overflow:auto;padding-right:4px}
+.dayDates5{border-right:1px solid var(--line);padding-right:12px}
+.dayDate5,.dayWord5{display:grid;justify-content:start;justify-items:start;text-align:left;padding:7px 11px;gap:1px}
+.dayDate5 small,.dayWord5 small{font-size:12px;color:var(--soft)}
+.dayDate5[aria-pressed=true],.dayWord5[aria-pressed=true]{background:var(--tint);border-color:var(--accent);color:var(--accent)}
+.dayDate5[aria-pressed=true] small,.dayWord5[aria-pressed=true] small{color:inherit}
+@media(max-width:760px){.dayBody5{grid-template-columns:1fr}.dayDates5{max-height:145px;border-right:0;border-bottom:1px solid var(--line);padding:0 0 8px;grid-auto-flow:column;grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}}
+
