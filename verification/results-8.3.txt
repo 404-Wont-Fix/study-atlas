@@ -1,0 +1,46 @@
+8.3.0 / Node 24 / Python 3.13 / Chromium 1243 / 本地内存 D1 + fixture
+
+PASS scripts/build-api.mjs
+PASS node --check api/_worker.js
+PASS tests/ai-providers.mjs
+PASS tests/ai-service.mjs
+PASS tests/ai.mjs
+PASS tests/compile-plan.mjs
+PASS tests/contracts.mjs
+PASS tests/entry-consistency.mjs
+PASS tests/folio.mjs
+PASS tests/fsrs-intervals.mjs
+PASS tests/independent-judgment.mjs
+PASS tests/learning.mjs
+PASS tests/legacy-migration.mjs
+PASS tests/phase3-migration.mjs
+PASS tests/plan-scheduler.mjs
+PASS tests/plan-targets.mjs
+PASS tests/recovery.mjs
+PASS tests/scale-learning.mjs
+PASS tests/simulate-30-days.mjs
+PASS tests/simulate-90-days.mjs
+PASS tests/smart-learning.mjs
+PASS tests/solo-reasons.mjs
+PASS tests/studio.mjs
+PASS tests/tutor7.mjs
+
+PASS tests/atelier.py           8.0 场景、视口、语音触发、图案校验
+PASS tests/journey.py           记单词完整旅程、工具条分组、全轮进度
+PASS tests/phase1-ui.py
+PASS tests/phase2-ui.py
+PASS tests/phase2-phrase-ui.py
+PASS tests/phase2-weak-ui.py
+PASS tests/phase2-plan-ui.py
+PASS tests/phase6-voyage-ui.py
+PASS tests/phase7-world-ui.py
+PASS tests/phase8-conflict.py   409 后保留返回、恢复、重新加载重试
+PASS tests/phase8-recap.py      结算紧凑弹窗 1320/390
+PASS tests/practice-ui.py
+PASS tests/rail-touch.py
+PASS tests/rail.py              辅助提示、手柄完整露出、独立判定
+PASS tests/smoke-ui.py          resume 弹窗 420x239、场景冒烟
+PASS tests/typewriter.py        桌面拨杆/移动端键盘回车、判分、存档隔离
+
+未验证：正式 Cloudflare 部署、真实 D1、真实 Workers AI Binding、真实手机扬声器/触控、长期留存。
+测试使用本地 fixture 和虚拟语音；截图见 verification/smoke。
