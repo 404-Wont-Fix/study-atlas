@@ -6,5 +6,7 @@ node_modules/
 *.sqlite*
 .deveco/*
 .screenshots/*
+.playwright-mcp/
 dist/
 __pycache__/
+tests/__pycache__/

@@ -3,7 +3,7 @@ name: study-atlas
 description: 管理拾页学科、英语词库和题库，批量发布试卷、读取真实作答、复盘和复测。支持 Cloudflare 插件或 HTTPS API。
 compatibility: 需要获授权的 Cloudflare D1 连接，或可注入 Bearer 凭证的 HTTPS 工具。阅读公开文档无需凭证。
 metadata:
-  version: "7.0"
+  version: "8.3"
   schema: "1.0"
 ---
 

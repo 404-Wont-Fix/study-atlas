@@ -52,7 +52,7 @@ export default {
     }
     if(req.method==='OPTIONS') return reply({});
     check(allow(req.headers.get('CF-Connecting-IP')||'local'),'请求频繁，请稍后重试',429);
-    if(url.pathname==='/'||url.pathname==='/api/health') return reply({service:'study-atlas-api',version:'1.0',api:1,release:'7.0.0-rc.1'});
+    if(url.pathname==='/'||url.pathname==='/api/health') return reply({service:'study-atlas-api',version:'1.0',api:1,release:'8.3.0'});
     check(url.pathname.startsWith('/api/'),'接口不存在',404);
     const post=req.method==='POST';
     check(post||req.method==='GET','方法无效',405);
@@ -950,7 +950,7 @@ export default {
     }
     if(path==='backup-manifest'&&!isAI&&!post){
       const pages=await db.batch(tables.map(t=>stmt('SELECT * FROM '+t+' ORDER BY rowid LIMIT 16')))
-      return reply({tables,version:'7.0.0-rc.1',data:Object.fromEntries(tables.map((t,i)=>[t,pages[i].results]))})
+      return reply({tables,version:'8.3.0',data:Object.fromEntries(tables.map((t,i)=>[t,pages[i].results]))})
     }
     if(path==='export'){
       const table=param('table');

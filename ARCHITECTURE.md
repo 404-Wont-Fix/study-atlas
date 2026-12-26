@@ -1,9 +1,9 @@
-> **当前版本 6.2.0-rc.1**　请先读 [升级与使用说明](RELEASE-6.2.md) 和 [本地验证结果](verification/results.txt)。以下为历史记录。正式环境未更新。
+> **当前版本 8.3**　[本次更新](RELEASE-8.3.md)　·　[测试清单](verification/results-8.3.txt)　·　6.x/7.x 资料见 [docs/archive/6.x-7.x](docs/archive/6.x-7.x/)。
 
 # 拾页架构说明
 
-- 版本：Phase 2（2026-12-25 补充验证）
-- 说明：本文区分“当前已实现”和“后续计划”。第二阶段已实现后端构建链、九能力、FSRS、L0–L5、短语/词形、计划基础；AI/Analytics 仍为后续计划。
+- 版本：8.3（2026-12-26）
+- 说明：本文记录当前已实现的后端构建链、九能力、FSRS、L0–L5、短语/词形、每日计划、AI 服务层和 8.x 场景；Analytics Engine、真题覆盖、真实考试评估仍属后续。
 
 ## 1. 当前目录与职责
 
@@ -193,7 +193,7 @@ backend/
 5. **可回退**：每阶段独立提交；迁移只新增；AI/AE 可关闭；页面可回退上一部署。
 6. **前端保持经典脚本**：第一阶段不改构建方式，只做局部函数修复；避免大规模重构。
 
-## 9. Phase 2 实际实现
+## 9. 学习内核与 8.x 场景
 
 - 源码：`backend/index.js` → `backend/app.js`；`backend/learning/abilities.js`、`reason.js`、`scheduler.js`、`mastery.js`、`engine.js`、`forms.js`、`plan.js`。
 - 构建：`scripts/build-api.mjs` 用 esbuild 生成 `api/_worker.js`；提交 `package-lock.json`。
@@ -209,7 +209,7 @@ backend/
 - 负担模拟：`tests/simulate-90-days.mjs` 跑 60/75/85% 三档；同时报告 capped 时间、未处理到期卡（backlog）、完整到期工作量和 L0–L5 分布。
 - Workers AI 服务层见第 10 节；Analytics Engine、真题覆盖、真实考试评估、策略评估、完整语境/易混词系统仍属后续阶段。
 
-## 10. Phase 3 实际实现
+## 10. AI 服务层
 
 - 统一服务：`backend/ai/models.js`（官方模型价格/允许列表）、`backend/ai/tasks.js`（固定 prompt、输入清洗、输出校验）、`backend/ai/providers.js`（Workers/OpenAI Compatible/Gemini 预留）、`backend/ai/crypto.js`（AES-GCM Key 加密）、`backend/ai/service.js`（预算、缓存、去重、并发、超时、降级）。
 - 路由：`GET /ai-service/status`、`POST /ai-service/task`、`GET/POST /ai-service/config`、`/ai-service/providers*`；配置仅 Owner 可改。

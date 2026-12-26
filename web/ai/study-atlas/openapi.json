@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "拾页 Study Atlas 教学 API",
-    "version": "7.0",
+    "version": "8.3",
     "description": "只在用户授权后写入。AI 复盘只在对话中输出。",
     "license": {
       "name": "MIT",
