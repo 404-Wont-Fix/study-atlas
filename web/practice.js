@@ -1,26 +1,27 @@
 // Application enhancement. No game writes to FSRS or the official study queue.
 ;(()=>{
 const names={chunk:'词块补全',parts:'单词拼图',letters:'字母拼图',pairs:'中英配对',sentence:'句子排序',choice:'近形辨析'}
-const key=()=>prefix+'practice-v1'
+let dedicatedRail=false,dedicatedType=false
+const key=()=>prefix+(dedicatedRail?'night-line-v1':dedicatedType?'type-room-v1':'practice-v1')
 const shuffle=xs=>{const a=[...xs];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const button=(a,label,extra='')=>'<button type="button" data-lab="'+a+'" '+extra+'>'+label+'</button>'
 const id=()=>crypto.randomUUID()
 let round,begin=0,active=0,selected=null,choosing=false
 const clock=()=>{const now=Date.now();if(begin&&!document.hidden)active+=Math.min(30000,now-begin);begin=now}
 document.addEventListener('visibilitychange',()=>{begin=Date.now()})
-const save=()=>localStorage.setItem(key(),JSON.stringify(round))
+const save=()=>localStorage.setItem(round.dedicatedRail?prefix+'night-line-v1':round.dedicatedType?prefix+'type-room-v1':prefix+'practice-v1',JSON.stringify(round))
 const {scene,places}=Voyage
-const settings7=()=>({limit:6,motion:true,read:false,guide:true,seconds:30,exclude:[],...JSON.parse(localStorage.getItem(prefix+'journey7')||'{}')})
+const settings7=()=>({limit:6,motion:true,read:false,guide:true,autoAudio:true,seconds:10,exclude:[],...JSON.parse(localStorage.getItem(prefix+'journey7')||'{}')})
 const realms={
  choice:['镜像图书馆','找到与释义匹配的藏书','LIBRARY'],
- chunk:['蒸汽工坊','给转轴装上缺失的齿轮','ENGINE'],
- parts:['花窗工坊','把玻璃嵌回窗格，拼出单词','GLASS'],
- letters:['活字印刷所','排好铅字，再压印纸张','PRESS'],
+ chunk:['蒸汽工坊','装上正确的词形零件','ENGINE'],
+ parts:['花窗工坊','借竖词中的字母补全横词','GLASS'],
+ letters:['机械打字机','敲亮键或拖动字粒拼词','PRESS'],
  pairs:['星河连线','点选或拖动，连接同义星体','COSMOS'],
  sentence:['星轨列车','把车厢接回原句，拖动可调序','RAILWAY'],
  radio:['深夜电台','收听广播，选出听到的词','RADIO'],
  court:['语法法庭','听取证词，判断句子是否成立','COURT'],
- town:['情景小镇','根据情境回应对话','TOWN'],
+ town:['情景小镇','找出顾客要的物品','TOWN'],
  letter:['密信修复','用熟词补回信件里的空白','LETTERS'],
  dive:['记忆潜航','优先打捞到期最久的词','DIVE'],
  speed:['时光挑战','倒计时内，找准中文释义','CLOCK'],
@@ -30,18 +31,6 @@ const places7={radio:'pairs',court:'chunk',town:'parts',letter:'letters',dive:'c
 const extra7=Object.keys(places7)
 for(const k of extra7)names[k]=realms[k][0]
 const art7=k=>scene(places7[k]||k)
-const contextual={
- water:['饮品店','What do you want to drink?','Water, please.','A book, please.','drink 表示喝。'],
- book:['书店','What do you want to read?','A book.','A cup.','read 表示读。'],
- school:['校门口','Where do you study?','At school.','I am happy.','Where 询问地点。'],
- teacher:['教室','Who teaches you?','My teacher.','My desk.','Who 询问人。'],
- student:['校园','Are you a student?','Yes, I am.','Yes, I is.','I 与 am 搭配。'],
- bus:['车站','How do you go to school?','By bus.','A teacher.','By bus 表示乘公交车。'],
- desk:['教室','Where is my pen?','On the desk.','He is Tom.','Where 问地点，on 表示在上面。'],
- friend:['公园','Who is she?','My friend.','A bag.','Who 询问人。'],
- name:['初次见面','What is your name?','My name is Sam.','I am tired.','name 表示名字。'],
- food:['餐厅','I am hungry.','Here is some food.','Good night.','hungry 表示饿了。']
-}
 const court7=[
  ['We go to school.','We goes to school.','We 后用动词原形 go。'],
  ['She is my friend.','She are my friend.','She 与 is 搭配。'],
@@ -67,14 +56,24 @@ function extraQuestion(q,w,near){
  const word=w.word,k=word.toLowerCase(),g=q.g
  let opts=near.slice(0,3).map(x=>x.word),answer=word
  if(g==='town'){
-  const c=contextual[k];if(!c)return
-  q.location=c[0];q.cue=c[1];answer=c[2];opts=[c[3]];q.explain=c[4]
+  const goods=[word,...near.map(x=>x.word)].filter(t=>hasArt8(t))
+  if(goods[0]!==word||goods.length<2)return
+  q.cue='Find the '+word+'.';q.goods=true;q.location='海湾集市'
+  q.tiles=shuffle(goods.filter((x,i)=>goods.findIndex(y=>iconKey8(x)===iconKey8(y))===i).slice(0,4));if(q.tiles.length<2)return
+  q.target=[word];q.explain=word+' · '+w.meaning
+  return q
  }else if(g==='court'){
   const c=shuffle(court7.filter(x=>hasWord(x[0],k)))[0];if(!c)return
   const valid=Math.random()<.5
-  q.cue=c[+!valid];answer=valid?'成立':'需修改';opts=[valid?'需修改':'成立'];q.explain=c[0]+'　'+c[2]
+  q.correct=c[0];q.cue=c[+!valid];answer=valid?'成立':'需修改';opts=[valid?'需修改':'成立'];q.explain=c[0]+'　'+c[2]
  }else if(g==='story'){
-  const c=stories.find(x=>x[3]===k);if(!c)return
+  let c=stories.find(x=>x[3]===k)
+  if(!c&&hasArt8(k)){
+   const other=near.find(x=>hasArt8(x.word)&&iconKey8(x.word)!==iconKey8(k))
+   if(!other)return
+   c=['A little sketch','I draw a picture. I draw the '+word+'. My friend draws the '+other.word+'.','我画了什么？',word,other.word]
+  }
+  if(!c)return
   q.location=c[0];q.passage=c[1];q.cue=c[2];answer=c[3];opts=[c[4]];q.explain=c[1]
  }else if(g==='letter'){
   const s=w.example?.trim()
@@ -93,9 +92,13 @@ function hint7(q){
   const [w,m]=q.target.find(([w])=>!q.used.some(([i])=>q.left[i]===w))
   return n===1?'先找 '+w+' 的搭档。它有 '+w.length+' 个字母。':n===2?'中文释义包含「'+m[0]+'」。':w+' → '+m
  }
+ if(q.goods)return q.meaning
  if(q.g==='sentence'){
   const s=q.target.join(' ')
   const phrase=s.match(/\b(?:every \w+|to (?:my |the )?\w+|at \w+|by \w+|on (?:the )?\w+|my \w+)\b/ig)||[]
+  if(n===1&&q.used.length&&first>=0&&first<q.used.length)return '前 '+first+' 节顺序正确。第 '+(first+1)+' 节与原句不同，可以点它拆下再调整。'
+  if(n===1&&/^(?:I|you|they|we|she|he|it) (am|is|are)\b/i.test(s))return '先找“谁”，再把和它搭配的 am、is 或 are 接上，最后说身份或状态。'
+  if(n===1&&/^(what|where|when|how|who)\b/i.test(s))return '这是问句。看看要问的是谁、什么、时间还是地点，先找疑问词。'
   if(n===1)return /my friends/i.test(s)?'先找出“我的朋友们”这组词。谁做动作？时间可以放在最后。':'先找谁在做什么。把表示人或事物的词和动作连起来，再考虑时间、地点。'
   if(n===2&&phrase.length)return '先拼好这些常用组合，再决定它们在句中的位置　'+phrase.join('　/　')
   if(n<=3)return first<0?'已经还原，可以发车。':'前 '+first+' 节与原句一致。第 '+(first+1)+' 节需要 '+q.target[first]+'，试着把它拖到这里。'
@@ -108,20 +111,60 @@ function hint7(q){
    return '留意第 '+(offset+1)+' 个字母。这里应是 '+q.word[offset]+'，容易和 '+distractor[offset]+' 混淆。'
   }
  }
+ if(q.cross)return n===1?'横词的开头是 '+q.word.slice(0,2):q.word
  if(q.g==='parts'||q.g==='letters'){
   if(first<0)return '顺序正确，可以提交。'
   return n===1?'共 '+q.word.length+' 个字母，中间留意「'+q.word.slice(Math.max(0,Math.floor(q.word.length/2)-1),Math.floor(q.word.length/2)+1)+'」。':n===2?'从第 '+(first+1)+' 块开始检查，这里需要「'+q.target[first]+'」。':'对照拼法　'+q.target.join(' · ')
  }
+ if(q.rule)return q.rule
  if(q.g==='chunk')return n===1?'缺口需要 '+head.length+' 个字母，最后一个是 '+head.at(-1)+'。':'拼写分块　'+q.word.slice(0,-head.length)+' · '+head
  if(q.explain)return n===1&&q.g==='story'?'找一找与问题有关的句子，注意 I 和 my friend 的区别。':q.explain
  if(q.g==='radio'&&n===1){pronounce(q.word,{rate:.62});return '已请求慢速播放，留意尾音。'}
  if(q.g==='dive'||q.g==='speed')return n===1?'中文意思里有「'+q.meaning[0]+'」。':q.word+' · '+q.meaning
  return n===1?'这个词有 '+q.word.length+' 个字母，以 '+q.word.slice(-2)+' 结尾。':q.word+' · '+q.meaning
 }
+function workshop(q,board){
+ const {svg,path,box,dot,rep,landscape,engine}=atelier
+ const ok=q.result?.ok,end=!!q.result,word=q.word.toLowerCase(),cue=E(q.cue)
+ const pick=(i,s,attr='')=>button('tile:'+i,s,(end?'disabled ':'')+'class="'+(end?q.tiles[i]===q.target[0]?'hit8':q.used.includes(i)?'err8':'':'')+'" '+attr)
+ const each=fn=>q.tiles.map((x,i)=>fn(E(x),i)).join('')
+ const say=(text,i)=>button('narrate:'+i,E(text))
+ const show=(cls,s)=>`<div class="apparatus atelier8 ${cls} ${ok?'solved':end?'retrying':''}">${s}</div>`
+ const gear=svg(rep(12,i=>`<g transform="rotate(${i*30} 50 50)">${box(44,1,12,21,'#dca551')}</g>`)+dot(50,50,39,'#edc070')+dot(50,50,33,'#814f31')+rep(6,i=>`<g transform="rotate(${i*60} 50 50)">${box(46,15,8,33,'#edc070')}</g>`)+dot(50,50,15,'#ffda82')+dot(50,50,7,'#382729'))
+ switch(q.g){
+ case 'town':
+ if(!q.goods)return
+ return show('town8',`<div class=street8>${landscape()}<div>${button('request','◖))　再听一次')}<h3>${cue}</h3></div></div><div class=stall8>${each((t,i)=>pick(i,artFor8(q.tiles[i])+(end?t:''),'aria-label="物件 '+(i+1)+'" data-drag=1'))}</div><div class=parcel8>${ok?'✓　已送达':end?'查看正确物品':'拖到这里交付，或直接点物品'}</div>`)
+ case 'story':{
+ const sentences=q.passage.match(/[^.!?]+[.!?]?/g)||[]
+ return show('book8',`<article><small>拾页　/　VOL. 0${round.index+1}</small><h2>${E(q.location)}</h2>${sentences.map((s,i)=>say(s,i)).join('')}<small>轻点句子，逐句听读</small></article><article><div class=print8>${landscape()}</div><strong>${cue}</strong><div>${each((t,i)=>pick(i,artFor8(q.tiles[i])+`<span>${t}</span>`))}</div></article>`)}
+ case 'court':{
+ const words=q.cue.split(' ')
+ return show('bench8',`<article><small>拾页巡回法庭　/　案卷 № ${round.index+1}</small><div>${words.map((x,i)=>button('mark:'+i,E(x),'aria-pressed="'+(q.mark===i)+'"')).join('')}</div><p>${end?E(q.explain):'点按单词圈出疑点，再敲槌裁决'}</p></article><footer>${each((t,i)=>pick(i,svg(path('M50 37L86 80','none','#d69a58',12)+`<g transform="rotate(-35 44 35)">${box(12,16,61,34,'#995036')+box(20,13,6,40,'#ffd266')+box(58,13,6,40,'#ffd266')}</g>`+box(9,79,57,10,'#cf8346'))+t))}</footer>`)}
+ case 'letter':return show('mail8',`<article><small>POSTE　✦　信件修复室</small><h3>${cue.replace('______','<u>'+(end?E(q.word):'　　　　')+'</u>')}</h3><i>${ok?'✓':'✦'}</i></article><footer>${each((t,i)=>pick(i,t,'data-drag=1'))}</footer><small>拖动纸片到缺口，或点按补回原文</small>`)
+ case 'speed':return show('dial8',`<div class=watch8><div class=hand8></div><b id=seconds7></b><strong>${cue}</strong></div>${each((t,i)=>pick(i,t,'style="--p:'+i+'"'))}`)
+ case 'dive':return show('ocean8',`<div class=sonar8></div>${rep(22,i=>`<i style="left:${i*37%99}%;animation-delay:-${i*.71}s"></i>`)}<small>SONAR　 /　−${(round.index+1)*50} 米</small><h3>${cue}</h3><div class=pods8>${each((t,i)=>pick(i,t,'style="--d:'+i+'"'))}</div>`)
+ case 'chunk':return show('works8',`<div class=motor8>${gear+gear}<div><small>ATLAS　/　动力变形机</small><h3>${end?E(q.rule||q.word):cue}</h3></div>${gear}</div><div class=cogs8>${each((t,i)=>pick(i,gear+'<b>'+t+'</b>','data-drag=1'))}</div><p>${E(q.rule&&end?q.rule:'将零件装入机器 · 可点按或拖动')}</p>`)
+ case 'parts':{
+ if(!q.cross)return
+ const {other,at,y}=q.cross
+ const letters=q.used.map(i=>q.tiles[i])
+ const middle=Array.from(q.word,(_,i)=>i===at?other[y]:letters.shift()||'·')
+ const cell=(c,x,j,s)=>`<b class="${s}" style="grid-column:${x+1};grid-row:${j+1}">${E(c)}</b>`
+ return show('glass8',`<p>横向补全　${E(q.meaning)}　·　借用竖词的金色字母</p><div class=lattice8 style="--cols:${q.word.length}">${Array.from(other,(c,j)=>cell(c,at,j,j===y?'joint8':'')).join('')+middle.map((c,i)=>i===at?'':cell(c,i,y,'fill8')).join('')}</div><div class="pieces build">${each((t,i)=>button('tile:'+i,t,q.used.includes(i)||end?'disabled':''))}</div>`)}
+ case 'radio':return show('fm8',radio4().replace('data-a="fxListen"','data-lab="hear"').replace('data-a="fxSlow"','data-lab="slow"')+board)
+ case 'choice':return show('shelf8',`<h3>查找馆藏　/　${cue}</h3><div class=lens8>${q.tiles.map((t,i)=>button('inspect:'+i,E(t))).join('')}</div><p>${q.inspect==null?'借助放大镜比较拼写，或直接取书':E(q.tiles[q.inspect]+'　·　'+q.diff)}</p>${board}`)
+ case 'letters':return show('press8',`<p>${cue}</p>`+board.replace('<div class="pieces','<div class="spool5"></div><div class="pieces'))
+ }
+}
+
+
 function stage7(q,board){
+ const special=workshop(q,board)
+ if(special)return special
  const done=q.result,g=q.g
  const deco={
- sentence:'<div class="railVista">'+scene('sentence')+'</div>',
+
  choice:'<div class="readingLamp"></div>',
  chunk:'<div class="casing"><i>⚙</i><i>⚙</i><i>⚙</i></div>',
  parts:'<div class="rosette"></div>',
@@ -136,11 +179,14 @@ function stage7(q,board){
  const heading=`<div class="art7">${deco[g]||''}</div><small class="stageTag">${q.location?E(q.location):realms[g][2]}　 /　${String(round.index+1).padStart(2,'0')}</small><h3>${E(q.cue)}</h3>`
  return `<div class="apparatus ${done?done.ok?'solved':'retrying':''}">${heading}${board}</div>`
 }
-let timer7
+let timer7,sounded8
 function activate7(q){
  clearInterval(timer7)
  const room=dialog().querySelector('.inGame')
  room.dataset.game=q.g
+ if(!q.result&&q.g==='radio'&&settings7().autoAudio&&sounded8!==q.id){sounded8=q.id;pronounce(q.word,{rate:.95})}
+ if(q.g==='letters'&&q.used.length)strike8(room.querySelector('.spool5'),q.tiles[q.used.at(-1)])
+ if(q.g==='speed'&&!q.result)room.style.setProperty('--turn',Math.max(0,(q.deadline||Date.now()+settings7().seconds*1000)-Date.now())+'ms')
  const pairs=room.querySelector('.tiles')
  if(pairs){
   const lines=()=>{
@@ -158,7 +204,7 @@ function activate7(q){
   const watch=new ResizeObserver(()=>pairs.isConnected?lines():watch.disconnect());watch.observe(pairs)
  }
  if(q.result)return
- if(q.g==='speed'){
+ if(q.g==='speed'&&!q.result){
   q.deadline??=Date.now()+settings7().seconds*1000;save()
   const tick=()=>{
    if(!dialog().open||!room.isConnected||q.result)return clearInterval(timer7)
@@ -209,7 +255,37 @@ function frame(title,content,k='report',kind='panel'){
  d.classList.toggle('still7',!settings7().motion)
  d.classList.add('practiceDialog')
  d.setAttribute('aria-label',title)
- d.onclose=()=>{if(d.open)return;clearInterval(timer7);stopSound();generation++;d.classList.remove('practiceDialog');d.removeAttribute('aria-label');d.onclose=null;d.replaceChildren();begin=0;section=''}
+ d.onclose=()=>{if(d.open)return;dedicatedRail=dedicatedType=false;clearInterval(timer7);sounded8=null;stopSound();generation++;d.classList.remove('practiceDialog');d.removeAttribute('aria-label');d.onclose=null;d.replaceChildren();begin=0;section=''}
+ if(kind==='inGame'&&k==='letters'){
+  const q=round.queue[round.index], old=d.querySelector('.twRoom')
+  const same=old&&d.dataset.turn===q.id
+  const last=same?Number(old.dataset.n):q.used.length
+  const html='<section class="atlasPractice twRoom" data-n="'+q.used.length+'">'+content+'</section>'
+  if(d.open)d.innerHTML=html;else modal(html)
+  d.dataset.turn=q.id;d.focus({preventScroll:true})
+  if(!same){clearInterval(timer7);d.scrollTop=0}
+  if(last!==q.used.length)TypeDesk.strike(d,last>q.used.length?'back':q.tiles[q.used.at(-1)],q.used.length)
+  if(q.result)d.querySelector('.answerFoot').scrollIntoView({block:'nearest'})
+  return
+ }
+ if(kind==='inGame'&&k==='sentence'){
+  const q=round.queue[round.index]
+  const first=d.dataset.turn!==q.id||!d.querySelector('.nightLine')
+  if(first){
+   clearInterval(timer7)
+   const html='<section class="atlasPractice nightLine"></section>'
+   if(d.open)d.innerHTML=html;else modal(html)
+   d.dataset.turn=q.id
+   d.focus({preventScroll:true});d.scrollTop=0
+  }
+  const root=d.querySelector('.nightLine')
+  NightLine.draw(root,round,q,first)
+  if(first)NightLine.bind(root,q,list=>{
+   if(choosing||q.result||section!=='inGame'||round.queue[round.index]!==q)return
+   q.used=list;q.tip='';save();draw()
+  })
+  return
+ }
  const island=k;k=places7[k]||k
  const banner=`<div class="vista">${scene(k)}<div><small>拾 页　✦　${(kind==='mapBook'?'群 岛 航 线':(realms[island]?.[0]||places[k][0]))}</small><h2>${title}</h2></div>${button('close','×','aria-label="关闭"')}</div>`
  const html=`<section class="atlasPractice ${kind}" style="--tone:${places[k][5]}">${banner}<div class="logbook">${content}<p role="status" id="practiceNote"></p></div></section>`
@@ -222,6 +298,7 @@ function frame(title,content,k='report',kind='panel'){
  if(kind==='inGame'&&round.queue[round.index].result)d.querySelector('.answerFoot').scrollIntoView({block:'nearest'})
 }
 function menu(){
+ dedicatedRail=dedicatedType=false
  const resume=JSON.parse(localStorage.getItem(key())||'null'), marks=stamps()
  const path=Object.keys(realms).slice(0,6)
  const trail=path.map((k,i)=>button('play:'+k,scene(k)+`<span><b>${realms[k][0]}</b><em>${names[k]}　↗</em></span><i>${marks[k]?'✓':'0'+(i+1)}</i>`,'class="land"')).join('')
@@ -231,11 +308,11 @@ function menu(){
  <p class="caption">每轮最多 ${settings7().limit} 题，独立答对即可在本机集章。练习不影响复习时间。</p>`,'sentence','mapBook')
 }
 function replay(){
- const queue=round.queue.filter(q=>!q.result.ok||q.help).map(q=>({...q,id:id(),deadline:null,steps:0,tiles:shuffle(q.tiles),used:[],tip:'',help:false,synced:false,result:null}))
+ const queue=round.queue.filter(q=>!q.result.ok||q.help).filter((q,i,all)=>q.g!=='sentence'||all.findIndex(x=>x.g===q.g&&x.ref===q.ref)===i).map(q=>({...q,id:id(),repaired:false,deadline:null,inspect:null,mark:null,steps:0,tiles:shuffle(q.tiles),used:[],tip:'',help:false,synced:false,result:null}))
  if(queue.length)newRound(queue,round.mode)
 }
 function newRound(queue,mode){
- begin=0;round={session:id(),queue,index:0,points:0,streak:0,mode};save();draw()
+ begin=0;round={dedicatedRail,dedicatedType,session:id(),queue,index:0,points:0,streak:0,mode};save();draw()
 }
 // 小墨 · the puffin carrying the learner's letters.
 function puffin(mood='idle'){
@@ -267,8 +344,9 @@ function recap(){
  for(const q of queue)if(q.result.ok&&!q.help){marks[q.g]=true;earned.add(realms[q.g][0])}
  localStorage.setItem(badgeKey(),JSON.stringify(marks))
  localStorage.removeItem(key())
+ if(round.mode==='sentence')return frame('星轨列车 · 到站记录',NightLine.journal(round,miss),'sentence','recap')
  frame(miss?'靠岸，再看一眼':'满载而归',`<div class="summary">${puffin(miss?'think':'happy')}<b>${points} / ${queue.length}</b> 独立答对<p>${earned.size?'本轮印章　'+[...earned].join(' · '):'跟着提示练过的词，再独立试一次。'}</p></div>
- ${queue.map(q=>`<div class="reviewLine"><b>${q.left?'中英配对':E(q.word)}</b><span>${E(q.left?q.target.map(x=>x.join(' · ')).join('，'):q.meaning)}</span><em>${!q.result.ok?'再练':q.help?'有辅助':'✓ 独立'}</em></div>`).join('')}
+ ${queue.map(q=>`<div class="reviewLine"><b>${q.left?'中英配对':E(q.word)}</b><span>${E(q.g==='sentence'?q.target.join(' '):q.left?q.target.map(x=>x.join(' · ')).join('，'):q.meaning)}</span><em>${!q.result.ok?'再练':q.help?'有辅助':'✓ 独立'}</em></div>`).join('')}
  <div class="deckActions">${miss?button('retry','重练这 '+miss+' 题 →','class=solid'):button('play:auto','再来一轮 →','class=solid')}${button('menu','返回群岛')+button('report','看分析')}</div>`,'choice','recap')
 }
 
@@ -293,10 +371,16 @@ function make(w,g,words){
   q.target=s.split(/\s+/);if(q.target.length<3||q.target.length>12)return
   q.cue='还原词库原句 · '+word+' / '+meaning
  }else{
-  if(word.length<3)return
+  if(word.length<3&&!(g==='chunk'&&word==='go'))return
   const end=word.match(/(?:tion|ing|ness|ment|able|ful|less|ed|ly|er)$/i)?.[0]
   const cut=end&&word.length>end.length?word.length-end.length:Math.ceil(word.length/2)
   if(g==='chunk'){
+   const verb='go study try like come eat drink read watch play fly'.split(' ').includes(word)
+   if(verb||'box bus pen bag desk cup dog cat teacher student friend book apple day school'.split(' ').includes(word)){
+    const to=/[^aeiou]y$/.test(word)?word.slice(0,-1)+'ies':word+(/(s|x|ch|go)$/.test(word)?'es':'s'), rule=to.endsWith('ies')?'y → ies':to===word+'es'?'+ es':'+ s'
+    q.cue=(verb?'We '+word+'  →  She …':'one '+word+'  →  two …')
+    q.rule=word+' → '+to;q.explain=q.rule+'　'+rule;q.tiles=shuffle(['+ s','+ es','y → ies','原形']);q.target=[rule];return q
+   }
    const prefix=word.slice(0,cut),tail=word.slice(cut)
    q.cue=prefix+'___　·　'+meaning
    q.target=[tail]
@@ -304,7 +388,12 @@ function make(w,g,words){
    if(opts.length<3)return
    q.tiles=shuffle([tail,...opts.slice(0,3)])
   }else if(g==='parts'){
-   q.target=[word.slice(0,cut),word.slice(cut)]
+   const other=near.find(t=>/^[a-z]{3,7}$/i.test(t.word)&&[...word].some(c=>t.word.includes(c)))
+   if(other&&word.length<=9&&/^[a-z]+$/i.test(word)){
+    const at=[...word].findIndex(c=>other.word.includes(c))
+    q.cross={at,other:other.word,y:other.word.indexOf(word[at])}
+    q.target=[...word];q.target.splice(at,1)
+   }else q.target=[...word]
   }else q.target=[...word]
  }
  if(!q.tiles.length){
@@ -353,6 +442,7 @@ function draw(){
  selected=null
  if(!q)return recap()
  if(!begin){begin=Date.now();active=0}
+ if(q.g==='sentence')return frame('星轨列车 · 句子排序','','sentence','inGame')
  const multi=q.target.length>1&&!q.left,done=q.result,ans=q.used.map(i=>q.tiles[i])
  const tile=(t,i,side)=>{
   const picked=q.left?q.used.some(pair=>pair[side==='left'?0:1]===i):q.used.includes(i)
@@ -366,6 +456,7 @@ function draw(){
  const feedback=done?`<div role="status" class="${done.ok?'right':'wrong'}"><b>${done.ok?q.help?'借助提示完成':'✓　独立答对！':'再看一眼正确答案'}</b>　${E(solution)}${compare}</div>
  <div class="deckActions">${button('next',q.synced?(index+1===queue.length?'查看结算':'下一题 →'):'保存并继续','class="solid"')}${q.left||q.g==='court'?'':button('listen','听读')+(q.exampleText?button('wordExample','词库例句'):'')+button('example',q.aiRetry?'重新生成 · 计费':q.example?'查看例句':'AI 例句')+button('verify','收录例句')}</div>`:
  `<div class="deckActions">${button('hint','提示')+button('skip','记不得了')+(multi?button('undo','撤回',ans.length?'':'disabled')+button('check',({letters:'压印',sentence:'发车',parts:'点亮花窗'})[q.g]||'确认','class="solid" '+(q.used.length!==q.tiles.length?'disabled':'')):'')}</div>`
+ if(q.g==='letters')return frame("机械打字机",TypeDesk.game(q,round,button,feedback),q.g,"inGame")
  frame(names[q.g],`<div class="leg"><b>${index+1} / ${queue.length}</b><progress max="${queue.length}" value="${index+Number(!!done)}"></progress><b>✦ 连对 ${streak}</b></div>
  <div class="taskBody"><div class="pilot">${puffin(done?done.ok?'happy':'think':'idle')}<span>${done?done.ok?q.help?'下次试着不看提示。':streak>1?'连续答对 '+streak+' 题啦！':'这封信送到了！':q.g==='sentence'?'对照原句，看看词序。':'没关系，结算时可以再练。':realms[q.g][1]}</span></div>${stage7(q,board)}</div>
  <div class="answerFoot"><p id="hintText">${E(q.tip||'')}</p>${feedback}</div>`,q.g,'inGame')
@@ -395,9 +486,15 @@ async function finish(q,ok){
  q.tip='';q.result={session:round.session,id:q.id,word:q.ref,game:q.g,ok,assisted:q.help,seconds:Math.min(600,Math.round(active/1000))}
  if(ok&&!q.help){round.points++;round.streak++}else round.streak=0
  save();draw()
- chimeIsland(ok)
- if(ok)celebrate()
- if(settings7().read&&!q.left)pronounce(q.g==='sentence'?q.target.join(' '):q.word)
+ if(q.g==='sentence'){
+  const root=dialog().querySelector('.nightLine')
+  if(!ok)chimeIsland(false)
+  if(settings7().read)NightLine.read(q,root,.92,root.querySelector('[data-lab=listen]'))
+ }else{
+  chimeIsland(ok)
+  if(ok)celebrate()
+  if(settings7().read&&!q.left)pronounce(q.word)
+ }
  const token=generation
  await sync(q)
  if(token===generation){
@@ -408,13 +505,23 @@ async function finish(q,ok){
 async function play(a,n,b){
  const q=round.queue[round.index]
  const token=generation
+ if(a==='broadcast'||a==='half'){
+  if(!q.result){
+   q.help=true;save()
+   const label=dialog().querySelector('[data-lab=broadcast]')
+   label.lastChild.textContent=' 听原句 · 已辅助'
+  }
+  return NightLine.read(q,dialog().querySelector('.nightLine'),a==='half'?.6:.95,b)
+ }
+ if(a==='request')return pronounce(q.cue)
+ if(a==='narrate')return pronounce(q.passage.match(/[^.!?]+[.!?]?/g)[n],{el:b})
+ if(a==='inspect'&&!q.result){q.inspect=n;q.help=true;const t=q.tiles[n],i=[...t].findIndex((x,j)=>x!==q.word[j])
+  q.diff=t===q.word?'拼写相符':i<0?'还缺 '+(q.word.length-t.length)+' 个字母':'第 '+(i+1)+' 位不同，对照 '+(q.word[i]||'词尾');save();return draw()}
+ if(a==='mark'&&!q.result){q.mark=q.mark===n?null:n;save();return draw()}
  if(a==='next'){stopSound();await sync(q);if(token!==generation)return;round.index++;begin=0;if(round.index<round.queue.length)save();return draw()}
  if(a==='hear'||a==='slow')return pronounce(q.word,{rate:a==='slow'?.58:.95})
  if(a==='listen'){
-  if(q.g==='sentence'){
-   const ref=dialog().querySelector('.answerFoot [role=status]'),track=examTrack53(ref)[0]
-   if(track)return pronounce(track.text,{words:track.words,el:b})
-  }
+  if(q.g==='sentence')return NightLine.read(q,dialog().querySelector('.nightLine'),.92,b)
   return pronounce(q.word)
  }
  if(a==='back')return draw()
@@ -437,6 +544,7 @@ async function play(a,n,b){
   save();if(token===generation)draw();return
  }
  if(q.result)return
+ if(q.g==='sentence'&&['tile','undo','remove'].includes(a))q.tip=''
  if(a==='skip')return finish(q,false)
  if(a==='left'){selected=n;document.querySelectorAll('[data-lab^="left:"]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));return}
  if(a==='tile'&&q.left){
@@ -444,7 +552,11 @@ async function play(a,n,b){
   if(!q.target.some(([w,m])=>q.left[selected]===w&&q.tiles[n]===m)){q.help=true;b.classList.add('miss');setTimeout(()=>b.classList.remove('miss'),480);save();throw Error('配对不正确，再想想。')}
   q.tip='';q.used.push([selected,n]);if(q.used.length===q.tiles.length)return finish(q,true)
  }else if(a==='tile'){
-  if(q.target.length===1){q.used=[n];return finish(q,q.tiles[n]===q.target[0])}
+  if(q.target.length===1){
+   if(q.correct&&q.mark!=null&&q.tiles[n]==='需修改'&&q.target[0]==='需修改'&&q.cue.split(' ')[q.mark]===q.correct.split(' ')[q.mark]){
+    q.tip='判断正确，但圈出的词没有错。找找与主语不搭配的动词。';q.help=true;save();return draw()
+   }
+   q.used=[n];return finish(q,q.tiles[n]===q.target[0])}
   q.used.push(n)
  }else if(a==='remove')q.used.splice(n,1)
  else if(a==='undo')q.used.pop()
@@ -512,9 +624,9 @@ function gardenView(){
  const levels=['未学','已接触','初步认识','稳定识别','语境掌握','主动回忆']
  const list=garden7.map((w,i)=>[w,i]).filter(([w])=>level7<0||+w.mastery===level7)
  const marks=stamps()
- frame('词汇花园',`<p>收藏 · 本机曾独立完成的场景</p><div class=badges7>${Object.keys(realms).map(k=>`<span class="${marks[k]?'lit':''}">${marks[k]?'✦':'◇'} ${realms[k][0]}</span>`).join('')}</div>
+ frame('词汇花园',`<details class=stamps8><summary>我的收藏　·　已独立完成 ${Object.keys(realms).filter(k=>marks[k]).length} 个场景</summary><div class=badges7>${Object.keys(realms).map(k=>`<span class="${marks[k]?'lit':''}">${marks[k]?'✦':'◇'} ${realms[k][0]}</span>`).join('')}</div></details><nav class=levels8>
  ${button('level7:-1','全部')+levels.map((s,i)=>button('level7:'+i,'L'+i+' '+s,'aria-pressed="'+(level7===i)+'"')).join('')}
- <p>当前筛选 ${list.length} 词。植物按正式掌握等级生长，点开查看各能力。</p><div class=trees7>${list.slice(0,300).map(([w,i])=>button('plant7:'+i,`<i>${['·','♧','♣','❧','✾','❀'][w.mastery]||'·'}</i><b>${E(w.word)}</b><small>L${w.mastery} · ${E(w.meaning)}</small>`)).join('')}</div>${list.length>300?'当前展示前 300 个，完整列表见个人词库。':''}`,'chunk','garden7')
+ </nav><p>当前筛选 ${list.length} 词。植物按正式掌握等级生长，点开查看各能力。</p><div class=trees7>${list.slice(0,300).map(([w,i])=>button('plant7:'+i,`<i>${atelier.flower(+w.mastery||0,i)}</i><b ${w.word.length>11?"data-long":""}>${E(w.word)}</b><small>L${w.mastery} · ${E(w.meaning)}</small>`)).join('')}</div>${list.length>300?'当前展示前 300 个，完整列表见个人词库。':''}`,'chunk','garden7')
 }
 const routes7=new Set(['probe7','probeConfirm7','follow7','exam','subject7','topic7','paper7','fix7','garden','level7','plant7','plantPlay','prefs7','save7','ledger7','handoff7','clipboard7','preset7','weakTopic','map7'])
 let current7
@@ -570,7 +682,7 @@ async function handle7(a,v,b){
   const d=new FormData(f),exclude=d.getAll('exclude')
   if(exclude.length===6)throw Error('混合训练至少保留一个场景。')
   await api('study/plan',{dailyNew:+d.get('dailyNew'),dailyMinutes:+d.get('dailyMinutes'),fatigue:d.has('fatigue')})
-  localStorage.setItem(prefix+'journey7',JSON.stringify({limit:+d.get('limit'),seconds:+d.get('seconds'),guide:d.has('guide'),motion:d.has('motion'),read:d.has('read'),exclude}))
+  localStorage.setItem(prefix+'journey7',JSON.stringify({limit:+d.get('limit'),seconds:+d.get('seconds'),autoAudio:d.has('autoAudio'),guide:d.has('guide'),motion:d.has('motion'),read:d.has('read'),exclude}))
   if(token===generation){dialog().close();toast('已保存学习偏好');if(page===10)await go(10)}return
  }
  if(a==='prefs7'){
@@ -581,7 +693,7 @@ async function handle7(a,v,b){
   frame('学习与场景偏好',`<form id=plan7><div class=grid7>
   ${pane7('快速预设 · 保存后生效',['零基础','日常','考前复习','轻松'].map((x,i)=>button('preset7:'+i,x)).join('')+'<p>预设调整每日新词、时间及每轮题数。0 个新词表示只复习。</p>')}
   ${pane7('个人学习计划 · 同步到服务端',field('dailyNew','每日新词',s.dailyNew,0,100)+field('dailyMinutes','每日分钟',s.dailyMinutes,5,180)+toggle('fatigue','启用疲劳保护',s.fatigue))}
-  ${pane7('本机互动偏好',field('limit','每轮最多题数',o.limit,1,12)+field('seconds','时光挑战每题秒数',o.seconds,5,120)+toggle('guide','显示小墨',o.guide)+toggle('motion','开启动效',o.motion)+toggle('read','答后朗读',o.read))}
+  ${pane7('本机互动偏好',field('limit','每轮最多题数',o.limit,1,12)+field('seconds','时光挑战每题秒数',o.seconds,5,120)+toggle('autoAudio','听力题自动播放',o.autoAudio)+toggle('guide','显示小墨',o.guide)+toggle('motion','开启动效',o.motion)+toggle('read','答后朗读',o.read))}
   ${pane7('混合练习中跳过',Object.keys(realms).slice(0,6).map(k=>`<label><input type=checkbox name=exclude value="${k}" ${o.exclude.includes(k)?'checked':''}>${names[k]}</label>`).join(''))}</div>${button('save7','保存偏好','class="solid full"')}</form>`,'ai','charts7')
  }
 }
@@ -660,18 +772,30 @@ async function adjust(kind){
 
 document.addEventListener('click',async ev=>{
  const b=ev.target.closest('[data-lab]');if(!b)return
+ if(b.closest('.nightLine')?.blockRailClick?.(ev)){ev.preventDefault();ev.stopImmediatePropagation();return}
  ev.preventDefault();ev.stopImmediatePropagation()
  const [a,v]=b.dataset.lab.split(':')
  const actionGeneration=generation
- if(a==='close'){generation++;dialog().close();return}
+ if(a==='twSound'){ls.chime5=ls.chime5==='yes'?'no':'yes';b.textContent=ls.chime5==='yes'?'音效开':'音效关';return}
+ if(a==='close'){dedicatedRail=dedicatedType=false;generation++;dialog().close();return}
  if(choosing)return
  choosing=true
  const loading=setTimeout(()=>{if(b.isConnected){b.setAttribute('aria-busy','true');b.disabled=true}},180)
  try{
   if(routes7.has(a))return await handle7(a,v,b)
   if(a==='guide')guide(+v)
-  else if(a==='menu'){if(!b.closest('dialog')||section!=='mapBook')focusWords=null;menu()}
+  else if(a==='menu'){dedicatedRail=dedicatedType=false;if(!b.closest('dialog')||section!=='mapBook')focusWords=null;menu()}
   else if(a==='formal'){dialog().close();browsing=false;await go(10)}
+  else if(a==='railRead')return pronounce(round.queue[+v].target.join(' '),{el:b})
+  else if(a==='railRepair'){
+    const prior=round.queue[round.index]
+    if(prior?.g!=='sentence'||!prior.result||prior.result.ok||prior.repaired)return
+    await sync(prior)
+    if(actionGeneration!==generation)return
+    prior.repaired=true
+    const next={...prior,id:id(),steps:0,tip:'',help:true,result:null,synced:false,used:[...prior.used]}
+    round.queue.splice(++round.index,0,next);begin=0;save();draw()
+  }
   else if(a==='retry')replay()
   else if(a==='recent'){focusWords=new Set(JSON.parse(b.dataset.words));menu()}
   else if(a==='weak'){
@@ -713,7 +837,21 @@ document.addEventListener('click',async ev=>{
   else if(a==='discard')frame('放弃这轮航程？','<p>已同步的作答保留，未同步的进度会丢失。</p>'+button('menu','保留进度','class=solid')+button('abandon','放弃本轮'))
   else if(a==='abandon'){localStorage.removeItem(key());menu()}
   else if(a==='resume'){round=JSON.parse(localStorage.getItem(key()));draw()}
-  else if(a==='play')await start(v)
+  else if(a==='typeDirect'||(a==='play'&&v==='letters'&&localStorage.getItem(prefix+'type-room-v1'))){
+   focusWords=null;dedicatedRail=false
+   const current=JSON.parse(localStorage.getItem(prefix+'practice-v1')||'null')
+   dedicatedType=current?.mode!=='letters'&&!!(current||localStorage.getItem(prefix+'type-room-v1'))
+   const saved=JSON.parse(localStorage.getItem(key())||'null')
+   if(saved){round=saved;round.dedicatedType=dedicatedType;begin=0;draw()}else await start('letters')
+  }
+  else if(a==='railDirect'||(a==='play'&&v==='sentence'&&localStorage.getItem(prefix+'night-line-v1'))){
+   focusWords=null
+   const current=JSON.parse(localStorage.getItem(prefix+'practice-v1')||'null')
+   dedicatedType=false;dedicatedRail=current?.mode!=='sentence'&&!!(current||localStorage.getItem(prefix+'night-line-v1'))
+   const saved=JSON.parse(localStorage.getItem(key())||'null')
+   if(saved){round=saved;round.dedicatedRail=dedicatedRail;begin=0;draw()}else await start('sentence')
+  }
+  else if(a==='play'){if(dedicatedRail&&v!=='sentence')menu();else await start(v)}
   else await play(a,+v,b)
  }catch(e){const note=document.querySelector('#practiceNote');if(note){note.textContent=(section==='inGame'&&round.queue[round.index]?.result&&!round.queue[round.index].synced?'已保存在本机。联网后点「保存并继续」重试。 ':'')+e.message;note.scrollIntoView({block:'nearest'})}else toast(e.message)}
  finally{clearTimeout(loading);b.removeAttribute('aria-busy');b.disabled=false;choosing=false}
@@ -756,7 +894,7 @@ function release(e){
  const target=hit?.closest('[data-lab^="tile:"]:enabled')
  if(!q||q.result||choosing)return
  if(side==='left'&&target){tile.click();setTimeout(()=>{if(target.isConnected)target.click()},0)}
- else if(q.g==='chunk'&&hit?.closest('.apparatus h3'))tile.click()
+ else if(['letter','town','chunk'].includes(q.g)&&hit?.closest('.apparatus h3,.parcel8'))tile.click()
  else if(dest&&side!=='left'&&q.target.length>1){
   const item=side==='remove'?q.used.splice(+i,1)[0]:+i
   const place=hit.closest('[data-lab^="remove:"]')

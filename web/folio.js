@@ -75,6 +75,9 @@ function paint4(r){
  saveRound(r)
  if(page!==10)return
  $('#view').innerHTML=scene(r);$('#view').scrollTop=0;focusGap();resumeFocus()
+ const listen=document.querySelector('#view [data-a="fxListen"]')
+ if(listen&&!r.lock&&JSON.parse(localStorage.getItem(prefix+'journey7')||'{}').autoAudio!==false)
+  setTimeout(()=>{if(listen.isConnected&&!document.hidden&&!document.querySelector('dialog[open]'))listen.click()},180)
 }
 function radio4(){
  return '<div class=radio4><div class=radioBrand>ATLAS　<span>SHORTWAVE</span>　● 07</div><div class=dial4><i></i>88　 92　 96　 100　 104　 108</div><div class=receiver><div class=grille></div><div>'+btn('▶','fxListen','knob','aria-label="正常播放"')+btn('慢放','fxSlow','knob')+'</div></div><small id=soundStatus role=status>转动旋钮，接收单词</small></div>'
@@ -88,20 +91,14 @@ function table4(q,w,lock){
   return btn('<em>'+stamps[j]+'</em><b>'+E(x==='-'?'静音':x)+'</b><i>'+(j+1)+'</i>','fxPick:'+j,'handCard '+(lock?(yes?'win4':lock.pick===j?'lose4':''):'') ,'style="--arc:'+d*9+'deg;--lift:'+Math.round(d*d*14)+'px;--wait:'+j*45+'ms" '+(lock||audio&&!q.heard?'disabled':''))
  }).join('')+'</div></div></div></div>'
 }
-function paper4(r,q,w){
- const blocked=r.lock||q.kind==='听写'&&!q.heard?'disabled':''
- const paper='<div class=proof4><small>'+(q.kind==='听写'?'收听记录　/　SIGNAL LOG':'默写簿　/　CLOSED BOOK')+'</small>'+(q.kind==='听写'?'':'<h2>'+E(w.meaning)+'</h2>')+'<input id=transcript autocomplete=off autocorrect=off autocapitalize=off spellcheck=false maxlength=64 placeholder="写下英文单词" aria-label="英文答案" value="'+E(r.text)+'" '+blocked+'>'+(r.lock?'<b class=seal4>'+(r.lock.ok?'核对通过':'待校对')+'</b>':'')+'</div>'
- if(q.kind==='听写')return '<div class=station>'+radio4()+paper+'</div>'
- if(!q.mask)return typewriter5(paper)
- return '<div class=press4><div class=metal><small>拾页字模厂　✣　TYPE PRESS　/　Nº '+serial(r.index)+'</small><h2>'+E(w.meaning)+'</h2><div class=types4>'+[...w.word].map((c,j)=>q.mask.includes(j)?'<input class="gapLetter '+(r.lock?.bad.includes(j)?'miss4':'')+'" aria-label="第 '+(j+1)+' 个字母" data-pos="'+j+'" maxlength=1 value="'+E(r.typed[j])+'" autocomplete=off autocapitalize=off '+blocked+'>':'<span>'+E(c)+'</span>').join('')+'</div><div class=rollers></div>'+btn('压印 ↵','fxCheck','lever5',blocked)+(r.lock?.ok?'<div class=print5>'+E(w.word)+'</div>':'')+'</div></div>'
-}
+function paper4(r,q,w){return TypeDesk.formal(r,q,w)}
 function scene(r){
  if(r.phase==='receipt')return receipt4(r)
  if(r.phase==='deal')return '<div class=work4 data-round='+r.round+' data-step='+r.index+'>'+scenesTop(r,'认识新词')+deal4(r)+'</div>'
  const q=r.queue[0],w=r.words[q.i],lock=r.lock
  const tools=[0,1,2,3,5].map((v,i)=>btn(['字母','音标','拼读','朗读','跟读'][i],'fxTool:'+v,'link')).join('')
  const actions=lock?split('<div role=status><b>'+E(lock.ok?'✓ '+(lock.reason||'正确'):'重新核对 · '+lock.error)+'</b>　'+E(w.word+'　'+w.meaning)+' '+(lock.diff||'')+'</div>'+row(!lock.ok&&!q.retry&&r.history.length+r.queue.length<240?btn('订正','fxFix'):'',)+btn(r.queue.length===1?'查看结算 →':r.queue[1].stage!==q.stage?'下一阶段 →':'下一题 →','fxNext','primary')):
- split(row(btn(q.guess?'✓ 猜的':'猜的','fxGuess',q.guess?'active':'')+btn('想不起来','nxUnknown')+btn('暂时搁置','fxSkip','link'))+row(tools)+(q.opts||q.labels||q.mask?'':btn('核对 ↵','fxCheck','primary',q.kind==='听写'&&!q.heard?'disabled':'')))
+ split(row(btn(q.guess?'✓ 猜的':'猜的','fxGuess',q.guess?'active':'')+btn('想不起来','nxUnknown')+btn('暂时搁置','fxSkip','link'))+row(tools))
  return '<div class="work4 '+(lock?(lock.ok?'success4':'wrong4'):'')+'" data-round='+r.round+' data-step='+r.index+'>'+scenesTop(r,q.kind+(q.retry?' · 强化':q.help?' · 已提示':q.study?' · 初识练习':q.simple?' · 选项不足，改为输入':''))+(q.opts||q.labels?table4(q,w,lock):paper4(r,q,w))+'<div class=actions4>'+actions+'</div></div>'
 }
 function diff4(a,b){
@@ -289,7 +286,7 @@ async function folioAction(a,v,b){
     const state=readRound()
     if(!ok||!ref.isConnected||state?.round!==uid||state.lock)return
     state.queue[0].heard=true;saveRound(state)
-    ref.querySelectorAll('.handCard,#transcript,[data-a=fxCheck]').forEach(el=>el.disabled=false);resumeFocus()
+    ref.querySelectorAll('.handCard,#transcript,.twKey,.twLever,[data-a=fxCheck]').forEach(el=>el.disabled=false);resumeFocus()
    });return
   }
   if(r.lock)return

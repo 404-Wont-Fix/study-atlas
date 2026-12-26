@@ -14,9 +14,6 @@ function deal4(r){
  return btn('<span class=drift54><span class=cardCore><span class=face4><em>'+serial(j+page*size)+' '+stamps[j%4]+'</em><b>'+E(t.word)+'</b><small>'+E(lesson(t).ipa)+'</small><i>'+(r.seen.includes(i)?'✓ 已看':'翻面')+'</i></span><span class="face4 back4"><em>'+stamps[j%4]+'</em><b>'+E(t.meaning)+'</b><small>'+E(lesson(t).pos)+'</small><i>↶ '+E(t.word)+'</i></span></span></span>','fxFlip:'+i,'dealCard '+(r.flips.includes(i)?'turned ':'')+(r.seen.includes(i)?'seen4 ':'')+(i===r.last&&r.flips.includes(i)&&pinReadingCard()?'lead5':''),'aria-pressed="'+r.flips.includes(i)+'" style="--origin:'+(-d*1)+';--angle:'+d*6+'deg;--lift:'+d*d*8+'px;--wait:'+j*65+'ms"')
  }).join('')+'</div></div><footer class=handInfo5>'+split('<b>第 '+(page+1)+' / '+Math.ceil(r.newIds.length/8)+' 批　已浏览 '+r.seen.length+' / '+r.newIds.length+'</b>'+(page?btn('‹ 上一批','fxHand:'+(page-1)):'')+(w?'<div>'+btn(voice5+' '+E(w.word),'fxSay')+'<span class=gloss59>'+E([x.ipa,x.pos,w.meaning,x.guide,w.example].filter(Boolean).join(' · '))+'</span></div>':'<div><span class=gloss59>逐张翻开卡片，听读并记住释义。</span></div>')+(r.newIds.length>(page+1)*size?btn('下一批 ›','fxHand:'+(page+1)):'')+btn('确认收牌 →','fxCollect','primary',complete51(r)?'':'disabled'))+'</footer>'
 }
-function typewriter5(paper){
- return '<div class=manuscript><div class=writer5>'+paper+'<div class=spool5></div><div class=keys5><small>✦　 A T L A S　　Nº 07　 ✦</small>'+['qwertyuiop','asdfghjkl','zxcvbnm'].map((s,i)=>'<div>'+[...s].map(c=>btn(c.toUpperCase(),'nxKey:'+c)).join('')+(i===2?btn('⌫','nxKey:back')+btn('↵','nxKey:enter'):'')+'</div>').join('')+'</div></div></div>'
-}
 function receipt4(r){
  const rows=r.history.filter(e=>e.kind!=='初识'),weak=weak4(r),words=[...new Set(r.history.map(x=>x.id))].map(id=>r.words.find(w=>w.id===id)),fresh=words.filter(w=>r.history.some(e=>e.id===w.id&&(e.fresh??(e.kind==='初识')))).length
  const incomplete=r.queue.length>(r.lock?1:0)||r.seen.length<r.newIds.length
@@ -44,13 +41,6 @@ function chimeIsland(ok){
  })
  }
 }
-document.addEventListener('input',e=>{
- if(e.target.id!=='transcript'||!$('.writer5'))return
- $('.writer5').style.setProperty('--travel',Math.min(14,e.target.value.length)*-.45+'%')
- const c=e.inputType==='deleteContentBackward'?'back':e.target.value.slice(-1).toLowerCase()
- if(/^(back|[a-z])$/.test(c))$('[data-a="nxKey:'+c+'"]')?.animate([{transform:'translateY(5px)',background:'#bc7438'},{}],150)
-})
-
 // The fan owns its resting order. Pointer previews never mutate it until the
 // opposite end is reached. Motion reads the same fixed slots but cannot set ranks.
 ;(()=>{

@@ -65,7 +65,9 @@ try:
    l('[data-a=fxDone]').wait_for()
    assert t.evaluate('readRound().events.length===0&&readRound().history.some(e=>e.retry)&&!readRound().history.some(e=>e.solo)')
    snap('complete');click('fxDone')
-   click('fxPlan');click('nxScope:all');click('nxForward');click('nxForward');click('nxPreset:1');click('nxPreview');click('nxLaunch')
+   # The introduction stage now deals only unseen words.
+   t.evaluate("""async()=>{for(const [word,meaning] of [['tea','茶'],['milk','牛奶'],['pen','笔']])await api('word',{action:'create',word,meaning});await go(10)}""")
+   click('fxPlan');click('nxScope:fresh');click('nxForward');click('nxForward');t.get_by_role('button',name='只看卡片',exact=True).click();click('nxPreview');click('nxLaunch')
    for i in range(3):click('fxFlip:'+str(i))
    click('fxCollect');l('.album5').wait_for();snap('intro');print('Journey passed')
 

@@ -986,14 +986,20 @@ async function wordAction(a,i,b){
  if(a==='wcFind'||a==='wcClear'){wordTerm=a==='wcClear'?'':$('#wordSearch').value.trim();wordPage=0;return go(10)}
  if(a==='wcAdd'||a==='wcEdit'){
   const w=a==='wcEdit'?ledger[i]:null
-  return modal('<h2>'+(w?'编辑单词':'手动加词')+'</h2><div class=editSheet><label>英文单词<input id=editWord maxlength=48 value="'+E(w?.word)+'" placeholder="student"></label><label>中文释义<input id=editMeaning maxlength=160 value="'+E(w?.meaning)+'" placeholder="学生"></label><label>例句（选填）<textarea id=editExample maxlength=240>'+E(w?.example)+'</textarea></label>'+(w?'<small>修改拼写将重置此词进度。只改释义、例句或字母大小写会保留进度。</small>':'')+'</div>'+split(btn('取消','close')+btn('保存','wcSave:'+(w?i:-1),'primary')))
+  return modal('<h2>'+(w?'编辑单词':'手动加词')+'</h2><div class=editSheet><label>英文单词<input id=editWord maxlength=48 value="'+E(w?.word)+'" placeholder="student"></label><label>中文释义<input id=editMeaning maxlength=160 value="'+E(w?.meaning)+'" placeholder="学生"></label><label>插画 · 本机（选填）<select id=editIcon><option value="">随单词自动匹配</option>'+Object.keys(atelier.shapes).map(k=>'<option value="'+k+'" '+(w&&k===localStorage.getItem(prefix+'art8:'+w.word.toLowerCase())?'selected':'')+'>图案 · '+k+'</option>').join('')+'</select></label><details><summary>自定义图标 · SVG 路径</summary><label>100 × 100 坐标，仅填 path 的 d 属性，留空则使用上方图标<textarea id=editPath maxlength=2400>'+E(path8(w?.word||''))+'</textarea></label></details><label>例句（选填）<textarea id=editExample maxlength=240>'+E(w?.example)+'</textarea></label>'+(w?'<small>修改拼写将重置此词进度。只改释义、例句或字母大小写会保留进度。</small>':'')+'</div>'+split(btn('取消','close')+btn('保存','wcSave:'+(w?i:-1),'primary')))
  }
  if(a==='wcSave'){
   const w=ledger[i],word=$('#editWord').value.trim(),meaning=$('#editMeaning').value.trim(),example=$('#editExample').value.trim()
+  const geometry=$('#editPath').value.trim(),chosen=$('#editIcon').value
+  if(geometry&&!valid8(geometry))return toast('请仅填写合法的 SVG path 路径，以 M 或 m 起始')
   const reset=!!w&&w.word.toLowerCase()!==word.toLowerCase()
   if(reset&&!confirm('确认修改拼写并重置该词的练习进度？'))return
   b.disabled=true
   try{await api('word',{action:w?'edit':'create',id:w?.id,tries:w?.tries,word,meaning,example,reset})
+    try{
+      localStorage.setItem(prefix+'art8:'+word.toLowerCase(),chosen)
+      localStorage.setItem(prefix+'path8:'+word.toLowerCase(),geometry)
+    }catch{toast('单词已保存，但本机没有足够空间保存插画')}
     $('dialog').close();wordTerm='';wordPage=0;await go(10);toast('词条已保存')
   }finally{b.disabled=false}
   return

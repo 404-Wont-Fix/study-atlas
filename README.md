@@ -1,4 +1,8 @@
-> **当前版本 7.0.0-rc.1**　[万象书境与升级说明](RELEASE-7.md) · [GPT 教学快速通道](web/ai/study-atlas/references/quick7.md) · [测试清单](verification/v7.txt)
+> **网页端 8.1**　[星轨列车使用与测试](RELEASE-8.1.md)
+
+> **网页端 8.0 RC1**　[轻量互动场景和测试说明](RELEASE-8.md)
+
+> **API 基线 7.0.0-rc.1**　[万象书境与升级说明](RELEASE-7.md) · [GPT 教学快速通道](web/ai/study-atlas/references/quick7.md) · [测试清单](verification/v7.txt)
 
 # 拾页 · Study Atlas
 

@@ -1,0 +1,173 @@
+/* 拾页通信社 · 08 */
+html body dialog.practiceDialog:has(.twRoom){inset:0;margin:0;padding:0;width:100vw;max-width:none;height:100dvh;max-height:none;border-radius:0;border:none;background:#291a15;overflow:auto}
+html body .work4:has(.twStage),html body .twRoom.atlasPractice{
+ --brass:linear-gradient(#784522,#efc481 15%,#ffe4a3 28%,#bc8046 63%,#714020 86%,#d2a76a);
+ --nickel:linear-gradient(#221e1b,#b7ad92 23%,#fff6df 36%,#595345 65%,#272520 85%,#a69880);
+ --rim:linear-gradient(138deg,#ffe8ac,#986331 31%,#fddc92 54%,#925129 76%,#f0c280);
+ --wood:radial-gradient(ellipse at 46% 32%,transparent 16%,#13090550 66%,#110a09c7),url("grain.svg"),repeating-linear-gradient(95deg,#210e08ab 0,#e39d681f 2px,transparent 4px 16vw),repeating-linear-gradient(95deg,#5c2c1b33 0 1px,transparent 2px 5px),linear-gradient(115deg,#5c3122,#aa6540 46%,#52291f);
+ background:var(--wood);display:flex;flex-direction:column;align-items:stretch;min-height:100dvh;height:auto;max-height:none;overflow:clip;padding:0;gap:0;isolation:isolate;color:#ffebc8;width:100%;max-width:none
+}
+html body .twRoom .twHead,html body .twRoom .twFoot{background:#201611ab;display:flex;align-items:center;justify-content:space-between;padding:10px max(4vw,(100vw - 1280px)/2);gap:12px;flex-wrap:wrap;border-block:1px solid #f3c48a44;color:#ffe8c4;font:600 15px/1.5 system-ui;backdrop-filter:blur(12px);z-index:2}
+.twHead b{font:700 21px Georgia,serif;letter-spacing:.12em}
+.twHead small{font:700 11px Georgia;color:#efbf79}
+.twHead>div,.twRoom .twFoot .deckActions{display:flex;gap:8px;flex-wrap:wrap;margin:0;align-items:center}
+.twRoom .twHead button,.twRoom .twFoot button{border:1px solid #ffe5bd60;color:#ffebcd;padding:7px 15px;border-radius:10px;background:#f7d29e10;min-height:40px;box-shadow:0 3px #25150e;white-space:nowrap}
+.twRoom .twHead button:hover,.twRoom .twFoot button:hover,.twRoom .twFoot .solid{background:linear-gradient(#ffe5ae,#e0a661);color:#3c1b14}
+.twRoom .twFoot .solid{order:5}
+.twRoom #hintText:empty,.twRoom #practiceNote:empty{display:none}
+.twRoom #hintText:not(:empty),.twRoom #practiceNote:not(:empty){background:#ffe5ba;color:#402010;padding:6px 14px;margin:0;border-radius:8px}
+.twRoom #hintText:not(:empty)+span{display:none}
+.twRoom .twFoot [role=status]{margin:0;padding:8px 14px}
+.twStage,.twStage *{box-sizing:border-box}
+.twStage{position:relative;flex:1;display:grid;place-items:center;padding:clamp(14px,2.8vh,36px) 0;isolation:isolate;font:16px Georgia,serif}
+.twStill{position:absolute;inset:0;pointer-events:none;z-index:-1}
+.twMail,.twLedger,.twPen,.twCoffee{position:absolute;box-shadow:2px 4px 6px #1c0f09ad,10px 20px 30px #261408a6}
+.twMail{width:25vw;height:16vw;left:-7vw;top:14%;background:linear-gradient(#e9dab7,#fff7db) padding-box,repeating-linear-gradient(45deg,#a64730 0 1vw,#efe7cd 1vw 2vw,#224857 2vw 3vw,#efe7cd 3vw 4vw) border-box;border:.52vw solid transparent;rotate:-16deg;color:#785437;text-align:center}
+.twMail i{position:absolute;right:5%;top:9%;background:radial-gradient(circle,#fff2c270,transparent 62%),#286353;color:#ffdfa2;font:italic 2.5vw/4vw Georgia;border:.3vw double #dfd1a9;outline:.2vw dashed #477663;width:4vw}
+.twMail b{position:absolute;left:30%;top:11%;font:700 1vw monospace;padding:.4vw;border:2px solid #895939}
+.twMail em{display:block;padding-top:33%;font:italic 1.6vw Georgia}
+.twPen{height:21vw;width:1.65vw;background:linear-gradient(90deg,#080e0e,#26433f 29%,#75938b 35%,#112321 53%,#030d0b 93%,#38594e);border-radius:70% 70% 25% 25%;left:10%;bottom:4%;rotate:24deg;border-block:.4vw solid #dda868}
+.twPen:after{content:"";position:absolute;inset:64% 0 auto;height:1vw;background:var(--brass)}
+.twPen:before{content:"";position:absolute;inset:100% 7% auto;height:3vw;background:var(--rim);clip-path:polygon(10% 0,90% 0,100% 29%,50% 100%,0 29%)}
+.twCoffee{right:3%;top:7%;height:15vw;aspect-ratio:1;rotate:32deg;border-radius:50%;background:radial-gradient(circle at 47% 43%,#f5dca027,transparent 28%),radial-gradient(circle,#25110b 40%,#793913 46%,#b87841 48%,#96785b 49%,#efe2c3 51%,#fff5d5 54%,#806a55 55%,#645043 56%,#e8d9bc 62%,#f3e3c6 67%,#a38151 68%,#f5e7ce 69%)}
+.twCoffee:before{content:"";position:absolute;right:-5%;top:42%;width:15%;height:14%;border:.72vw solid #efdfbb;border-left:0;border-radius:0 60% 60% 0;filter:drop-shadow(4px 5px 2px #31180588)}
+.twLedger{background:linear-gradient(80deg,#392321,#6b3025 8%,#371511 10%,#7c3328 12%,#602821);right:-8%;bottom:-12%;rotate:13deg;width:22vw;height:26vw;outline:double .26vw #daa55b;outline-offset:-1.24vw;color:#ffcc82;letter-spacing:.2em;font:1.6vw/2 Georgia;text-align:center;padding-top:6vw;border-radius:1vw}
+.twMachine{position:relative;width:min(94vw,121vh,1080px);container-type:inline-size;filter:drop-shadow(0 12px 7px #150d09bc) drop-shadow(6px 24px 23px #210d0ac2);text-align:center}
+.twPlaten{position:absolute;top:11cqw;left:3%;right:3%;height:10cqw;background:linear-gradient(#131212,#53483b 6%,#151515 18%,#44403a 47%,#111 70%);border:2px solid #332a21;border-radius:1.4cqw;box-shadow:0 .3cqw #b98e57}
+.twPlaten:before,.twPlaten:after{content:"";position:absolute;top:20%;left:-3%;width:4%;height:63%;border-radius:.8cqw;background:repeating-linear-gradient(#ffffff23 0 1px,transparent 2px 4px),linear-gradient(#171617,#4c4b44,#141315 75%);border-right:.5cqw solid #b08a52}
+.twPlaten:after{left:auto;right:-3%;transform:scaleX(-1)}
+.twPlaten i{position:absolute;inset:0 auto 0 5%;background:var(--nickel);width:2%}
+.twPlaten i+i{left:auto;right:5%}
+.twSheet{position:relative;margin:auto;width:68%;min-height:18.8cqw;padding:1.2cqw 4cqw 2.6cqw;color:#302720;display:grid;align-content:center;justify-items:center;gap:.64cqw;background:linear-gradient(90deg,transparent 7%,#bb605a62 7% 7.25%,transparent 7.25%),repeating-linear-gradient(transparent 0 calc(3.9cqw - 1px),#587e901a calc(3.9cqw - 1px) 3.9cqw),linear-gradient(#f5e5be,#fff6dd 20%,#fceece 77%,#baa884);box-shadow:0 1px 7px #16080680,inset 0 0 2cqw #c98d3a24;border-radius:2px;overflow-wrap:anywhere}
+.twCue{font:700 clamp(19px,2.8cqw,32px)/1.3 Georgia,serif;letter-spacing:.05em;max-width:100%;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.twCue button{background:#194943;color:#fff2cb;font-size:16px}
+.twCue small{font:13px system-ui}
+.twSlug{font:600 clamp(11px,1.3cqw,16px) monospace;color:#975332;letter-spacing:.22em}
+.twSeal{position:absolute;right:2%;top:9%;rotate:11deg;border:4px double;padding:.6cqw;color:#a13221;font:700 1.7cqw serif}
+.twSeal.pass{color:#276857}
+.twGaps,.twRack,html .twRoom .slots.twSlots{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.45cqw;margin:0;min-height:0;padding:0;background:none;border:0;width:100%;max-width:100%;font:700 clamp(21px,3.2cqw,40px)/1.2 "Courier New",monospace}
+html .twStage .twSheet input,html .twRoom .twStage .twSlots button,.twSlots i,.twGaps span{padding:0;margin:0;box-shadow:none;border:none;border-radius:0;background:transparent;font:inherit;color:#192f35;width:1em;min-width:0;min-height:0;height:1.3em;text-align:center;border-bottom:2px solid #966334;animation:none}
+html .twStage .twSheet input:focus{outline:0;background:#ffcf7066;border-color:#ae3824}
+html .twStage .twSheet input.miss4,html .twRoom .twStage .twSlots button.twError{color:#ae3824}
+html .twStage .twSheet #transcript{width:90%;font:700 clamp(20px,3.2cqw,40px) "Courier New",monospace;letter-spacing:.08em}
+.twGaps span{border-color:transparent}
+html .twRoom .twStage .twRack button{color:#fce9bf;background:linear-gradient(#465350,#212925);border:1px solid #141b19;border-radius:5px;min-height:0;min-width:0;margin:0;padding:0;width:1.5em;height:1.52em;box-shadow:inset 0 1px #ffffff80,0 3px #070d0c,0 5px 4px #8a633d55;font:700 clamp(17px,2.2cqw,26px) monospace}
+html .twRoom .twStage [data-drag]{touch-action:none;cursor:grab}
+html .twRoom .twStage .twRack button:disabled{opacity:.24;transform:translateY(2px)}
+html .twRoom .slots.twSlots.over{background:#69a19d44}
+.twRuler{position:relative;width:86%;height:2.4cqw;margin:-2cqw auto 0;border-radius:4px;background:repeating-linear-gradient(90deg,#312417 0 1px,transparent 1px 1cqw) top/100% 38% no-repeat,repeating-linear-gradient(90deg,#312417 0 1px,transparent 1px 5cqw) top/100% 72% no-repeat,var(--brass);box-shadow:0 .35cqw #1a1b18;z-index:1}
+.twRuler i{position:absolute;top:-.6cqw;left:12%;background:var(--nickel);border-inline:.6cqw solid #23201f;width:5%;height:3.4cqw;border-radius:4px}
+.twRuler i+i{left:auto;right:12%}
+.twRuler b{position:absolute;left:clamp(6%,calc(50% + var(--feed)*2.1%),94%);top:-.65cqw;border-inline:.75cqw solid transparent;border-top:1.5cqw solid #b83220;transition:left .12s}
+.twCase{position:relative;width:93%;margin:auto;padding:1cqw 4cqw 2.6cqw;border-radius:4cqw 4cqw 6cqw 6cqw;background:linear-gradient(90deg,#052f2e,#477668 2%,transparent 5% 95%,#113631 99%),linear-gradient(#39756c,#0f4945 42%,#37776c 48%,#19564f 85%,#123734);border:.28cqw solid #10201c;box-shadow:inset 0 .34cqw #95b59a,inset 0 -.65cqw 1cqw #071e1e,0 .65cqw #051a17,0 .95cqw #a67b42,0 1.6cqw #061517}
+.twCover{position:relative;height:13cqw}
+.twFan{width:52%;position:absolute;left:24%;top:0}
+.twWheel{position:absolute;left:4%;top:0;width:13cqw;height:11.3cqw;border-radius:50%;padding:.54cqw;background:var(--rim);box-shadow:0 0 0 .4cqw #0a2424,0 .6cqw .7cqw #021a19,inset 0 -.5cqw #724427}
+.twWheel+.twFan+.twWheel{left:auto;right:4%}
+.twWheel div{height:100%;border-radius:50%;background:radial-gradient(circle,#322414 4%,#ffe5a2 5%,#976135 12%,#332119 14%,#161311 19%,transparent 21%),conic-gradient(#513522,#ffdfa3,#87552e,#f5c77e,#553420);position:relative;rotate:calc(var(--feed)*16deg)}
+.twWheel i{position:absolute;inset:9% 40% 69%;background:#171415;border-radius:50%;box-shadow:inset 0 .25cqw 0 #060606,0 1px #fff0bc;transform-origin:50% 186%;transform:rotate(var(--turn))}
+.twRibbon{position:absolute;inset:.6cqw 17% auto;height:1.8cqw;background:linear-gradient(#21171a 53%,#af352a 54%);box-shadow:0 .3cqw .5cqw #080808af}
+.twFork,.twHammer{position:absolute;left:48%;top:-1.45cqw;width:4%;height:5cqw;background:var(--nickel);clip-path:polygon(0 0,24% 0,24% 68%,76% 68%,76% 0,100% 0,100% 100%,0 100%)}
+.twHammer{height:10cqw;left:49%;width:2%;clip-path:polygon(0 0,100% 0,100% 22%,65% 22%,65% 100%,35% 100%,35% 22%,0 22%);transform-origin:bottom;transform:scaleY(.2)}
+.twMark{position:absolute;bottom:.1cqw;left:32%;width:36%;padding:.18cqw 0;border:.2cqw solid #dda860;border-radius:3cqw;background:#102521;color:#efcb85;box-shadow:0 .25cqw .4cqw #091510;font:600 1.18cqw Georgia;letter-spacing:.2em}
+.twMark i{font:italic bold 2cqw Georgia;letter-spacing:.04em}
+.twWell{padding:1.2cqw 0 1.55cqw;border-radius:2.4cqw 2.4cqw 4cqw 4cqw;background:repeating-linear-gradient(90deg,#0000 0 3.6%,#685e44 3.7%,#222 4%,transparent 4.3% 7.5%),linear-gradient(#070f10,#1e2824 80%,#070c0d);box-shadow:inset 0 1cqw 2cqw #000,0 .22cqw #8ba595,0 -.23cqw #032823}
+.twWell>div{display:flex;justify-content:center;gap:1.74cqw;margin-bottom:1cqw}
+.twWell>div:last-child{margin:.4cqw 0 0}
+html body .twStage .twWell .twKey{position:relative;display:inline-grid;place-items:center;color:#2f261c;border:.33cqw solid transparent;background:radial-gradient(ellipse at center,#fffae9,#efdbaa 66%,#a67f50 70%) padding-box,var(--rim) border-box;border-radius:50%;font:bold 2.6cqw/1 Georgia;text-transform:uppercase;box-shadow:0 .32cqw #996334,0 .68cqw #161411,0 1cqw .58cqw #000c,inset 0 .2cqw .4cqw #69421e7d;width:5.75cqw;min-width:0;min-height:0;height:5.4cqw;margin:0;padding:0;transition:transform .08s;white-space:nowrap;touch-action:manipulation}
+html body .twStage .twWell .twKey:disabled{opacity:1;color:#b1a485;background:linear-gradient(#1a211f,#39413d) padding-box,linear-gradient(#7c6b54,#2d2d25) border-box;box-shadow:0 .45cqw #13110f,0 .85cqw .6cqw #0009}
+.twKey small{position:absolute;top:-.5cqw;right:-1cqw;background:#a73925;color:white;border-radius:1em;font:700 max(10px,1.4cqw) system-ui;padding:.08em .28em}
+html body .twStage .twWell .twWide,html body .twStage .twWell .twSpace{width:16cqw;font:700 1.9cqw system-ui;border-radius:3cqw;background:linear-gradient(#ffedc0,#d5b57e) padding-box,var(--rim) border-box}
+html body .twStage .twWell .twSpace{width:24cqw}
+.twWell span.twSpace{display:grid;place-items:center;color:#d6ac6e;background:linear-gradient(#48413a,#171514);box-shadow:inset 0 2px 2px #efd1a6,0 .6cqw #080706;border-radius:3cqw;width:36cqw}
+html body .twStage .twWell .twReturn:enabled{background:linear-gradient(#c95436,#7c2016) padding-box,var(--rim) border-box;color:#ffeabf}
+html body .twStage .twWell .twKey:enabled:hover{filter:brightness(1.1);transform:translateY(-2px)}
+html body .twStage .twWell .twKey:enabled:active{transform:translateY(.5cqw)}
+
+
+.twRoom .twHead [data-lab=close]{position:static;transform:none;border-radius:50%;width:42px;font:22px Georgia;padding:0}
+.twRoom .twHead>div{flex-wrap:nowrap}
+html body .twStage .twWell span.twSpace{background:linear-gradient(#514a3e,#191718);color:#dcbc80}
+.twStage .twSeal{pointer-events:none}
+@media(max-width:760px){
+ .twMachine{width:99vw;filter:drop-shadow(0 12px 8px #120b09a8)}
+ .twStill{display:none}
+ .twSheet{width:83%;min-height:clamp(154px,27vh,222px);padding:24px 7% 22px;gap:12px;background-size:100% 100%,100% 32px,100% 100%;background-image:linear-gradient(90deg,transparent 5%,#b04a4044 5% 5.5%,transparent 5.5%),linear-gradient(transparent 31px,#587e901a 31px),linear-gradient(#f5e5be,#fff6dd 20%,#fceece 83%,#baa884)}
+ .twCue{font-size:24px}
+ .twPlaten{top:unset;bottom:calc(100% - 134px);height:20cqw}
+ .twPlaten:has(+.twSheet){top:auto;bottom:0}
+ .twMachine{display:grid;grid-template-columns:100%}
+ .twSheet,.twPlaten{grid-area:1/1}
+ .twSheet{z-index:1}
+ .twPlaten{align-self:end;position:relative;left:3%;right:auto;width:94%}
+ .twRuler{height:4cqw;margin-top:-4cqw}
+ .twRuler i{height:5cqw}
+ .twCover{height:17cqw}
+ .twWheel{width:15cqw;height:14cqw;top:1.5cqw}
+ .twMark{width:44%;left:28%;font-size:2cqw}
+ .twMark i{font-size:3cqw}
+ .twRibbon{top:2cqw}
+ .twFork{height:6cqw}
+ .twCase{width:99%;padding:1cqw 1cqw 4cqw}
+ .twWell{padding:3cqw 0}
+ .twWell>div{gap:.9cqw;margin-bottom:2.3cqw}
+ html body .twStage .twWell .twKey{width:8.6cqw;height:clamp(38px,11.4cqw,60px);font-size:clamp(16px,4.8cqw,29px);border-radius:3.2cqw}
+ html body .twStage .twWell .twWide,html body .twStage .twWell .twSpace{width:24cqw;font-size:clamp(13px,3.6cqw,19px)}
+ .twGaps,.twRack,html .twRoom .slots.twSlots{gap:4px}
+ html .twRoom .twStage .twRack button{font-size:21px;width:1.52em;height:1.7em}
+ .twSlots i,html .twRoom .twStage .twSlots button,.twGaps span,html .twStage .twSheet input{width:1.13em;height:1.5em}
+ .twSeal{font-size:12px;top:1%;right:1%}
+ html body .twRoom .twHead,html body .twRoom .twFoot{gap:6px;padding:8px 12px;font-size:13px}
+ .twHead b{font-size:16px;letter-spacing:0}
+ .twHead small{display:none}
+ .twHead>span{order:3;width:100%;text-align:center}
+ .twRoom .twFoot .deckActions{justify-content:center;gap:6px}
+ html body .twRoom .twFoot{justify-content:center;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+ .twRoom .twFoot button{padding:6px 11px}
+ .twStage{padding:14px 0 22px}
+}
+@media(max-height:700px) and (max-width:760px){
+ .twSheet{min-height:146px;padding-block:16px;gap:7px}
+ .twStage{padding-block:7px 14px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .twSeal{animation:twStamp .33s ease-out backwards}
+ .twRoom:not(.still7) .twSlots button:last-of-type{animation:twStrike .16s ease-out}
+ @keyframes twStrike{from{opacity:.2;transform:translateY(5px) scale(1.15)}}
+ @keyframes twStamp{0%{opacity:0;scale:2.2}65%{opacity:1;scale:.88}}
+}
+html body .work4:not(.finale5):has(.twStage)>.hud5{width:94%;margin:0 auto;padding-block:9px}
+html body .work4:has(.twStage)>.actions4{margin-bottom:8px}
+@media(min-width:761px){
+ .work4 .twMachine{width:min(94vw,calc((100dvh - 214px)*1.58),1080px);min-width:min(640px,92vw)}
+ .work4 .twStage{padding:10px 0 26px}
+}
+@media(max-width:760px){
+ html body .work4:has(.twStage) .actions4 .split{gap:4px}
+ html body .work4:has(.twStage) :is(.actions4,.hud5) button{min-height:38px;padding:6px 9px}
+ html body .work4:has(.twStage) :is(.actions4,.hud5) .row{gap:4px}
+}
+html body .studio .depot5 .twGate{background:radial-gradient(ellipse at 77% 30%,#bd7f4c,#5a3121 58%,#241a17);padding-inline:16px}
+.nlGates .twGate:after{display:none}
+.nlGates .twGate svg{position:absolute;right:4%;bottom:10%;width:41%;max-height:80%;transform:rotate(5deg);transition:transform .3s;filter:drop-shadow(2px 5px 3px #1e120e88)}
+.nlGates .twGate:hover svg{transform:rotate(0) translateY(-4%)}
+@media(min-width:990px){.nlGates{grid-template-columns:1.4fr 1fr 1fr;gap:12px}}
+@media(min-width:761px) and (max-width:989px){.nlGates{grid-template-columns:1fr 1fr}.nlGates .islandGate{grid-column:1/-1}}
+@media(max-width:760px){.nlGates .twGate svg{width:min(37%,128px)}}
+html body .twSheet .twNative{display:none}
+html body .twRoom .twProof{color:#285346;font:bold 1.12em monospace;letter-spacing:.14em;overflow-wrap:anywhere}
+html body .twRoom .twSeal:not(.pass){color:#a02e20}
+html body .twStage .twSheet :is(input:disabled,.twSlots button:disabled){opacity:1;-webkit-text-fill-color:currentColor}
+html body .twStage button.twLever{position:absolute;left:3%;bottom:18%;padding:0;margin:0;min-height:0;width:2.3cqw;height:8cqw;border-radius:.8cqw;background:linear-gradient(90deg,#634526,#ebbd72 18%,#fff4c1 40%,#ad7739 64%,#593519 97%);border:1px solid #472b19;transform-origin:50% 97%;transform:rotate(-19deg);box-shadow:2px 4px 4px #160f08a6;transition:transform .16s;opacity:1;display:block}
+.twLever span{position:absolute;right:-.65cqw;top:-1.2cqw;width:7.8cqw;font:700 2.4cqw/3cqw Georgia,serif;color:#edc68a;border-radius:1cqw;background:linear-gradient(#211e1b,#54493e 19%,#11100f 80%);border:.22cqw solid #ce9755;transform:rotate(12deg);box-shadow:0 .3cqw .24cqw #180f0acc}
+html body .twStage button.twLever:enabled:hover{transform:rotate(-10deg)}
+html body .twStage button.twLever:enabled:active{transform:rotate(23deg)}
+.twLever:enabled span{color:#fff0c0;background:linear-gradient(#c8623b,#6b2014 80%)}
+@media(max-width:760px){
+ html body .twStage button.twLever{display:none}
+ html body .twSheet .twNative{display:block;background:none;border:0;position:absolute;right:2%;top:1%;padding:5px;min-height:28px;color:#7d4329;font:12px system-ui;box-shadow:none}
+ html body .twSheet:has(.twNative){padding-top:32px}
+ html .twRoom .twStage .twRack button{width:min(8.5vw,34px);font-size:19px}
+ html .twStage .twSheet:has(.twSeal){padding-top:34px}
+}
+@media(prefers-reduced-motion:reduce){.twStage *,.twGate svg{transition:none!important;animation:none!important}}

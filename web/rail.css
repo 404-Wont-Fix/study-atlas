@@ -1,0 +1,264 @@
+/* Night Line | landscape, main line, marshalling siding and brass control desk */
+.atlasPractice.nightLine{--cream:#fff1cf;--gold:#ffd286;--rack:clamp(78px,11vh,110px);--width:min(94%,1320px);color:var(--cream);background:#111e2e;display:flex;flex-direction:column;min-height:100dvh;overflow:clip;font:500 16px/1.5 system-ui,sans-serif;isolation:isolate}
+.nightLine *{box-sizing:border-box}
+.nightLine button{color:var(--cream);background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:7px;margin:0;box-shadow:none;border:0;padding:7px 14px;font:600 15px/1.2 system-ui;white-space:normal}
+.nightLine button:hover:not(:disabled){color:var(--gold);background:#ffedce1a}
+.nightLine button:focus-visible{outline:3px solid #fff198;outline-offset:4px}
+.nightLine button svg{flex:none;display:block;width:20px;height:20px}
+.nightLine .nlView{position:relative;isolation:isolate;display:flex;flex-direction:column;flex:1 0 auto;min-height:max(390px,54dvh);background:#152748}
+.nlWorld{position:absolute;inset:0;z-index:-2;overflow:hidden;pointer-events:none}
+.nlSky{height:100%;width:100%;display:block}
+.nlWorld:after{content:"";position:absolute;inset:0;background:linear-gradient(#05142f77,transparent 46%),radial-gradient(ellipse at 50% 40%,transparent 50%,#03173255)}
+.nlDrift{animation:nlWind 37s ease-in-out infinite alternate}
+@keyframes nlWind{to{translate:70px 0}}
+.nightLine header{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;width:var(--width);margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 0 10px;position:relative;color:#fff4d9;background:none;min-height:0;border:0}
+.nlLogo,.nlExit{display:flex;align-items:center;gap:12px}
+.nlLogo i{color:var(--gold);border:1px solid #ffdc9666;border-radius:50%;padding:8px;display:grid;place-content:center}
+.nlLogo svg{width:26px;height:26px}
+.nlLogo strong{font:700 22px Georgia,serif;letter-spacing:.16em}
+.nightLine .nlLogo small,.nightLine .nlSeal small{display:block;font:700 9px/1.6 Georgia;letter-spacing:.18em;color:var(--gold)}
+.nlExit{justify-content:end;font-size:14px;gap:22px}
+.nlExit span{color:var(--gold)}
+.nightLine .nlExit button[data-lab=close]{position:static;min-width:42px;height:42px;border:1px solid #ffe1a866;background:#13243b77;border-radius:50%}
+.nlRoute{text-align:center;width:min(100%,310px);margin:auto}
+.nlRoute strong{font:600 15px/1.6 Georgia,serif;letter-spacing:.08em}
+.nlRoute div{display:flex;justify-content:space-between;margin:9px auto 0;background:linear-gradient(#ffe7b65c,#ffe7b65c) center/100% 1px no-repeat}
+.nlRoute i{border:1.5px solid #ffdfaa;border-radius:50%;width:9px;height:9px;background:#253655}
+.nlRoute .past,.nlRoute .here{background:var(--gold)}
+.nlRoute .here{box-shadow:0 0 0 4px #fbe4b838,0 0 16px #ffcc79}
+.nlTask{margin:auto;text-align:center;max-width:min(90%,820px);padding:12px 0 24px;color:#fff8e4;text-shadow:0 2px 8px #201329aa}
+.nlTask>div:first-child{letter-spacing:.23em;font-size:14px;font-weight:650;color:#fff0c8}
+.nightLine .nlTask h2{margin:3px auto 14px;line-height:1.1;font-size:clamp(34px,4.4vw,72px);font-family:Georgia,serif;color:#fff8df;overflow-wrap:anywhere;text-shadow:0 2px #642640,0 6px 22px #241a4a9e}
+.nlTask h2 span{font-weight:400;font-size:.65em;color:var(--gold)}
+.nlTask h2 em{font:600 .58em/1.35 Georgia,serif;vertical-align:.12em}
+.nlBroadcast{display:inline-flex;align-items:center;border-radius:28px;background:#15253cd9;box-shadow:0 4px 12px #0002,inset 0 0 0 1px #ffe1aa96;overflow:hidden}
+.nlBroadcast button+button{color:var(--gold);border-left:1px solid #fff4;border-radius:0}
+.nightLine #soundStatus{display:block;font-size:13px;color:#fff9e3;background:#11243dca;max-width:340px;margin:auto;border-radius:9px}
+.nightLine #soundStatus:empty{display:none}
+.nlPlatforms{position:relative;width:100%;padding:0 6% 0 max(7%,44px);margin:0;isolation:isolate}
+.nlPlatforms:after,.nlStock:after{content:"";position:absolute;left:0;right:0;height:22px;top:100%;background:linear-gradient(#fadd9e 0 2px,#98765b 2px 5px,#223040 5px 9px,transparent 9px 16px,#070f1b 16px),repeating-linear-gradient(105deg,#532f26 0 9px,#99634c 10px 16px,#182231 16px 34px);z-index:1;pointer-events:none}
+.nlSignal{position:absolute;bottom:0;left:3%;width:7px;height:78px;background:linear-gradient(90deg,#0b1c30,#607079,#162535)}
+.nlSignal:before{content:"";position:absolute;left:-12px;top:-12px;width:31px;height:56px;background:#102035;border:2px solid #a59772;border-radius:20px;box-shadow:0 3px #06121b}
+.nlSignal i{display:block;position:relative;width:16px;height:16px;background:#314052;left:-3px;border-radius:50%;margin-bottom:6px}
+.nightLine:not(.nlReady) .nlSignal i:first-child,.nightLine.nlLost .nlSignal i:first-child{background:#ff6642;box-shadow:0 0 11px #ff705c}
+.nlReady:not(.nlLost) .nlSignal i+i{background:#80ff9f;box-shadow:0 0 11px #6cfb9e}
+.nlTrain,.nlStock{display:flex;flex-wrap:wrap;align-items:end;justify-content:flex-start;gap:15px 10px;position:relative;min-width:0;user-select:none}
+.nlTrain{min-height:104px;isolation:isolate}
+.nlLoco{width:clamp(154px,17vw,285px);position:relative;align-self:end;flex:none;pointer-events:auto}
+.nlEngine{display:block;width:100%;overflow:visible;filter:drop-shadow(0 2px 0 #05152299)}
+.nlLoco>div{position:absolute;left:20%;bottom:84%;z-index:-1}
+.nlLoco i{position:absolute;width:24px;height:24px;border-radius:50%;background:#fff7dfbb;animation:nlSteam 3.8s calc(-.63s * var(--i)) ease-out infinite;pointer-events:none}
+@keyframes nlSteam{0%{transform:translate(-12px,0) scale(.3)}35%{opacity:.61}100%{transform:translate(110px,-124px) scale(3.7);opacity:0}}
+.nlInsert{display:flex;align-items:center;justify-content:center;color:#fff0d2;border:2px dashed #fff0c197;min-width:52px;font-size:15px;background:#14223bbf;padding:12px 18px;border-radius:9px;min-height:52px;margin-bottom:13px}
+.nlTrain:has(.nlCar) .nlInsert{padding:5px;font-size:22px}
+.nlYard{padding:clamp(36px,5dvh,65px) 4% clamp(32px,5dvh,60px);background:radial-gradient(ellipse at 50% 0,#324253,transparent 77%),repeating-linear-gradient(115deg,#182638 0 8px,#162435 8px 10px);position:relative}
+.nlYard:before{content:"";position:absolute;height:15px;top:20px;left:0;right:0;background:repeating-linear-gradient(135deg,#0f192b 0 11px,#304256 11px 13px,#162334 13px 24px)}
+.nlTag{display:flex;justify-content:space-between;gap:10px;align-items:center;width:min(100%,1030px);margin:0 auto 14px;color:#ccdae3;font-size:14px}
+.nlTag strong{color:#ffe0a1;font-weight:650;letter-spacing:.12em}
+.nlTag b{font:600 14px Georgia;letter-spacing:.09em;margin-left:8px}
+.nlStock{position:relative;width:min(100%,1160px);margin:auto;justify-content:center;min-height:var(--rack);gap:18px 15px}
+.nlStock:after{height:13px;opacity:.8;mask-image:linear-gradient(90deg,transparent,#111 8% 92%,transparent)}
+.nlStock>span{display:flex;align-items:center;gap:9px;align-self:center;color:#aee2cc}
+.nightLine.atlasPractice button.nlCar{
+ --paint:#a2382e;--trim:#ed7354;--shade:#642231;position:relative;display:inline-grid;place-content:center;
+ min-height:62px;min-width:72px;border:2px solid #1b2634;border-radius:8px 8px 3px 3px;touch-action:none;
+ margin:8px 0 14px;padding:14px 16px 8px;background:linear-gradient(90deg,#0e1a3833,transparent 8% 92%,#11152c55),linear-gradient(var(--trim),var(--paint) 24%,var(--shade));box-shadow:inset 0 0 0 2px #ffdb9477,inset 0 -5px #141c2a70,0 4px 0 #0a1526;
+ color:#fff8dd;font:700 clamp(21px,2vw,33px)/1.25 Georgia,serif;cursor:grab;opacity:1;transition:filter .18s;max-width:100%;overflow:visible}
+.nightLine.atlasPractice button.nlCar.tint1{--paint:#146460;--trim:#50b79e;--shade:#0c3e45}
+.nightLine.atlasPractice button.nlCar.tint2{--paint:#284e79;--trim:#6c9ac3;--shade:#1c3456}
+.nightLine.atlasPractice button.nlCar.tint3{--paint:#985020;--trim:#efaa4e;--shade:#703623}
+.nlCar strong{color:inherit;overflow-wrap:anywhere;text-shadow:0 2px 1px #121827a6}
+.nlCar:before{content:"";position:absolute;left:-4px;right:-4px;top:-6px;height:10px;border:1px solid #10182c;border-radius:8px 8px 2px 2px;background:linear-gradient(#96afae,#425468 36%,#182334 70%,#efb760 72%)}
+.nlCar:after{content:"";position:absolute;left:-11px;width:10px;bottom:1px;height:5px;background:#a28e6c;border-block:2px solid #172030}
+.nlCar i{position:absolute;top:8px;left:9px;right:9px;height:5px;background:repeating-linear-gradient(90deg,#ffdb8a 0 8px,#111a2b 8px 11px);border-radius:2px;box-shadow:0 0 5px #ffd88466}
+.nlCar b{position:absolute;width:19px;height:19px;bottom:-16px;left:6px;border-radius:50%;border:3px solid #07101f;background:radial-gradient(circle,#ffdc8f 0 21%,#283341 24% 53%,#a88552 55%);box-shadow:0 1px #ffdd9277}
+.nlCar b+b{left:auto;right:6px}
+.nightLine .nlTrain button.nlCar{font-size:clamp(19px,1.8vw,30px);min-width:60px;min-height:56px;padding-inline:13px}
+.nightLine .nlCar:hover:not(:disabled){filter:brightness(1.19)}
+.nightLine.atlasPractice button.nlCar.nlGhost{position:fixed;transform:translate(-50%,-65%) rotate(-4deg);pointer-events:none;z-index:20;filter:drop-shadow(0 12px 10px #04112399)}
+.nightLine.atlasPractice button.nlCar.lifting{opacity:.32}
+.nightLine .aim{outline:3px dashed #ffdd86;outline-offset:4px}
+.nightLine .nlCar.fault{outline:4px solid #ff8662;outline-offset:4px}
+.nlDock{background:#0d1929;border-top:1px solid #6d634c;padding:15px 4% max(17px,env(safe-area-inset-bottom));color:#fce8c3}
+.nlControls{display:flex;align-items:center;margin:auto;width:min(100%,1040px);gap:12px}
+.nlControls button,.nlControls button:hover:not(:disabled){border:1px solid #617185;background:#253349;min-height:48px;border-radius:10px;box-shadow:0 4px 0 #070f1e}
+.nlControls .nlHandle,.nlControls .nlHandle:hover:not(:disabled),.nlControls .nlNext,.nlControls .nlNext:hover:not(:disabled){background:linear-gradient(#ffe4a4,#e8a94f);color:#382616;margin-left:auto;border:2px solid #ffcd69;box-shadow:0 4px 0 #965026,inset 0 0 0 2px #b48142;min-width:154px;font-size:18px;gap:14px}
+.nlControls .nlHandle{touch-action:none;cursor:grab}
+.nlControls .nlHandle:disabled{opacity:.66;filter:saturate(.42);cursor:default}
+.nlHandle i{height:42px;width:14px;border-radius:10px;background:#332a25;position:relative;box-shadow:inset 1px 2px 3px black,1px 1px #ffecaf}
+.nlHandle b{position:absolute;top:-1px;left:-6px;width:26px;height:24px;background:radial-gradient(at 30% 20%,#ffdc9f,#f44e2f 36%,#881f19 73%);border-radius:50%;box-shadow:0 3px 3px #43231688;translate:0 calc(var(--pull,0)*20px)}
+.nlMessage:not(:has(#hintText:empty)){text-align:center;padding-bottom:13px}
+.nightLine #hintText{color:#ffe2a8;font-size:16px;background:none;display:inline;word-break:normal;overflow-wrap:anywhere}
+.nightLine #practiceNote:not(:empty){padding:12px;text-align:center}
+.nightLine .nlPass{max-width:880px;background:linear-gradient(120deg,#fff3cc,#f7d5a0);border:2px solid #d5aa62;box-shadow:0 6px 0 #876449;display:flex;gap:22px;align-items:center;justify-content:space-between;color:#332631;margin:auto;padding:16px 24px}
+.nlSeal{padding:10px;border:3px double currentColor;transform:rotate(-4deg);text-align:center;color:#1f7265;white-space:nowrap}
+.wrong .nlSeal,.nlFix{color:#b0362d}.nightLine .nlSeal small{color:inherit}
+.nlRead{font:700 clamp(20px,2vw,30px)/1.3 Georgia,serif;margin-bottom:6px;overflow-wrap:anywhere}
+.nlPass button[data-lab=listen]{background:#17384a;border-radius:50%;color:#ffdf99;padding:10px;min-width:44px}
+.nlRim{transform-origin:0 0}
+.nlLeaving .nlRim{animation:nlWheel .48s linear infinite}
+.nlLeaving .nlRod{animation:nlRod .48s linear infinite}
+.nlLeaving .nlTrain .nlTrack:not(:last-child){opacity:0}
+.nlLeaving .nlWorld{animation:nlRush 3.4s ease both}
+.nlLeaving .nlCar i{background:#fff4a1;box-shadow:0 0 12px #ffbd52}
+@keyframes nlRod{0%,100%{translate:0 -6px}25%{translate:-6px 0}50%{translate:0 6px}75%{translate:6px 0}}
+@keyframes nlWheel{to{transform:rotate(-360deg)}}
+
+@keyframes nlRush{65%{scale:1.13;translate:4%}100%{scale:1;translate:0}}
+.nlLost .nlSignal i:first-child{animation:nlWarn .7s 3 alternate}
+@keyframes nlWarn{to{opacity:.36}}
+@media (max-width:760px){
+ .atlasPractice.nightLine{--width:93%;--rack:58px}
+ .nightLine header{grid-template-columns:1fr minmax(106px,1fr) auto;padding-top:max(12px,env(safe-area-inset-top));gap:12px}
+ .nlLogo strong{font-size:17px;letter-spacing:.02em}.nlLogo i,.nlExit span{display:none}
+ .nlRoute strong{font-size:13px;letter-spacing:0}.nlRoute i{width:6px;height:6px}.nlRoute div{margin-top:4px}
+ .nightLine .nlView{min-height:max(292px,47dvh)}
+ .nlTask{padding:6px 0 16px}.nightLine .nlTask h2{margin:2px auto 8px;font-size:35px}.nlTask>div:first-child{font-size:12px}
+ .nlSky{width:175%;margin-left:-37%}
+ .nlPlatforms{padding:0 12px 0 26px}.nlSignal{left:9px;scale:.58;transform-origin:bottom}
+ .nlTrain{min-height:70px;gap:6px 7px}
+ .nlLoco{width:100px}.nlInsert{font-size:13px;padding:7px;min-height:39px}
+ .nlTrain:has(.nlCar) .nlInsert{display:none}
+ .nlYard{padding:31px 13px 23px}
+ .nlStock{gap:6px 9px}
+ .nlTag{font-size:12px;margin-bottom:9px}.nlTag strong{letter-spacing:0}.nlTag b{font-size:12px;margin-left:2px}
+ .nightLine .nlStock button.nlCar,.nightLine .nlTrain button.nlCar{font-size:18px;padding:12px 8px 6px;min-height:43px;min-width:48px;margin:6px 0 11px}
+ .nlCar b{width:14px;height:14px;bottom:-12px;left:5px}.nlCar b+b{right:5px;left:auto}
+ .nlCar i{height:4px;top:6px;left:6px;right:6px}
+ .nlCar:after{width:7px;left:-8px}
+ .nlDock{padding:10px 10px max(12px,env(safe-area-inset-bottom))}.nlControls{gap:6px}
+ .nlControls button,.nlControls button:hover:not(:disabled){font-size:14px;padding:7px;min-width:0;gap:3px}
+ .nlControls .nlHandle,.nlControls .nlHandle:hover:not(:disabled),.nlControls .nlNext,.nlControls .nlNext:hover:not(:disabled){min-width:78px;font-size:16px;gap:12px}
+ .nlControls .nlHandle{padding:3px 10px}.nlHandle i{scale:.82}
+ .nightLine .nlPass{flex-wrap:wrap;gap:8px;padding:11px;font-size:14px}
+ .nlPass>div:nth-child(2){order:3;width:100%}.nlSeal{padding:4px;display:flex;gap:9px;align-items:center}
+ .nightLine #hintText{font-size:14px}.nlMessage:not(:has(#hintText:empty)){padding-bottom:8px}
+}
+@media (max-width:380px){.nlControls button svg{display:none}.nlTag span{max-width:52%}.nlTag{gap:2px}.nightLine .nlLogo small{letter-spacing:.07em}}
+@media(max-height:680px){.nightLine .nlView{min-height:267px}.nlTask>div:first-child{display:none}.nlTask{padding:0 0 6px}.nlYard{padding-block:29px 20px}.nlControls button{min-height:43px}}
+@media(prefers-reduced-motion:reduce){.nightLine *{animation:none!important;transition:none!important}}
+.still7 .nightLine *{animation:none!important;transition:none!important}
+/* Rails are drawn at the wheel baselines even when a long consist wraps. */
+.nightLine strong{margin:0;color:inherit}
+.nightLine .nlTag strong{font-size:17px;color:#ffe1ae}
+.nightLine .nlCar strong{font:inherit;color:inherit;margin:0}
+.nightLine .nlControls button:disabled{color:#c4d0dc;opacity:.68}
+.nightLine .nlControls .nlHandle:disabled{color:#311c10}
+.nightLine .nlSeal strong{font-size:18px}
+.nightLine .nlPlatforms:after,.nightLine .nlStock:after{display:none}
+.nlYard{z-index:0;isolation:isolate}
+.nightLine .nlView{z-index:1}
+.nlTrain,.nlStock{isolation:isolate}
+.nlTrack{height:15px;position:absolute;left:-12vw;right:-12vw;z-index:-1;pointer-events:none;background:linear-gradient(#ffe2a1 0 2px,#976946 2px 4px,#202337 4px 7px,transparent 7px 11px,#0c1929 11px),repeating-linear-gradient(105deg,#573a32 0 9px,#a6754e 10px 16px,#182231 16px 34px)}
+.nlStock .nlTrack{opacity:.79;left:-6%;right:-6%;mask-image:linear-gradient(90deg,transparent,#111 15% 85%,transparent)}
+.nlTrain .nlTrack{height:12px}
+.nlTrain .nlCar,.nlStock .nlCar{z-index:2}
+.nightLine .nlTrain{row-gap:20px}
+.nightLine .nlStock{row-gap:19px}
+.nightLine #hintText:not(:empty){display:block;background:transparent;margin:0;padding:0;color:#ffe4b1}
+.nlView .nlTask{position:relative}
+.nlView .nlTask:before{content:"";position:absolute;inset:-18% -18%;background:radial-gradient(ellipse,#38274668,transparent 69%);z-index:-1}
+.nlGates{display:grid;grid-template-columns:1.55fr 1fr;gap:16px}
+html body .studio .depot5 .nlGate{display:flex;position:relative;isolation:isolate;align-items:center;text-align:left;margin:0;padding:18px 24px;overflow:hidden;border-radius:14px;border:1px solid #c08652;background:radial-gradient(circle at 78% 31%,#fff5c3 0 9%,transparent 9.3%),linear-gradient(135deg,#16273a 16%,#694959 65%,#f9ac73);color:#ffe3a4}
+.nlGate:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(23deg,#131d31 30%,transparent 30.3%),linear-gradient(-22deg,#26354b 34%,transparent 34.3%)}
+.nlGate .nlEngine{position:absolute;width:42%;right:4%;bottom:11%;transition:translate .5s}
+.nlGate:hover .nlEngine{translate:-8%}
+.nlGate span{font-size:13px}
+.nlGate b{display:block;font:700 23px/1.7 Georgia,serif;color:#ffefc8}
+.nlGate span small{color:inherit;letter-spacing:.12em;font-size:11px}
+@media(max-width:760px){
+ .nlGates{grid-template-columns:1fr;gap:9px}
+ html body .studio .depot5 .nlGate{padding:12px 16px;min-height:91px}
+ .nlGate .nlEngine{width:min(36%,150px)}
+ .nightLine .nlTag strong{font-size:13px}
+ .nightLine .nlTrain,.nightLine .nlStock{row-gap:11px}
+ .nlTrack{height:10px!important}
+ .nlSky{width:165%;margin-left:-32%}
+ .nightLine .nlControls{flex-wrap:wrap}
+}
+@media(max-width:360px){.nightLine .nlControls button{font-size:12px;padding:5px 6px}.nlTag span{font-size:11px}}
+
+.nlGates .nlGate span{margin-right:auto;z-index:1}
+.nlGates .nlGate .nlEngine{pointer-events:none}
+.nlSnow{animation:nlFall 4s infinite linear}
+@keyframes nlFall{0%{opacity:0;translate:-20px -15px}20%,77%{opacity:1}100%{opacity:0;translate:25px 99px}}
+.nightLine .nlTrain .nlCar:disabled{cursor:default}
+.nightLine .nlTrain .nlCar:disabled:not(.fault){opacity:1}
+@media(min-width:761px){
+ .nightLine.nlLong .nlTrain{gap:18px 8px}
+ .nightLine.nlLong .nlLoco{width:15vw;max-width:242px}
+ .nightLine.nlLong .nlTrain button.nlCar{padding-inline:9px;min-width:4.1vw;font-size:clamp(17px,1.57vw,25px)}
+}
+@media(max-width:760px){
+ .nightLine .nlDock{position:sticky;bottom:0;z-index:5}
+ .nightLine .nlView{min-height:clamp(282px,45dvh,440px)}
+ .nightLine.nlReady .nlStock{min-height:0}
+ .nightLine.nlReady .nlTag{margin-bottom:3px}
+ .nightLine.nlReady .nlStock>span{display:none}
+ .nightLine .nlTask{padding-bottom:9px}
+ .nightLine .nlTrain{row-gap:9px}
+ .nightLine .nlStock{row-gap:9px}
+ .nlWorld .nlSky{margin-left:-32.5%}
+ .nlPlatforms .nlLoco i{width:16px;height:16px}
+}
+@media(max-height:680px) and (max-width:760px){
+ .nightLine header{padding:6px 0}
+ .nightLine .nlView{min-height:235px}
+ .nightLine .nlTask h2{margin-bottom:4px;font-size:28px}
+ .nightLine .nlYard{padding:27px 10px 16px}
+ .nightLine .nlTag{margin-bottom:5px}
+ .nlBroadcast button{min-height:37px}
+ .nlStock .nlCar,.nlTrain .nlCar{padding-inline:5px}
+ .nightLine .nlTag span{display:none}
+ .nlView .nlLoco{width:86px}
+ .nightLine .nlDock{padding:6px 9px max(10px,env(safe-area-inset-bottom))}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .nightLine .nlView{min-height:176px}
+ .nightLine header{padding:3px 0}
+ .nightLine .nlTask{display:flex;flex-wrap:wrap;align-items:center;gap:15px}
+ .nightLine .nlTask h2{font-size:24px;margin:0}
+ .nightLine .nlLoco{width:103px}
+ .nightLine .nlYard{padding-block:23px 16px}
+ .nightLine .nlTag{margin-bottom:3px}
+ .nightLine .nlControls button{padding-block:0}
+ .nightLine .nlDock{padding-block:6px 10px}
+}
+@media(prefers-reduced-motion:reduce){.nlSnow{animation:none}}
+.nlCover{position:relative;overflow:hidden;border-radius:20px;min-height:215px;isolation:isolate;background:#152742;display:grid;place-content:center}
+.nlCover .nlSky{position:absolute;inset:0;z-index:-1}
+.nlCover .nlEngine{position:absolute;bottom:0;left:4%;width:20%}
+.nlCover>div{text-align:center;background:#101c33d9;border-radius:14px;border:4px double #dfbc78;padding:16px 29px}
+.nlJournal .nlCover :is(h2,small,strong){color:#ffe9b7}
+.nlJournal .nlCover small{font:700 12px/1 Georgia;letter-spacing:.12em}
+.nlReceipts{display:grid;gap:12px;margin:18px 0}
+.nlReceipts article{display:grid;align-items:center;grid-template-columns:minmax(120px,1fr) 3fr auto;gap:15px;color:#4f3324;background:#fff1cf;border:1px solid #e1b980;padding:12px 16px;box-shadow:0 3px #ad7e53;border-radius:10px;font-weight:700}
+.nlReceipts article div:nth-child(2){font:600 20px Georgia;border-left:2px dashed #c69760;padding-left:17px}
+.nlReceipts small{display:block;font:500 13px/1.6 system-ui;color:#81523a;letter-spacing:0;margin-top:5px}
+.nlReceipts button{color:#fff2c6;background:#1d3c49;border-radius:50%;padding:8px;min-width:44px}
+@media(max-width:610px){
+ .nlReceipts article{grid-template-columns:1fr auto;gap:7px}
+ .nlReceipts article div:nth-child(2){grid-column:1/-1;grid-row:2;border:0;border-top:1px dashed #bc9a6a;padding:9px 0 0}
+ .nlCover .nlEngine{width:28%}
+ .nlJournal .nlCover small{font-size:10px}
+ .nlCover>div{padding:11px}
+ .nlCover .nlSky{width:160%;margin-left:-30%}
+}
+@media(max-width:385px){.nlTag{padding-top:4px}}
+.nightLine .nlYard:before{height:9px;top:15px}
+.nightLine #soundStatus{max-width:100%;letter-spacing:0}
+.nightLine #soundStatus:not(:empty){padding:3px 8px}
+.nightLine .nlStock button.nlCar{min-width:min(68px,19vw)}
+.nightLine .nlTrain .nlCar strong{font-weight:700}
+.nightLine .nlControls [aria-busy=true]:after{display:none}
+@media(max-width:760px){.nightLine .nlStock button.nlCar{min-width:46px}}
+.atlasPractice.recap:has(.nlJournal) .vista{display:flex;min-height:70px;background:#16263e}
+.atlasPractice.recap:has(.nlJournal) .vista .engraving,.atlasPractice.recap:has(.nlJournal) .vista small{display:none}
+.atlasPractice.recap:has(.nlJournal) .vista h2{margin:0;font-size:22px}
+@media (max-width:760px){
+ .nightLine .nlControls button.nlHandle:hover:not(:disabled){padding:3px 10px}
+ .nightLine .nlControls button.nlNext:hover:not(:disabled){padding:7px}
+}
+@media (max-width:360px){
+ .nightLine .nlControls button:hover:not(:disabled){padding:5px 6px;font-size:12px}
+}

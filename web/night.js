@@ -25,7 +25,7 @@ function home5(m,r){
  today51=m.newDone||0;const p=rule5(),done=m.newDone||0,old=Math.max(0,m.done-done)
  const fresh=(m.plan?.new?.target??p.goal)>0&&m.fresh>0&&(done<p.goal||m.total===m.fresh),action=fresh?'开始新词学习':m.due?'开始到期复习':m.weak?'开始薄弱强化':'开始巩固练习'
  const ticket=(name,n,target)=>'<div><small>'+name+(n>target?' · 超额 '+(n-target):'')+'</small><b>'+n+' <sup>/ '+target+'</sup></b>'+bar(target?Math.min(100,n*100/target):100)+'</div>'
- return '<section class=depot5><article><div class=sky5><i></i><span>✦</span><span>✧</span></div><div class=dispatch5><small>✧　拾 页 夜 航　　 WORDS　/　07</small><h2>'+(r?'上次的灯还亮着':'今晚，从这里出发')+'</h2><p>'+E(r?'已保留上次的练习位置':!m.total?'词库为空，添加单词后即可学习':fresh?'今日未学优先　·　初识 → 匹配 → 拼写 → 听写':'仅复习已学词　·　到期优先，再练薄弱能力')+'</p>'+(m.plan?'<p>今日计划　'+m.plan.counts.new+'/'+m.plan.new.target+' 新词 · '+m.plan.counts.review+' 复习 · '+m.plan.counts.weak+' 薄弱 · '+m.plan.counts.context+' 语境 · '+m.plan.estimatedMinutes+' / 预算 '+m.plan.budget.minutes+' 分钟'+(m.plan.due.coreBacklog?' · 核心延后 '+m.plan.due.coreBacklog:'')+(m.plan.due.auxBacklog?' · 辅助延后 '+m.plan.due.auxBacklog:'')+(m.plan.new.shortfall?' · 词库缺 '+m.plan.new.shortfall+' 新词':'')+(m.plan.budget.insufficient?' · 完整约 '+m.plan.budget.requiredMinutes+' 分钟，超预算':'')+'</p>':'')+row(r?r.folio?btn('继续本轮 →','fxResume','primary')+btn('提前结算','fxEnd')+btn('自定路线','fxPlan'):resumeControls():(m.total?btn(action+' →','wcStart','primary')+btn('按今日计划开始','nxPlan')+(m.plan?.suggestReview?btn('积压较多 · 先复习','nxReviewFirst'):''):btn('添加第一个词','wcAdd','primary'))+btn('自定路线','fxPlan')+(p.explicit51?btn('默认方案','nxDefault'):''))+'</div><div class=ticket5><small>BOARDING PASS　 /　'+studyDay()+'</small>'+ticket('今日新接触',done,m.plan?.new?.target??p.goal)+ticket('今日复习',old,p.review)+'<div class=barcode5></div></div></article><button type=button data-lab=menu class=islandGate>'+Voyage.scene('letters')+'<span><b>拾光群岛</b>趣味练习　·　六个主场景 · 八条探索路线</span><i>启航 →</i></button><section><div><h3>选择一条路线</h3>'+[['fresh','初见新词',m.fresh,'今日录入优先'],['due','到期复习',m.due,'按等待时间'],['weak','薄弱强化',m.weak,'追踪失误和提示'],['all','自由练习',m.total,'从整个词库挑选']].map(([k,label,n,tip],i)=>btn('<i>0'+(i+1)+'</i><b>'+label+'</b><small>'+tip+'</small><strong>'+n+'　↗</strong>','nxRoute:'+k,'line5',r?'disabled':'')).join('')+'</div><div class=lexicon5><small>随身词典　/　LEXICON</small><h2>'+m.total+' <small>个词条</small></h2>'+btn('个人词库 →','fxLibrary','primary')+'<p>最近学过</p><b>'+((m.recent||[]).map(w=>E(w.word)).join(' · ')||'翻开第一张单词卡吧')+'</b></div></section>'+split(row(btn('手动加词','wcAdd')+btn('复制加词指令','wcPrompt'))+row(btn('自动读 · '+(ls.sayNew==='no'?'关':'开'),'libSpeak','link')+btn('学习轨迹 ↗','nav:5','link')))+'</section>'
+ return '<section class=depot5><article><div class=sky5><i></i><span>✦</span><span>✧</span></div><div class=dispatch5><small>✧　拾 页 夜 航　　 WORDS　/　07</small><h2>'+(r?'上次的灯还亮着':'今晚，从这里出发')+'</h2><p>'+E(r?'已保留上次的练习位置':!m.total?'词库为空，添加单词后即可学习':fresh?'今日未学优先　·　初识 → 匹配 → 拼写 → 听写':'仅复习已学词　·　到期优先，再练薄弱能力')+'</p>'+(m.plan?'<p>今日计划　'+m.plan.counts.new+'/'+m.plan.new.target+' 新词 · '+m.plan.counts.review+' 复习 · '+m.plan.counts.weak+' 薄弱 · '+m.plan.counts.context+' 语境 · '+m.plan.estimatedMinutes+' / 预算 '+m.plan.budget.minutes+' 分钟'+(m.plan.due.coreBacklog?' · 核心延后 '+m.plan.due.coreBacklog:'')+(m.plan.due.auxBacklog?' · 辅助延后 '+m.plan.due.auxBacklog:'')+(m.plan.new.shortfall?' · 词库缺 '+m.plan.new.shortfall+' 新词':'')+(m.plan.budget.insufficient?' · 完整约 '+m.plan.budget.requiredMinutes+' 分钟，超预算':'')+'</p>':'')+row(r?r.folio?btn('继续本轮 →','fxResume','primary')+btn('提前结算','fxEnd')+btn('自定路线','fxPlan'):resumeControls():(m.total?btn(action+' →','wcStart','primary')+btn('按今日计划开始','nxPlan')+(m.plan?.suggestReview?btn('积压较多 · 先复习','nxReviewFirst'):''):btn('添加第一个词','wcAdd','primary'))+btn('自定路线','fxPlan')+(p.explicit51?btn('默认方案','nxDefault'):''))+'</div><div class=ticket5><small>BOARDING PASS　 /　'+studyDay()+'</small>'+ticket('今日新接触',done,m.plan?.new?.target??p.goal)+ticket('今日复习',old,p.review)+'<div class=barcode5></div></div></article><div class=nlGates><button type=button data-lab=menu class=islandGate>'+Voyage.scene('letters')+'<span><b>拾光群岛</b>趣味练习　·　六个主场景 · 八条探索路线</span><i>启航 →</i></button><button type=button data-lab=railDirect class=nlGate><span><small>夜行专列　/　08</small><b>星轨列车</b>句子排序　→</span>'+RailArt.engine+'</button>'+TypeDesk.gate+'</div><section><div><h3>选择一条路线</h3>'+[['fresh','初见新词',m.fresh,'今日录入优先'],['due','到期复习',m.due,'按等待时间'],['weak','薄弱强化',m.weak,'追踪失误和提示'],['all','自由练习',m.total,'从整个词库挑选']].map(([k,label,n,tip],i)=>btn('<i>0'+(i+1)+'</i><b>'+label+'</b><small>'+tip+'</small><strong>'+n+'　↗</strong>','nxRoute:'+k,'line5',r?'disabled':'')).join('')+'</div><div class=lexicon5><small>随身词典　/　LEXICON</small><h2>'+m.total+' <small>个词条</small></h2>'+btn('个人词库 →','fxLibrary','primary')+'<p>最近学过</p><b>'+((m.recent||[]).map(w=>E(w.word)).join(' · ')||'翻开第一张单词卡吧')+'</b></div></section>'+split(row(btn('手动加词','wcAdd')+btn('复制加词指令','wcPrompt'))+row(btn('自动读 · '+(ls.sayNew==='no'?'关':'开'),'libSpeak','link')+btn('学习轨迹 ↗','nav:5','link')))+'</section>'
 }
 function library5(data,r,html){
  const lead=html
@@ -58,7 +58,7 @@ async function configure5(mode,ids){
  render5()
 }
 let step6=1
-const notes6=['翻卡看中文并听读','看英文，选释义','看中文，选单词','填上缺少的字母','只看中文，完整默写英文','听发音，选拼写','听发音，选释义','听完写出完整单词','按字母组辨音','按薄弱项与复习间隔出题']
+const notes6=['翻卡看中文并听读','看英文，选释义','看中文，选单词','填上缺少的字母','只看中文，完整默写英文','听发音，选拼写','听发音，选释义','听完写出完整单词','按字母组辨音','看例句判断词义','按薄弱项与复习间隔出题']
 function render5(){
  const p=draft5,d=$('dialog'),list=profiles5()
  const scopes=[...scope4,['starred','已收藏'],['today','今日录入'],['recent7','近七日录入'],['day','指定录入日'],['batch','同一录入时刻'],['yesterday','昨天最后练习'],['errors','曾经答错'],['passed','阶段达标'],...skills4.map(k=>['weak'+k,k+'薄弱'])]
@@ -164,7 +164,7 @@ function compile5(p,data,only){
  }
  r.queue.push(...(p.flow==='mix'?mix(block):block))
  }
- if(!r.queue.length&&!r.newIds.length)throw Error('没有可执行的阶段。拼读需要已核对的拆音。')
+ if(!r.queue.length&&!r.newIds.length)throw Error(!p.modes.length?'请至少选一种练习方式。':p.modes.every(k=>k==='初识')?'这些词都已初识，试试拼写与默写。':'没有可执行的阶段。拼读需要已核对的拆音。')
  if(r.queue.length+r.newIds.length>480)throw Error('计划超过 480 项，请减少词数、题量或轮次。')
  r.total=r.queue.length+r.newIds.length
  return r
@@ -278,13 +278,7 @@ async function nightAction(a,v,b){
   }finally{storyBusy=false}
   return
  }
- if(a==='nxKey'){
- const x=$('#transcript')
- if(!x||x.disabled)return
- if(v==='enter')return $('[data-a=fxCheck]').click()
- x.value=v==='back'?x.value.slice(0,-1):(x.value+v).slice(0,64)
- x.dispatchEvent(new Event('input',{bubbles:true}));x.focus();return
- }
+ if(a==='nxKey')return TypeDesk.key(v)
  if(a==='nxMute'){ls.chime5=ls.chime5==='yes'?'no':'yes';b.textContent=ls.chime5==='yes'?'音效开':'音效关';return}
  if(a==='nxUnknown')return folioAction('fxUnknown','',b)
  const list=profiles5()
