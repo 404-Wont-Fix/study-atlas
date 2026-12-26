@@ -280,7 +280,7 @@ async function nightAction(a,v,b){
  }
  if(a==='nxKey')return TypeDesk.key(v)
  if(a==='nxMute'){ls.chime5=ls.chime5==='yes'?'no':'yes';b.textContent=ls.chime5==='yes'?'音效开':'音效关';return}
- if(a==='nxUnknown')return folioAction('fxUnknown','',b)
+  if(a==='nxUnknown')return folioAction('fxUnknown',undefined,b)
  const list=profiles5()
  if(a==='nxLoad'){draft5=list[+v].value;step6=3;return render5()}
  if(!parse5())return

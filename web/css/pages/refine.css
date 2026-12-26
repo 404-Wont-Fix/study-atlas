@@ -112,6 +112,7 @@ html .screen7 .prefs{gap:16px;grid-template-columns:minmax(0,1.3fr) minmax(350px
 @media(min-width:861px){
  html body .work4:not(.finale5){grid-template-rows:auto minmax(390px,min(67dvh,670px)) auto}
  html body .work4:not(.finale5)>.hud5{margin-bottom:clamp(0px,calc(18dvh - 92px),82px)}
+ html body .work4:not(.finale5)>.actions4{display:grid;align-content:center;min-height:94px}
 }
 @media(max-width:860px){
  html body .work4:not(.finale5)>.hud5{margin-bottom:clamp(0px,calc(12dvh - 64px),46px)}
