@@ -1,0 +1,258 @@
+html body .studio.screen5 #view:has(.observatory){position:fixed;inset:0;z-index:40;width:100%;height:100dvh;max-width:none;max-height:none;overflow:auto;padding:0;color-scheme:dark;background:radial-gradient(ellipse at 18% 0,#19434f80,transparent 50%),radial-gradient(ellipse at 96% 10%,#25396688,transparent 52%),#081322;scrollbar-color:#53798b #091725}
+.studio.screen5:has(.observatory) :is(.deskHead,.mobileTabs,.indexRail){visibility:hidden}
+.observatory{--aqua:#61ead6;--gold:#ffcf84;--line:#93cde526;--soft:#a1bacb;--ink:#edfaff;--card:#132738;--hot:#ffb574;--accent:var(--aqua);--pad:clamp(15px,1.23vw,24px);font:500 14px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);width:min(100%,1920px);margin:auto;padding:0 clamp(16px,2.4vw,50px) 32px;isolation:isolate;background:linear-gradient(#ace3ff04 1px,transparent 1px),linear-gradient(90deg,#ace3ff04 1px,transparent 1px);background-size:34px 34px}
+.observatory *{box-sizing:border-box;min-width:0}
+.observatory :is(h1,h3,small,b,span,p,strong){color:inherit;margin:0}
+.observatory small,.observatory footer{font:500 12px/1.5 system-ui;color:var(--soft)}
+html body .observatory :is(button,select){display:inline-flex;align-items:center;justify-content:center;gap:4px;background:#86d9e608;border:1px solid var(--line);box-shadow:none;margin:0;padding:7px 13px;min-height:36px;border-radius:8px;font:600 14px/1.35 system-ui;color:#cde2ef;white-space:nowrap;transition:background .18s,color .18s;transform:none}
+html body .observatory button:hover{color:white;background:#89c8ed24}
+html body .observatory button[aria-pressed=true]{color:#91ffea;background:#25615e77;border-color:#70eddc65;box-shadow:inset 0 -2px #62e9d66b}
+.observatory :focus-visible{outline:2px solid #ffd590;outline-offset:3px}
+.obHead,.obRange,.obRow,.obLine,.obGuide,.obLegend,.obMeter>div:first-child,.obDates,.obPicker,.obScope,.obSwitch{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.obHead{position:relative;min-height:91px;justify-content:flex-start;gap:24px;border-bottom:1px solid #9fe7e445}
+.obHead:before{display:none}
+.obHead h1{font:700 clamp(22px,1.8vw,32px)/1.3 Georgia,serif;letter-spacing:.13em}
+.obHead small{font:700 10px/1.3 Georgia;letter-spacing:2px;color:var(--gold)}
+html body .obScope select{background:#112739;max-width:145px;appearance:auto;padding-right:5px}
+html body .obScope button{background:#112739;font-size:22px;width:40px;padding:0}
+.obRange{padding:12px 0;color:#aec8d8;letter-spacing:.07em;font-size:13px}
+.obSwitch{background:#040f1c69;border-radius:9px;gap:3px;padding:3px}
+html body .obSwitch button{min-height:30px;padding:4px 14px;border-color:transparent;background:none;font-size:13px}
+.obMetrics,.obGrid,.obBottom,.obCloud{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(10px,1vw,20px)}
+.obKpi{position:relative;isolation:isolate;padding:14px var(--pad);border:1px solid var(--line);border-radius:12px;background:linear-gradient(130deg,color-mix(in srgb,var(--signal) 10%,#101e30),#102136 80%);overflow:hidden}
+.obKpi small{font-size:14px;color:#deedf8}
+.obKpi small:before,.obKey:before,.obLegend i{content:'';display:inline-block;width:7px;height:7px;background:var(--signal);border-radius:50%;margin-right:9px;box-shadow:0 0 10px var(--signal);vertical-align:2px}
+.obKpi strong{display:block;color:var(--signal);font:600 clamp(28px,2.3vw,44px)/1.33 ui-monospace,monospace;letter-spacing:-.04em}
+.obKpi em{font:500 14px system-ui;color:#bbd1df}
+.obKpi span{font-size:12px;color:#afc4d6}
+.obKpi svg{position:absolute;right:5%;top:28%;width:31%;height:40%;z-index:-1;fill:var(--signal);opacity:.34}
+.obGuide{padding:12px 16px;margin:14px 0;background:linear-gradient(98deg,#69523455,#20344a99);color:#f9e6c3;border-radius:9px;border-left:3px solid var(--gold);justify-content:flex-start;gap:16px}
+.obGuide strong{color:var(--gold);white-space:nowrap}
+.obGuide span{overflow-wrap:anywhere}
+html body .obGuide button{margin-left:auto;color:var(--gold);border-color:#ffc77852;min-height:30px;padding-block:4px}
+.obGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.obPanel{padding:var(--pad);border:1px solid #a0d0e32b;border-radius:14px;position:relative;background:linear-gradient(138deg,#132a3bde,#0e1c30f7);box-shadow:0 10px 30px #0001}
+.obPanel:before{content:'';position:absolute;width:42px;height:2px;top:-1px;left:var(--pad);background:linear-gradient(90deg,#63e0d4,transparent)}
+.obWide{grid-column:span 2}
+.obFull{grid-column:1/-1}
+.obRow{min-height:34px;margin-bottom:12px}
+.obRow h3{font:700 18px/1.35 Georgia,serif;letter-spacing:.06em}
+html body .obRow button:not([aria-pressed]){font-size:13px;min-height:32px;padding:4px 8px;color:#94dcd9}
+.obLegend{justify-content:flex-start;color:#bdd3e1;font-size:12px}
+.obLegend i{background:var(--aqua);border-radius:2px;margin:0;width:10px;height:10px}
+.obLegend i+i{background:var(--second)}
+.obLegend span{margin-left:auto;color:var(--gold)}
+.obPlot{position:relative;height:clamp(150px,19vh,265px);margin:14px 4px 4px 45px}
+.obTicks{position:absolute;right:calc(100% + 10px);top:-7px;bottom:-7px;display:flex;flex-direction:column;justify-content:space-between;text-align:right}
+.obTicks,.obDates{font:12px ui-monospace,monospace;color:#a6becf}
+.obDates{margin:6px 0 13px 38px}
+.obPlot svg{display:block;width:100%;height:100%;overflow:visible}
+#obCursor{position:absolute;top:0;height:100%;border-left:1px dashed #fff5d0;box-shadow:0 0 9px #ffdb91;pointer-events:none}
+#obCursor:before{content:'';position:absolute;left:-4px;top:0;width:7px;height:7px;rotate:45deg;background:#ffe29b}
+html body #obTrack{position:absolute;inset:0;display:block;opacity:0;cursor:crosshair;padding:0;margin:0;width:100%;height:100%;touch-action:pan-y}
+.obPlot:focus-within{outline:1px solid #7ef4dd}
+.obPicker{padding:5px;background:#06152294;border-radius:9px}
+html body .obPicker button{min-height:32px;padding:4px 10px;color:var(--aqua)}
+#obFocus{display:flex;align-items:center;gap:clamp(10px,2vw,34px);color:#b7cddb;font-size:13px}
+#obFocus b{color:#f3fcff}
+.obQuality{display:grid;grid-template-columns:1.1fr 1fr;gap:12px;align-items:center;min-height:clamp(165px,21vh,250px)}
+.obOrbit{display:grid;place-items:center;max-width:265px;width:100%;margin:auto}
+.obOrbit>*{grid-area:1/1}
+.obOrbit svg{width:100%}
+.obOrbit div{text-align:center}
+.obOrbit b{font:600 clamp(22px,2vw,36px) ui-monospace,monospace;display:block;color:var(--aqua)}
+.obKey{display:flex;align-items:center}
+.obKey:before{background:var(--dot);flex:none}
+.obKey .obLine{flex:1}
+.obLine{padding:8px 0;color:#c7dce8;overflow-wrap:anywhere;border-bottom:1px solid #a3bdd31a}
+.obLine b{color:#fff4d8;text-align:right}
+.obBottom{grid-template-columns:repeat(3,1fr);margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.obBottom .obLine{flex-direction:column;gap:2px;border:0;font-size:12px;padding:0;text-align:center}
+.obBottom b{font:600 20px ui-monospace,monospace}
+.obMeter{margin-top:13px}
+.obMeter strong{overflow-wrap:anywhere}
+.obMeter small{margin-left:auto;text-align:right}
+.obMeter b{width:45px;text-align:right;color:#d4eef5;flex-shrink:0}
+.obMeter>div+div{height:6px;margin-top:6px;border-radius:5px;background:#3f576859;overflow:hidden}
+.obMeter i{display:block;height:100%;background:linear-gradient(90deg,color-mix(in srgb,var(--bar) 46%,#143b54),var(--bar));border-radius:inherit}
+.obWord{font-size:16px;color:#ffc9ae;margin-top:18px}
+.obWord strong{font:600 40px ui-monospace,monospace}
+.obWord small{margin-left:10px}
+.obStack{display:flex;height:17px;overflow:hidden;border-radius:5px;background:#304864;margin:17px 0 24px;gap:2px}
+.obEmpty{display:grid;place-items:center;min-height:116px;color:#9db5c9;font-size:14px}
+.obCloud{margin-bottom:12px}
+.obCloud .obLine{background:#08192877;padding:10px;border-radius:7px}
+.obTable{overflow:auto}
+.obTable table{color:#d5e9ef;width:100%;border-collapse:collapse}
+.obTable :is(th,td){background:transparent;color:inherit;text-align:left;padding:12px;white-space:nowrap;border-bottom:1px solid var(--line)}
+.observatory footer{padding:20px 0}
+.observatory summary{cursor:pointer;color:var(--aqua);margin-top:12px}
+@media(prefers-reduced-motion:no-preference){
+ .obPlot svg{animation:obRise .5s ease-out both;transform-origin:center bottom}
+ .obOrbit svg{animation:obTurn .75s ease-out both}
+ @keyframes obTurn{from{transform:rotate(-35deg);opacity:.1}}
+ @keyframes obRise{from{transform:scaleY(.18);opacity:.25}}
+}
+@media(max-width:1190px){
+ .obMetrics,.obCloud{grid-template-columns:repeat(3,1fr)}
+ .obGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .obHead{gap:10px}
+ .obKpi{padding-block:9px}
+}
+@media(max-width:900px){
+ .obHead{flex-wrap:wrap;padding:14px 0 7px}
+ .obScope{margin-left:auto}
+ .obHead:before{opacity:.42}
+ .obQuality{gap:4px;font-size:13px}
+}
+@media(max-width:700px){
+ .observatory{padding:0 12px 40px;--pad:14px}
+ .obGrid{display:flex;flex-direction:column}
+ .obMetrics,.obCloud{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .obRange{flex-wrap:wrap;justify-content:center}
+ .obRange>span{display:none}
+ .obKpi{padding:9px 11px}
+ .obKpi small{font-size:12px}
+ .obKpi strong{font-size:24px}
+ .obKpi svg{width:23%}
+ .obKpi span{font-size:11px}
+ .obGuide{flex-wrap:wrap;gap:6px;font-size:13px;margin:10px 0;padding:9px}
+ .obGuide span{order:3;width:100%}
+ .obHead{gap:7px}
+ .obHead h1{font-size:18px}
+ .obHead small{font-size:8px;letter-spacing:1px}
+ html body .obHead :is(button,select){font-size:13px;padding:6px;min-height:37px}
+ html body .obHead>button{font-size:0;width:34px}
+ .obHead>button:before{content:'←';font-size:19px}
+ html body .obScope select{max-width:96px}
+ html body .obScope button{width:32px;font-size:19px}
+ .obRow h3{font-size:16px}
+ html body .obSwitch button{padding:6px 10px}
+ .obRange .obSwitch{width:100%}
+ .obRange .obSwitch button{flex:1}
+ .obPlot{height:148px;margin-left:33px}
+ .obDates{font-size:10px;margin-left:28px}
+ #obFocus{display:grid;grid-template-columns:auto auto;font-size:11px;gap:2px 8px}
+ html body .obPicker button{padding:4px}
+ .obWord small{display:block;margin-left:0}
+ .obQuality{min-height:140px}
+ .obMeter small{max-width:52%}
+ .obMeter strong{max-width:45%}
+}
+.obTicks{min-width:max-content}
+html body .screen5:has(.observatory) .mobileTabs{display:none!important}
+html body .observatory .obScope .inkSelect{width:108px;min-width:92px;font-size:13px}
+.obKpi strong{white-space:nowrap}
+.obHead > div:first-of-type{white-space:nowrap}
+html body #view>.observatory{display:block!important;grid-template-columns:none!important;height:auto!important;max-height:none!important;max-width:1920px!important;margin-inline:auto!important;padding-top:0!important}
+html body #root:has(.observatory) .mobileTabs{display:none!important}
+.obGuide strong{flex-shrink:0}
+.obHead{height:auto!important;padding-block:10px}
+
+/* Full-screen observatory */
+html body #view>.observatory{--rail:88px;--edge:clamp(16px,2vw,38px);padding:0 var(--edge) 40px calc(var(--edge) + var(--rail));max-width:none!important;background:linear-gradient(110deg,#071b29,#0e1e33 47%,#0a1526);min-height:100%}
+.obRail{position:fixed;inset:0 auto 0 0;display:flex;flex-direction:column;align-items:center;gap:14px;background:linear-gradient(#111f32,#08131f);border-right:1px solid #8aa7c832;width:var(--rail);z-index:5;overflow:auto;padding:20px 0}
+html body .obRail button{flex-direction:column;gap:7px;width:100%;min-height:72px;flex:none;font-size:12px;color:#95aabe;background:none;border:none;border-radius:0}
+html body .obRail button[aria-pressed=true]{background:linear-gradient(90deg,#3fe7cd26,transparent);border:0;box-shadow:inset 3px 0 #72f2d9;color:#87fce3}
+html body .obRail .obBack{color:#ffda90;margin-bottom:20px}
+html body .obRail .obZoom{margin-top:auto}
+.obRail svg{display:block}
+html body .observatory .obHead{margin-inline:calc(0px - var(--edge));padding:22px var(--edge)!important;min-height:clamp(140px,11vw,210px);background:#102038 url('/assets/horizon.svg') center/100% 100% no-repeat;align-items:center;justify-content:space-between;position:relative;gap:10px;flex-wrap:nowrap;border:0}
+.obHead:before{display:none}
+.obTitle h1{font:700 clamp(32px,3vw,54px)/1.38 Georgia,serif;letter-spacing:.16em;color:#fff6dd}
+.obTitle small{font:600 12px ui-monospace,monospace;letter-spacing:.24em}
+.obTitle p{font:500 12px ui-monospace,monospace;color:#c2d5e5}
+.obHead .obScope{position:absolute;right:var(--edge);top:15%}
+html body .obScope :is(.inkSelect,button){background:#0b1b2ebd}
+.obHead .obRange{display:block;padding:0;margin:42px 0 0;width:clamp(200px,17vw,312px)}
+.obScale{display:flex;justify-content:space-between;position:relative;background:repeating-linear-gradient(90deg,#fce3b47a 0 1px,transparent 1px 3%) center 10px/85% 5px no-repeat}
+.obScale:before{content:'';position:absolute;inset:8px 7% auto;border-top:1px solid #eed2a280}
+html body .obScale button{background:none;position:relative;flex-direction:column;border:0;color:#d0ddec;padding:4px;gap:10px;min-width:40px;text-shadow:0 1px 3px #091425}
+html body .obScale button[aria-pressed=true]{color:var(--gold);box-shadow:none;background:none;border:0}
+.obScale button:before{content:'';width:9px;height:9px;transform:rotate(45deg);background:#10243a;border:1px solid #ffe3ab}
+.obScale button[aria-pressed=true]:before{background:#ffda91;box-shadow:0 0 12px #ffb956,0 0 0 4px #ffdc8c20}
+.obMetrics{gap:0;margin-inline:calc(0px - var(--edge));padding:18px var(--edge);background:linear-gradient(#0b1b2d,#13273a88);border-block:1px solid #94c5de2b}
+.obKpi{background:none;border:0;border-radius:0;padding:0 1.5vw;border-right:1px solid #92ced635}
+.obKpi:first-child{padding-left:0}
+.obKpi:last-child{border:none}
+.obKpi svg{width:22%;height:34%;top:38%}
+.obKpi strong{font-size:clamp(26px,2.15vw,44px);letter-spacing:-.05em}
+.obGuide{background:linear-gradient(90deg,#d9b4781a,transparent);margin:12px 0;padding:6px 12px;border-radius:0}
+.obPanel{background:linear-gradient(120deg,#152d40ba,#101e32b3);border-color:#9ac6da25;border-radius:4px 20px 4px 4px;box-shadow:inset 0 1px #baeafe08}
+.obPanel:before{width:90px}
+.obPanel:after{content:'';position:absolute;right:20px;top:-1px;width:26px;height:4px;background:repeating-linear-gradient(-45deg,#8eb7ce70 0 3px,transparent 3px 6px)}
+.obTiles{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px}
+html body .obTiles button{align-items:flex-start;text-align:left;padding:12px;flex-direction:column;gap:4px;background:linear-gradient(125deg,color-mix(in srgb,#eb7656 var(--heat),#1b2e41),#1c2e42);border-color:#fcc28730;white-space:normal;overflow-wrap:anywhere;border-radius:5px}
+html body .obTiles button:hover{outline:1px solid var(--gold)}
+.obTiles button:only-child{grid-column:span 2}
+.obTiles b{color:#ffdab3;font:600 22px monospace}
+.obTiles small{color:#d9dbe1}
+.obHour{display:grid;grid-template-columns:38% 1fr;align-items:center;gap:8px}
+.obHour .obMeter{font-size:12px}
+.obHour .obMeter b{width:auto}
+.obDial,.obRadar{width:100%;max-height:235px}
+.obOrbit{background:radial-gradient(circle,#2a5b6555,transparent 72%)}
+.obOrbit svg{filter:drop-shadow(0 0 6px #7df4e325)}
+@media(min-width:1191px) and (max-height:850px){
+ html body .observatory .obHead{min-height:125px;padding-block:12px!important}
+ .obMetrics{padding-block:12px}
+ .obGuide{margin:8px 0}
+ .obPlot{height:145px}
+ .obQuality{min-height:144px}
+ .obOrbit{max-width:172px}
+ .obRow{margin-bottom:6px}
+}
+@media(max-width:1190px){
+ .obMetrics{row-gap:14px}
+ .obKpi:nth-child(3n){border:0}
+ .obKpi:nth-child(4){padding-left:0}
+ .obKpi svg{width:28%}
+ .obHour{grid-template-columns:34% 1fr}
+}
+@media(max-width:900px){
+ html body #view>.observatory{--rail:0px;padding-bottom:calc(95px + env(safe-area-inset-bottom))}
+ .obRail{inset:auto 0 0;width:100%;height:auto;flex-direction:row;gap:0;padding:3px 0 max(5px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+ html body .obRail button{flex:1;min-height:56px;font-size:11px;gap:4px;padding:4px;margin:0!important}
+ html body .obRail button[aria-pressed=true]{box-shadow:inset 0 2px var(--aqua);background:linear-gradient(#3fe7cd20,transparent)}
+ html body .obRail .obZoom{display:none}
+}
+@media(max-width:700px){
+ html body #view>.observatory{--edge:12px}
+ html body .observatory .obHead{min-height:151px;align-items:flex-start;padding:18px 12px!important;background-size:auto 130px;background-position:53% 0;box-shadow:inset 0 -36px 31px -20px #0b1b2d}
+ .obTitle{padding:3px 0;text-shadow:0 1px 6px #031a30}
+ .obTitle h1{font-size:26px}
+ .obTitle p{font-size:10px}
+ .obTitle small{font-size:10px}
+ .obHead .obRange{position:absolute;bottom:5px;left:12px;right:12px;width:auto;margin:0}
+ .obHead .obScope{top:14px;gap:4px}
+ html body .observatory .obScope .inkSelect{width:86px;min-width:70px;font-size:12px}
+ .obScale{background-size:90% 4px}
+ .obScale:before{inset-inline:5%}
+ html body .obScale button{gap:6px;font-size:12px}
+ .obMetrics{row-gap:11px;padding-block:13px}
+ .obKpi:nth-child(odd){padding:0 7px 0 0;border-right:1px solid var(--line)}
+ .obKpi:nth-child(even){padding:0 0 0 14px;border:none}
+ .obKpi strong{font-size:23px}
+ .obKpi svg{width:20%}
+ .obKpi small:before{margin-right:5px}
+ .obHour{grid-template-columns:32% 1fr}
+ .obMeter strong{max-width:48%}
+ .obGuide{padding:6px 8px}
+ .obTiles button span{max-width:100%}
+}
+.obField{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,26%);gap:30px}
+.obXY{height:210px;position:relative;margin:22px 22px 22px 54px;background:linear-gradient(#91bdd42e 1px,transparent 1px),linear-gradient(90deg,#91bdd42e 1px,transparent 1px),linear-gradient(transparent,#ff926809);background-size:10% 25%,10% 25%,100% 100%;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+.obXY .obY{position:absolute;right:calc(100% + 22px);top:-52.5px;line-height:105px;font:12px/105px monospace;color:var(--soft);text-align:right}
+.obAxis{display:flex;justify-content:space-between;margin:0 17px 0 48px;color:var(--soft);font-size:12px}
+html body .observatory .obXY .obDot{position:absolute;border:1px solid var(--dot);border-radius:100%;background:color-mix(in srgb,var(--dot) 44%,#0c192d);width:var(--diam);height:var(--diam);min-height:0;translate:-50% -50%;padding:0;box-shadow:0 0 12px color-mix(in srgb,var(--dot) 35%,transparent)}
+html body .observatory .obXY .obDot:is([aria-pressed=true],:hover,:focus-visible){background:var(--dot);outline:1px solid var(--dot);outline-offset:4px;z-index:2}
+.obDot span{position:absolute;top:calc(100% + 6px);display:none;max-width:130px;white-space:normal;background:#102639;color:#fff;border-radius:6px;padding:4px;font-size:12px;overflow-wrap:anywhere}
+.obDot:hover span{display:block}
+.obStar{border-left:1px solid var(--line);padding:8px 18px;background:#09182688;overflow-wrap:anywhere}
+.obStar h3{font-size:19px;margin:10px 0}
+.obStar strong{font:600 30px monospace;color:var(--gold)}
+.obStar .obRow{margin:14px 0 0}
+@media(max-width:800px){.obField{grid-template-columns:1fr;gap:16px}.obDot:hover span{display:none}}
+.obXY .obY{width:42px;white-space:nowrap;right:calc(100% + 12px)}
+.observatory .obDot span{pointer-events:none}
+@media(max-width:700px){.obHead .obTitle p{color:white}.obRange .obScale button{line-height:1.4}}

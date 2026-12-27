@@ -786,6 +786,14 @@ document.addEventListener('click',async ev=>{
  choosing=true
  const loading=setTimeout(()=>{if(b.isConnected){b.setAttribute('aria-busy','true');b.disabled=true}},180)
  try{
+  if(a==='atlasTopic'&&page===5){
+   const point=insightData.points[+v]
+   if(!point)return
+   const r=await api('review-slice?'+new URLSearchParams({s:point.s,k:point.k}))
+   if(page!==5||!b.isConnected)return
+   if(!r.rows.length)return toast('这项知识点暂无错题或猜题。')
+   return drill(r.rows)
+  }
   if(routes7.has(a))return await handle7(a,v,b)
   if(a==='guide')guide(+v)
   else if(a==='menu'){dedicatedRail=dedicatedType=false;if(!b.closest('dialog')||section!=='mapBook')focusWords=null;menu()}
