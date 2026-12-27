@@ -6,6 +6,13 @@ html body dialog.practiceDialog.recapDialog .atlasPractice{min-height:0;height:a
 html body dialog.practiceDialog.recapDialog .atlasPractice .logbook{width:min(780px,100%);padding:18px 24px 24px}
 html body dialog.practiceDialog.recapDialog .atlasPractice .vista{min-height:76px}
 @media(max-width:760px){html body dialog.practiceDialog.recapDialog{width:96vw;max-height:94dvh;border-radius:18px}}
+/* 发条工坊等 AI 设置面板：居中窗口，不再占满全屏 */
+html body dialog.practiceDialog.winDialog{inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);margin:0;width:min(880px,95vw);height:auto;max-height:90dvh;border-radius:24px;overflow:auto;background:var(--bg)}
+html body dialog.practiceDialog.winDialog .atlasPractice{min-height:0;height:auto}
+html body dialog.practiceDialog.winDialog .atlasPractice .logbook{width:min(780px,100%);padding:18px 24px 24px}
+html body dialog.practiceDialog.winDialog .atlasPractice .vista{min-height:76px;position:sticky;top:0;z-index:5}
+html body dialog.practiceDialog.winDialog .atlasPractice .vista [data-lab=close]{position:absolute;top:10px;right:12px}
+@media(max-width:760px){html body dialog.practiceDialog.winDialog{width:96vw;max-height:94dvh;border-radius:18px}}
 .practiceDialog .atlasPractice{min-height:100dvh;--paper:var(--bg)}
 .atlasPractice .vista{min-height:112px;padding-left:max(5%,calc(50% - 555px));background:linear-gradient(120deg,#152732,var(--tone))}
 .vista .engraving{max-width:520px}

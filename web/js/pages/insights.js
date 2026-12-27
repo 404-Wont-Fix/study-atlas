@@ -104,6 +104,9 @@ function ixPlot(){
 function ixPanel(title,body,link='',cls=''){
  return `<section class="obPanel ${cls}"><div class=obRow><h3>${title}</h3>${link}</div>${body}</section>`
 }
+function ixScroll(html){
+ return '<div class=obScroll>'+html+'</div>'
+}
 function ixBar(name,a,b,detail='',color='var(--aqua)'){
  return `<div class=obMeter><div><strong>${E(name)}</strong><small>${E(detail)}</small><b>${ixRate(a,b)}</b></div><div style="--bar:${color}"><i style="width:${b?Math.min(100,100*a/b):0}%"></i></div></div>`
 }
@@ -184,7 +187,7 @@ function atlas4(d){
    const x=d.change4.find(c=>c.k===t.k&&c.s===t.s)
    return ixBar(subject(t.s)+' · '+t.k,t.good,t.n,'连过 '+t.streak+'/'+t.goal+(x?.n&&x.total>x.n?' · '+rateChange(x.good,x.n,x.allGood-x.good,x.total-x.n):''))
   }).join('')||ixEmpty()
-  content=ixPanel('知识点分布 · 累计','<div id=obCluster>'+ixCluster(d.points)+'</div><small>圆越大，累计失分题次越多。绿色代表达标，橙红代表未达标且正确率低于 70%。重合点可用左右箭头切换。</small>',btn('知识点目录 ↗','nav:4'),'obFull')+ixPanel('本期标签 · 按失分题次',tagList.join('')||ixEmpty(),btn('错题本 ↗','nav:3'))+ixPanel('累计未达标',topics(d.points.filter(x=>x.streak<x.goal)),btn('知识点 ↗','nav:4'))+ixPanel('累计已达标',topics(d.points.filter(x=>x.streak>=x.goal)),'<small>共展示前 '+d.points.length+' 项</small>')
+  content=ixPanel('知识点分布 · 累计','<div id=obCluster>'+ixCluster(d.points)+'</div><small>圆越大，累计失分题次越多。绿色代表达标，橙红代表未达标且正确率低于 70%。重合点可用左右箭头切换。</small>',btn('知识点目录 ↗','nav:4'),'obFull')+ixPanel('本期标签 · 按失分题次',ixScroll(tagList.join('')||ixEmpty()),btn('错题本 ↗','nav:3'))+ixPanel('累计未达标',ixScroll(topics(d.points.filter(x=>x.streak<x.goal))),btn('知识点 ↗','nav:4'))+ixPanel('累计已达标',ixScroll(topics(d.points.filter(x=>x.streak>=x.goal))),'<small>共展示前 '+d.points.length+' 项</small>')
  }
  return `<div class="observatory">
  <nav class=obRail aria-label="观测站导航">

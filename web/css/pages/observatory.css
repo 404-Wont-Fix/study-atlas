@@ -80,6 +80,11 @@ html body .obPicker button{min-height:32px;padding:4px 10px;color:var(--aqua)}
 .obWord small{margin-left:10px}
 .obStack{display:flex;height:17px;overflow:hidden;border-radius:5px;background:#304864;margin:17px 0 24px;gap:2px}
 .obEmpty{display:grid;place-items:center;min-height:116px;color:#9db5c9;font-size:14px}
+.obScroll{position:relative;max-height:min(38vh,360px);overflow-y:auto;overscroll-behavior:contain;padding-right:8px;scrollbar-width:thin;scrollbar-color:#5b8799aa transparent}
+.obScroll::-webkit-scrollbar{width:6px}
+.obScroll::-webkit-scrollbar-thumb{background:#5b879977;border-radius:6px}
+.obScroll>.obMeter:first-child{margin-top:2px}
+@media(max-width:700px){.obScroll{max-height:46vh}}
 .obCloud{margin-bottom:12px}
 .obCloud .obLine{background:#08192877;padding:10px;border-radius:7px}
 .obTable{overflow:auto}
@@ -246,7 +251,7 @@ html body .obTiles button:hover{outline:1px solid var(--gold)}
 .obAxis{display:flex;justify-content:space-between;margin:0 17px 0 48px;color:var(--soft);font-size:12px}
 html body .observatory .obXY .obDot{position:absolute;border:1px solid var(--dot);border-radius:100%;background:color-mix(in srgb,var(--dot) 44%,#0c192d);width:var(--diam);height:var(--diam);min-height:0;translate:-50% -50%;padding:0;box-shadow:0 0 12px color-mix(in srgb,var(--dot) 35%,transparent)}
 html body .observatory .obXY .obDot:is([aria-pressed=true],:hover,:focus-visible){background:var(--dot);outline:1px solid var(--dot);outline-offset:4px;z-index:2}
-.obDot span{position:absolute;top:calc(100% + 6px);display:none;max-width:130px;white-space:normal;background:#102639;color:#fff;border-radius:6px;padding:4px;font-size:12px;overflow-wrap:anywhere}
+.obDot span{position:absolute;top:calc(100% + 6px);left:50%;translate:-50% 0;display:none;width:max-content;max-width:150px;white-space:normal;text-align:center;background:#102639;color:#fff;border-radius:6px;padding:4px 7px;font-size:12px;line-height:1.4;overflow-wrap:anywhere;z-index:3}
 .obDot:hover span{display:block}
 .obStar{border-left:1px solid var(--line);padding:8px 18px;background:#09182688;overflow-wrap:anywhere}
 .obStar h3{font-size:19px;margin:10px 0}

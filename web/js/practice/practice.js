@@ -253,9 +253,9 @@ function frame(title,content,k='report',kind='panel'){
  const d=dialog()
  section=kind
  d.classList.toggle('still7',!settings7().motion)
- d.classList.add('practiceDialog');d.classList.toggle('recapDialog',kind==='recap')
+ d.classList.add('practiceDialog');d.classList.toggle('recapDialog',kind==='recap');d.classList.toggle('winDialog',k==='ai')
  d.setAttribute('aria-label',title)
- d.onclose=()=>{if(d.open)return;dedicatedRail=dedicatedType=false;clearInterval(timer7);sounded8=null;stopSound();generation++;d.classList.remove('practiceDialog');d.classList.remove('recapDialog');d.removeAttribute('aria-label');d.onclose=null;d.replaceChildren();begin=0;section=''}
+ d.onclose=()=>{if(d.open)return;dedicatedRail=dedicatedType=false;clearInterval(timer7);sounded8=null;stopSound();generation++;d.classList.remove('practiceDialog');d.classList.remove('recapDialog');d.classList.remove('winDialog');d.removeAttribute('aria-label');d.onclose=null;d.replaceChildren();begin=0;section=''}
  if(kind==='inGame'&&k==='letters'){
   const q=round.queue[round.index], old=d.querySelector('.twRoom')
   const same=old&&d.dataset.turn===q.id
