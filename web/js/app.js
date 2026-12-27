@@ -165,7 +165,7 @@ function stop(){clearInterval(timer);if(release){release();release=null}}
 function seconds(){meter();return elapsed}
 function tick(){clearInterval(timer);timer=setInterval(()=>{
  if(!$('#clock')||D.pending)return
- if(!document.hidden&&Date.now()-lastActive<60000){const ai=activeIndex();D.times=D.times||{};D.times[ai]=(D.times[ai]||0)+1;heatNumber(ai)}
+ if(!document.hidden&&Date.now()-lastActive<60000){const ai=activeIndex();D.times=D.times||{};D.times[ai]=(D.times[ai]||0)+1;heatNumber()}
  const s=seconds();$('#clock').textContent=time(s);const m=$('#mClock');if(m)m.textContent=time(s);if(s-D.seconds>=10)run(save)
 },1000)}
 async function save(){if(!D.pending)D.seconds=seconds();D.updated=Date.now();let badge=$('#saved');if(badge)badge.textContent='保存中…';await local('put','d:'+D.p+':'+D.v+':'+D.id,D);if(badge)badge.textContent='✓ 已存本机'}
@@ -179,11 +179,14 @@ function activeIndex(){
  return cur?+cur.id.slice(1):D.index
 }
 function averageTime(){const a=Object.values(D?.times||{}).filter(x=>x>0);return a.length?a.reduce((s,x)=>s+x,0)/a.length:0}
-function heatNumber(i){
- const box=$('.exam .numbers'),b=box?.children[i];if(!b)return
- const t=D?.times?.[i]||0
- b.title=t?('耗时 '+t+' 秒'):'未作答'
- b.classList.toggle('hot',t>Math.max(60,averageTime()*1.8))
+function heatNumber(){
+ const box=$('.exam .numbers');if(!box)return
+ const avg=averageTime()
+ for(let i=0;i<box.children.length;i++){
+  const b=box.children[i],t=D?.times?.[i]||0
+  b.title=t?('耗时 '+t+' 秒'):'未作答'
+  b.classList.toggle('hot',t>Math.max(60,avg*1.8))
+ }
 }
 function focusStats(){
  const active=page===8&&D&&!D.pending?seconds():Number(D?.seconds||0)
@@ -955,7 +958,7 @@ function exam(){
  const mobilePager='<div class=mExamPager>'+btn(one?'‹ 上一题':'‹ 上一页','turnExam:'+(pageAt-1),'mPagePrev',pageAt?'':'disabled')+btn('<span>答题卡</span><small id=mCardCount>'+progress(D)+'/'+P.q.length+'</small>','answerSheet','mCardBtn')+btn(one?'下一题 ›':'下一页 ›','turnExam:'+(pageAt+1),'mPageNext',pageAt+1<pageTotal?'':'disabled')+'</div>'
  $('#turn').innerHTML=mobilePager
  const html=one?question(i):P.q.slice(offset,offset+10).map((_,j)=>question(offset+j)).join('')
- return '<div class=exam><div class=examHead><div class=turn6>'+turns+'</div>'+(P.note?'<details><summary>试卷说明</summary>'+rich(P.note)+'</details>':'')+'</div><div class=stack>'+html+'</div>'+card(clipArt+btn('收起答题卡','answerClose','sheetClose')+split('<b id=progress>已答 '+progress(D)+' / '+P.q.length+'</b><b id=clock>'+time(D.seconds)+'</b>')+'<div id=bar>'+bar(progress(D)*100/P.q.length)+'</div><small id=saved>✓ 已存本机</small><div class=numbers>'+numbers()+'</div><small>✓ 已答　… 未填完　? 猜测　× 不会　★ 检查</small>'+btn('下一道未答','nextTodo','link')+'<div class=readCtl>'+readCtlHTML()+'</div><small class=keyHint>A–D 选项 · ↑↓ 翻题 · M 标记 · F 草稿 · T 朗读</small>'+btn('草稿纸','scratch','scratchOpen',D.pending?'disabled':'')+btn(D.pending?'重试交卷':'提交试卷','submit','primary')+(D.pending?'<p>已保留原提交，重试时不会重复计分。</p>':''),'side')+'<div class=sheetBack data-a="answerClose" aria-hidden="true"></div></div>'
+ return '<div class=exam><div class=examHead><div class=turn6>'+turns+'</div>'+(P.note?'<details><summary>试卷说明</summary>'+rich(P.note)+'</details>':'')+'</div><div class=stack>'+html+'</div>'+card(clipArt+btn('收起答题卡','answerClose','sheetClose')+split('<b id=progress>已答 '+progress(D)+' / '+P.q.length+'</b><b id=clock>'+time(D.seconds)+'</b>')+'<div id=bar>'+bar(progress(D)*100/P.q.length)+'</div><small id=saved>✓ 已存本机</small><div class=numbers>'+numbers()+'</div><small>✓ 已答　… 未填完　? 猜测　× 不会　★ 检查　• 偏慢</small>'+btn('下一道未答','nextTodo','link')+'<div class=readCtl>'+readCtlHTML()+'</div><small class=keyHint>A–D 选项 · ↑↓ 翻题 · M 标记 · F 草稿 · T 朗读</small>'+btn('草稿纸','scratch','scratchOpen',D.pending?'disabled':'')+btn(D.pending?'重试交卷':'提交试卷','submit','primary')+(D.pending?'<p>已保留原提交，重试时不会重复计分。</p>':''),'side')+'<div class=sheetBack data-a="answerClose" aria-hidden="true"></div></div>'
 }
 function redrawExam(jump=false){
  document.documentElement.classList.remove('sheetOpen')

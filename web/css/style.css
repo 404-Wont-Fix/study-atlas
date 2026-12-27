@@ -102,6 +102,7 @@ article,.card,dialog{border-radius:12px}.paper{border-top:9px solid var(--folder
 
 /* Chapter index and paper well */
 .studio{display:grid;grid-template-columns:190px minmax(0,1fr);height:100dvh;overflow:hidden;--wash:color-mix(in srgb,var(--ink) 5%,var(--card));--edge:clamp(16px,2.5vw,54px);line-height:1.5}
+html:has(.studio) body,html:has(.studio){height:100%;overflow:hidden;overscroll-behavior:none}
 .studio * ,dialog{scrollbar-color:color-mix(in srgb,var(--accent) 45%,transparent) transparent;scrollbar-width:thin}
 .studio :is(.numbers,nav){scrollbar-width:none}
 .studio *::-webkit-scrollbar{width:5px;height:5px}
@@ -184,6 +185,9 @@ article,.card,dialog{border-radius:12px}.paper{border-top:9px solid var(--folder
 .indexCard .edition{max-width:75%}
 .scoreLayout{display:grid;grid-template-columns:275px minmax(0,1fr);gap:22px;align-items:start}
 .studio .receipt,.studio .exam .side{position:sticky;top:1px;max-height:none;align-self:start;transform:none;overflow:visible;padding:18px;background:var(--slip);border:none}
+@media(min-width:721px) and (max-height:820px){
+ .studio .receipt{position:static}
+}
 .receipt:after{content:'';position:absolute;bottom:-8px;left:0;right:0;height:9px;background:linear-gradient(135deg,var(--slip) 50%,transparent 51%) 0 0/14px 100% repeat-x}
 .totalInk{font:italic 800 54px Georgia;color:var(--accent);margin:10px 0}
 .totalInk small{font:20px monospace}
@@ -439,10 +443,11 @@ html.dark .mdFigure .mdError{color:#ffa394}
 .exam .side .numbers button.todo{border-style:dashed;opacity:.85}
 .exam .side .numbers button.guess{background:#f4b7401f;border-color:#e0a72e66;color:#8a5b00}
 .exam .side .numbers button.skip{background:#8a8a8a1f;border-color:#8a8a8a55;color:#5c5c5c}
-.exam .side .numbers button.hot{box-shadow:inset 0 0 0 1px #d9572066;background:#ee74251f;color:#963613}
+.exam .side .numbers button.hot{position:relative}
+.exam .side .numbers button.hot:after{content:'';position:absolute;top:3px;right:3px;width:5px;height:5px;border-radius:50%;background:#d95720;box-shadow:0 0 0 1px #fff9}
 html.dark .exam .side .numbers button.guess{background:#f4b74026;border-color:#f4b74066;color:#ffd27a}
 html.dark .exam .side .numbers button.skip{background:#ffffff12;border-color:#ffffff2e;color:#c9c9c9}
-html.dark .exam .side .numbers button.hot{box-shadow:inset 0 0 0 1px #ffa26866;background:#ff91421f;color:#ffbf91}
+html.dark .exam .side .numbers button.hot:after{background:#ffa268;box-shadow:0 0 0 1px #242729}
 .keyHint{display:block;margin:6px 0 2px;font-size:11px;letter-spacing:.02em;color:var(--soft);line-height:1.5}
 .readCtl{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
 .readCtl button{padding:4px 8px;font-size:12px}
