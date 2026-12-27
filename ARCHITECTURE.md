@@ -208,6 +208,7 @@ backend/
 - 迁移/回滚：`database/upgrade-6.0.sql`、`database/rollback-6.0.sql`；`database/init.sql` 同步。
 - 负担模拟：`tests/simulate-90-days.mjs` 跑 60/75/85% 三档；同时报告 capped 时间、未处理到期卡（backlog）、完整到期工作量和 L0–L5 分布。
 - Workers AI 服务层见第 10 节；Analytics Engine、真题覆盖、真实考试评估、策略评估、完整语境/易混词系统仍属后续阶段。
+- 8.4 起：`response_clock(id,i,seconds)` 在 D1 权威保存每题作答计时；提交时随 `times` 数组写入（幂等，不进 digest）。AE 追加 v2 采样聚合（按学科/题型/状态写 `count/good/seconds/pts/possible/guessed/unknown`），`/analytics-shadow` 同时返回 v1 用量与 v2 节奏；学习统计页改为数据大屏，默认走 D1 精确聚合，AE 面板仅显示采样趋势。
 
 ## 10. AI 服务层
 

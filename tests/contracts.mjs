@@ -21,7 +21,7 @@ const uuid=()=>crypto.randomUUID()
 const base=Math.floor(Date.now()/1000)-30*86400
 const dayFor=at=>new Date((at+28800)*1000).toISOString().slice(0,10)
 const session=uuid()
-import {remoteUsage,emit} from '../backend/learning/analytics.js'
+import {remoteUsage,emit,emitExamPace} from '../backend/learning/analytics.js'
 import {reviewAbility,newAbilityCard} from '../backend/learning/scheduler.js'
 import {getAIStatus} from '../backend/ai/service.js'
 env.ANALYTICS_ENABLED='true'
@@ -47,6 +47,10 @@ assert.equal((await call('study/plan')).items.find(i=>i.ability==='context').row
 const events=[]
 emit({ANALYTICS_ENABLED:'true',ANALYTICS:{writeDataPoint:v=>events.push(v)}},'study',3,2,42)
 assert.deepEqual(events[0].doubles,[3,2,42])
+const paced=[]
+emitExamPace({ANALYTICS_ENABLED:'true',ANALYTICS:{writeDataPoint:v=>paced.push(v)}},{s:'ds',questions:[{t:'single',pts:1},{t:'fill',pts:2}],answers:[{c:'unmarked',earned:1,seconds:5},{c:'guessed',earned:0,seconds:9}]})
+assert.equal(paced.length,2)
+assert.deepEqual(paced.find(x=>x.blobs[2]==='single').doubles,[1,1,5,1,1,0,0])
 assert.equal((await remoteUsage({},7)).status,'disabled')
 const original=globalThis.fetch
 try{
@@ -54,7 +58,7 @@ try{
  globalThis.fetch=async()=>{calls++;return Response.json({data:[{kind:'study',events:'3'}]})}
  const cfg={ANALYTICS_READ:'true',AE_ACCOUNT:'a'.repeat(32),AE_STAGE:'qa',AE_DATASET:'atlas_qa_v1',AE_TOKEN:'fixture'}
  for(let i=0;i<2;i++)assert.equal((await remoteUsage(cfg,7)).rows[0].events,3)
- assert.equal(calls,1)
+  assert.equal(calls,2)
  assert.equal((await remoteUsage({...cfg,AE_STAGE:'prod'},7)).status,'unconfigured')
 }finally{globalThis.fetch=original}
 const now=Math.floor(Date.now()/1000)

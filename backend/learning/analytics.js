@@ -1,14 +1,41 @@
 // Optional aggregate telemetry. D1 remains authoritative. Never emit answers or IDs.
 let windowStart=0,writes=0
 export function emit(env,kind,count=1,correct=0,seconds=0){
- if(env.ANALYTICS_ENABLED!=='true'||!env.ANALYTICS)return
+ if(!gate(env))return
+ send(env,{indexes:[kind],blobs:['v1',kind],doubles:[count,correct,seconds]})
+}
+// v2: exam pacing aggregates. One point per (subject,type,status); no answers, no IDs.
+export function emitExamPace(env,{s='',questions=[],answers=[]}){
+ if(!gate(env))return
+ const by={}
+ for(let i=0;i<questions.length;i++){
+  const q=questions[i],r=answers[i]
+  if(!q||!r)continue
+  const type=String(q.t||'single'),status=['guessed','unknown','unmarked'].includes(r.c)?r.c:'unmarked'
+  const key=type+'|'+status
+  const a=by[key]||(by[key]={count:0,good:0,seconds:0,pts:0,possible:0,guessed:0,unknown:0})
+  a.count++
+  if(Number(r.earned)>0)a.good++
+  a.seconds+=Math.max(0,Math.min(86400,Number(r.seconds)||0))
+  a.possible+=Math.max(0,Number(q.pts)||0)
+  a.pts+=Math.max(0,Number(r.earned)||0)
+  if(status==='guessed')a.guessed++
+  if(status==='unknown')a.unknown++
+ }
+ for(const [key,a] of Object.entries(by)){
+  const [type,status]=key.split('|')
+  send(env,{indexes:[s||''],blobs:['v2',s||'',type,status],doubles:[a.count,a.good,a.seconds,a.pts,a.possible,a.guessed,a.unknown]})
+ }
+}
+function gate(env){
+ if(env.ANALYTICS_ENABLED!=='true'||!env.ANALYTICS)return false
  try{
   if(Date.now()-windowStart>=60000){windowStart=Date.now();writes=0}
-  if(++writes>Math.max(1,Math.min(500,Number(env.AE_PER_MINUTE)||60)))return
-  const sent=env.ANALYTICS.writeDataPoint({indexes:[kind],blobs:['v1',kind],doubles:[count,correct,seconds]})
-  sent?.catch?.(()=>{})
- }catch{}
+  if(++writes>Math.max(1,Math.min(500,Number(env.AE_PER_MINUTE)||60)))return false
+  return true
+ }catch{return false}
 }
+function send(env,point){try{const sent=env.ANALYTICS.writeDataPoint(point);sent?.catch?.(()=>{})}catch{}}
 export async function overview(db,days){
  const start=new Date(Date.now()+28800000-(days-1)*86400000).toISOString().slice(0,10)
  const query=(q)=>db.prepare(q).bind(start)
@@ -48,12 +75,18 @@ export async function remoteUsage(env,days){
  if(hit?.until>Date.now())return hit.value
  const value=(async()=>{
   try{
-   const response=await fetch('https://api.cloudflare.com/client/v4/accounts/'+account+'/analytics_engine/sql',{
-    method:'POST',redirect:'error',signal:AbortSignal.timeout(4000),headers:{Authorization:'Bearer '+token},
-    body:`SELECT blob2 AS kind, SUM(_sample_interval * double1) AS events FROM ${dataset} WHERE timestamp >= NOW() - INTERVAL '${days}' DAY AND blob1='v1' GROUP BY blob2 LIMIT 12 FORMAT JSON`})
-   if(!response.ok)throw Error()
-   const {data}=await response.json()
-   return {status:'sampled',rows:data.map(x=>({kind:String(x.kind),events:Number(x.events)}))}
+   const ask=(sql)=>fetch('https://api.cloudflare.com/client/v4/accounts/'+account+'/analytics_engine/sql',{
+    method:'POST',redirect:'error',signal:AbortSignal.timeout(4000),headers:{Authorization:'Bearer '+token},body:sql
+   }).then(r=>r.ok?r.json():Promise.reject())
+   const where=`WHERE timestamp >= NOW() - INTERVAL '${days}' DAY`
+   const [usage,pace]=await Promise.all([
+    ask(`SELECT blob2 AS kind, SUM(_sample_interval * double1) AS events FROM ${dataset} ${where} AND blob1='v1' GROUP BY blob2 LIMIT 12 FORMAT JSON`),
+    ask(`SELECT blob2 AS s, blob3 AS type, blob4 AS status, SUM(_sample_interval * double1) AS n, SUM(_sample_interval * double2) AS good, SUM(_sample_interval * double3) AS seconds, SUM(_sample_interval * double4) AS pts, SUM(_sample_interval * double5) AS possible, SUM(_sample_interval * double6) AS guessed, SUM(_sample_interval * double7) AS unknown FROM ${dataset} ${where} AND blob1='v2' GROUP BY blob2,blob3,blob4 LIMIT 60 FORMAT JSON`)
+   ])
+   const num=n=>Math.round(Number(n)||0)
+   return {status:'sampled',
+    rows:(usage.data||[]).map(x=>({kind:String(x.kind),events:num(x.events)})),
+    pace:(pace.data||[]).map(x=>({s:String(x.s||''),type:String(x.type||''),status:String(x.status||''),n:num(x.n),good:num(x.good),seconds:num(x.seconds),pts:num(x.pts),possible:num(x.possible),guessed:num(x.guessed),unknown:num(x.unknown)}))}
   }catch{return {status:'unavailable'}}
  })()
  snapshots.set(key,{until:Date.now()+900000,value})

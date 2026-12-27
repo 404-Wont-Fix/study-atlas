@@ -384,7 +384,7 @@ function confirmSubmit(){
 async function send(){
 if(busy)return;busy=true;let b=$('[data-a=send]');b.disabled=true;b.textContent='提交中…'
 try{
-if(!D.pending){D.seconds=seconds();let {id,p,v,schema,seconds:duration,answers}=D;D.pending={id,p,v,schema,seconds:duration,days:D.days,answers:answers.map(({pair,...r})=>({...r,c:r.c==='guessed'&&!r.x.length?'unmarked':r.c,...(r.x.length&&pair?.length===2?{pair}:{})}))}}
+if(!D.pending){D.seconds=seconds();let {id,p,v,schema,seconds:duration,answers}=D;D.pending={id,p,v,schema,seconds:duration,days:D.days,times:answers.map((_,i)=>Math.max(0,Math.round(D.times?.[i]||0))),answers:answers.map(({pair,...r})=>({...r,c:r.c==='guessed'&&!r.x.length?'unmarked':r.c,...(r.x.length&&pair?.length===2?{pair}:{})}))}}
 await save();let r=await api('attempt',D.pending);if(r.id!==D.id)throw Error('未收到有效回执')
 try{const st=focusStats(),m=JSON.parse(ls.getItem('focusStats')||'{}');m[r.id]=st;ls.setItem('focusStats',JSON.stringify(m))}catch{}
 await local('delete','d:'+D.p+':'+D.v+':'+D.id);if(typeof scratchDiscard==='function')scratchDiscard();$('dialog').close();stop();reset();currentId=r.id;page=9;cache={};await home()

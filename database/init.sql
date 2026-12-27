@@ -339,6 +339,8 @@ CREATE TABLE IF NOT EXISTS lesson_notes(id TEXT PRIMARY KEY REFERENCES vocabular
 CREATE TABLE IF NOT EXISTS learning_batches(batch TEXT PRIMARY KEY,kind TEXT NOT NULL,events TEXT NOT NULL CHECK(json_valid(events)),created TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS exam_clock(id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE,days TEXT NOT NULL CHECK(json_valid(days)));
 CREATE INDEX IF NOT EXISTS clock_by_date ON attempts(created);
+CREATE TABLE IF NOT EXISTS response_clock(id TEXT NOT NULL,i INTEGER NOT NULL,seconds INTEGER NOT NULL CHECK(seconds>=0 AND seconds<=86400),PRIMARY KEY(id,i),FOREIGN KEY(id,i) REFERENCES responses(id,i) ON DELETE CASCADE);
+CREATE INDEX IF NOT EXISTS response_clock_by_id ON response_clock(id);
 CREATE VIEW IF NOT EXISTS study_events AS
  SELECT batch,kind,j.value->>'day' day,j.value->>'key' item,j.value->>'ok' ok,j.value->>'fresh' fresh,j.value->>'seconds' seconds,j.value->>'solo' solo
  FROM learning_batches,json_each(events) j;

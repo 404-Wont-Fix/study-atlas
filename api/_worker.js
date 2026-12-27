@@ -2542,14 +2542,47 @@ var init_fsrs_7 = __esm({
 var windowStart = 0;
 var writes = 0;
 function emit(env, kind, count = 1, correct = 0, seconds = 0) {
-  if (env.ANALYTICS_ENABLED !== "true" || !env.ANALYTICS) return;
+  if (!gate(env)) return;
+  send(env, { indexes: [kind], blobs: ["v1", kind], doubles: [count, correct, seconds] });
+}
+function emitExamPace(env, { s = "", questions = [], answers = [] }) {
+  if (!gate(env)) return;
+  const by = {};
+  for (let i = 0; i < questions.length; i++) {
+    const q = questions[i], r = answers[i];
+    if (!q || !r) continue;
+    const type = String(q.t || "single"), status = ["guessed", "unknown", "unmarked"].includes(r.c) ? r.c : "unmarked";
+    const key = type + "|" + status;
+    const a = by[key] || (by[key] = { count: 0, good: 0, seconds: 0, pts: 0, possible: 0, guessed: 0, unknown: 0 });
+    a.count++;
+    if (Number(r.earned) > 0) a.good++;
+    a.seconds += Math.max(0, Math.min(86400, Number(r.seconds) || 0));
+    a.possible += Math.max(0, Number(q.pts) || 0);
+    a.pts += Math.max(0, Number(r.earned) || 0);
+    if (status === "guessed") a.guessed++;
+    if (status === "unknown") a.unknown++;
+  }
+  for (const [key, a] of Object.entries(by)) {
+    const [type, status] = key.split("|");
+    send(env, { indexes: [s || ""], blobs: ["v2", s || "", type, status], doubles: [a.count, a.good, a.seconds, a.pts, a.possible, a.guessed, a.unknown] });
+  }
+}
+function gate(env) {
+  if (env.ANALYTICS_ENABLED !== "true" || !env.ANALYTICS) return false;
   try {
     if (Date.now() - windowStart >= 6e4) {
       windowStart = Date.now();
       writes = 0;
     }
-    if (++writes > Math.max(1, Math.min(500, Number(env.AE_PER_MINUTE) || 60))) return;
-    const sent = env.ANALYTICS.writeDataPoint({ indexes: [kind], blobs: ["v1", kind], doubles: [count, correct, seconds] });
+    if (++writes > Math.max(1, Math.min(500, Number(env.AE_PER_MINUTE) || 60))) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+function send(env, point) {
+  try {
+    const sent = env.ANALYTICS.writeDataPoint(point);
     sent?.catch?.(() => {
     });
   } catch {
@@ -2591,16 +2624,24 @@ async function remoteUsage(env, days) {
   if (hit?.until > Date.now()) return hit.value;
   const value = (async () => {
     try {
-      const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + account + "/analytics_engine/sql", {
+      const ask = (sql) => fetch("https://api.cloudflare.com/client/v4/accounts/" + account + "/analytics_engine/sql", {
         method: "POST",
         redirect: "error",
         signal: AbortSignal.timeout(4e3),
         headers: { Authorization: "Bearer " + token },
-        body: `SELECT blob2 AS kind, SUM(_sample_interval * double1) AS events FROM ${dataset} WHERE timestamp >= NOW() - INTERVAL '${days}' DAY AND blob1='v1' GROUP BY blob2 LIMIT 12 FORMAT JSON`
-      });
-      if (!response.ok) throw Error();
-      const { data } = await response.json();
-      return { status: "sampled", rows: data.map((x) => ({ kind: String(x.kind), events: Number(x.events) })) };
+        body: sql
+      }).then((r) => r.ok ? r.json() : Promise.reject());
+      const where = `WHERE timestamp >= NOW() - INTERVAL '${days}' DAY`;
+      const [usage, pace] = await Promise.all([
+        ask(`SELECT blob2 AS kind, SUM(_sample_interval * double1) AS events FROM ${dataset} ${where} AND blob1='v1' GROUP BY blob2 LIMIT 12 FORMAT JSON`),
+        ask(`SELECT blob2 AS s, blob3 AS type, blob4 AS status, SUM(_sample_interval * double1) AS n, SUM(_sample_interval * double2) AS good, SUM(_sample_interval * double3) AS seconds, SUM(_sample_interval * double4) AS pts, SUM(_sample_interval * double5) AS possible, SUM(_sample_interval * double6) AS guessed, SUM(_sample_interval * double7) AS unknown FROM ${dataset} ${where} AND blob1='v2' GROUP BY blob2,blob3,blob4 LIMIT 60 FORMAT JSON`)
+      ]);
+      const num = (n) => Math.round(Number(n) || 0);
+      return {
+        status: "sampled",
+        rows: (usage.data || []).map((x) => ({ kind: String(x.kind), events: num(x.events) })),
+        pace: (pace.data || []).map((x) => ({ s: String(x.s || ""), type: String(x.type || ""), status: String(x.status || ""), n: num(x.n), good: num(x.good), seconds: num(x.seconds), pts: num(x.pts), possible: num(x.possible), guessed: num(x.guessed), unknown: num(x.unknown) }))
+      };
     } catch {
       return { status: "unavailable" };
     }
@@ -5735,10 +5776,16 @@ var app_default = {
           stmt("SELECT date(created,'+8 hours') day,sum(earned>0 AND c='unmarked') solo FROM grades WHERE (?='' OR s=?) AND date(created,'+8 hours')>=? GROUP BY day", s, s, prior),
           stmt("SELECT CAST(strftime('%H',at,'unixepoch','+8 hours') AS INTEGER)/6 slot,count(*) n FROM word_events WHERE day>=? GROUP BY slot", from),
           stmt("SELECT error_type reason,count(*) n FROM word_events WHERE kind IN ('\u62FC\u5199','\u72EC\u7ACB\u56DE\u5FC6','\u542C\u5199') AND day>=? AND error_type IS NOT NULL GROUP BY error_type ORDER BY n DESC LIMIT 6", from),
-          stmt("SELECT s,k,sum(CASE WHEN date(created,'+8 hours')>=? THEN n ELSE 0 END) n,sum(CASE WHEN date(created,'+8 hours')>=? THEN good ELSE 0 END) good,sum(n) total,sum(good) allGood FROM evidence WHERE (?='' OR s=?) AND date(created,'+8 hours')>=? GROUP BY s,k HAVING total>sum(CASE WHEN date(created,'+8 hours')>=? THEN n ELSE 0 END) LIMIT 80", from, from, s, s, prior, from)
+          stmt("SELECT s,k,sum(CASE WHEN date(created,'+8 hours')>=? THEN n ELSE 0 END) n,sum(CASE WHEN date(created,'+8 hours')>=? THEN good ELSE 0 END) good,sum(n) total,sum(good) allGood FROM evidence WHERE (?='' OR s=?) AND date(created,'+8 hours')>=? GROUP BY s,k HAVING total>sum(CASE WHEN date(created,'+8 hours')>=? THEN n ELSE 0 END) LIMIT 80", from, from, s, s, prior, from),
+          stmt("SELECT t.value tag,count(*) n,sum(d.earned>0) good,sum(d.c='guessed') guessed,sum(d.c='unknown') unknowns,sum(coalesce(rc.seconds,0)) seconds FROM v_ai_attempt_details d JOIN json_each(d.question,'$.tags') t LEFT JOIN response_clock rc ON rc.id=d.id AND rc.i=d.i WHERE (?='' OR d.s=?) AND date(d.created,'+8 hours')>=? GROUP BY t.value ORDER BY (count(*)-sum(d.earned>0)) DESC,count(*) DESC LIMIT 40", s, s, from),
+          stmt("SELECT d.question->>'t' type,count(*) n,sum(d.earned>0) good,sum(coalesce(rc.seconds,0)) seconds,count(rc.seconds) timed,sum(d.question->>'pts') pts,sum(d.earned) earned FROM v_ai_attempt_details d LEFT JOIN response_clock rc ON rc.id=d.id AND rc.i=d.i WHERE (?='' OR d.s=?) AND date(d.created,'+8 hours')>=? GROUP BY type", s, s, from),
+          stmt("SELECT d.s s,c.value opt,count(*) n FROM v_ai_attempt_details d,json_each(d.chosen) c WHERE d.earned=0 AND (d.question->>'t')!='fill' AND NOT EXISTS(SELECT 1 FROM json_each(d.question,'$.a') a WHERE a.value=c.value) AND (?='' OR d.s=?) AND date(d.created,'+8 hours')>=? GROUP BY d.s,c.value ORDER BY n DESC LIMIT 24", s, s, from),
+          stmt("SELECT g.s s,coalesce(json_extract(dp.pair,'$[0]'),'?')||' / '||coalesce(json_extract(dp.pair,'$[1]'),'?') pair,count(*) n FROM doubts dp JOIN grades g ON g.id=dp.id AND g.i=dp.i WHERE (?='' OR g.s=?) AND date(g.created,'+8 hours')>=? GROUP BY g.s,dp.pair ORDER BY n DESC LIMIT 16", s, s, from),
+          stmt("SELECT CAST(strftime('%H',d.created,'+8 hours') AS INTEGER)/6 slot,count(*) n,sum(d.earned>0) good,sum(coalesce(rc.seconds,0)) seconds FROM v_ai_attempt_details d LEFT JOIN response_clock rc ON rc.id=d.id AND rc.i=d.i WHERE (?='' OR d.s=?) AND date(d.created,'+8 hours')>=? GROUP BY slot ORDER BY slot", s, s, from),
+          stmt("SELECT count(*) n,sum(earned>0) good,sum(c='guessed') guessed,sum(c='guessed' AND earned>0) lucky,sum(c='guessed' AND earned=0) guessWrong,sum(c='unknown') unknowns,sum(flag=1) flagged,sum(flag=1 AND earned>0) flaggedGood,sum(c='unmarked' AND earned=0) wrong FROM v_ai_attempt_details WHERE (?='' OR s=?) AND date(created,'+8 hours')>=?", s, s, from)
         ]);
-        const [exams, types, clock, tools, points, hard, [words], marks, [papers], [done], solo, hours, errors4, change4] = batch.map((x) => x.results);
-        return reply({ hours, errors4, change4, current, from, prior, exams, types, clock, tools, points, hard, words, marks, ...papers, ...done, solo });
+        const [exams, types, clock, tools, points, hard, [words], marks, [papers], [done], solo, hours, errors4, change4, tags, pace, wrongOpts, doubts, hourExam, [quality]] = batch.map((x) => x.results);
+        return reply({ hours, errors4, change4, current, from, prior, exams, types, clock, tools, points, hard, words, marks, ...papers, ...done, solo, tags, pace, wrongOpts, doubts, hourExam, quality });
       }
       if (path === "calendar" && !post) {
         const month = param("month") || current.slice(0, 7);
@@ -6160,7 +6207,7 @@ var app_default = {
       if (path === "attempt" && post) {
         const { id, p, v, seconds, answers } = data;
         check(data.schema === "1.0" && typeof id === "string" && /^[a-f0-9-]{36}$/.test(id) && typeof p === "string" && Number.isSafeInteger(v) && Number.isInteger(seconds) && seconds >= 0 && seconds < 31536e3 && Array.isArray(answers));
-        const b = await first3("SELECT doc FROM papers WHERE p=? AND v=?", p, v);
+        const b = await first3("SELECT doc,s FROM papers WHERE p=? AND v=?", p, v);
         check(b, "\u65E0\u6B64\u8BD5\u5377", 404);
         const { q } = JSON.parse(b.doc);
         check(answers.length === q.length);
@@ -6187,11 +6234,13 @@ var app_default = {
         });
         const days = data.days || {};
         check(typeof days === "object" && !Array.isArray(days) && Object.entries(days).every(([d, n]) => realDay(d) && Number.isInteger(n) && n >= 0) && Object.values(days).reduce((a, b2) => a + b2, 0) <= seconds + 1, "\u8BF7\u68C0\u67E5\u6709\u6548\u7B54\u9898\u65F6\u95F4");
+        const times = Array.isArray(data.times) ? data.times : null;
+        if (times) check(times.length === q.length && times.every((t) => Number.isInteger(t) && t >= 0 && t <= 86400) && times.reduce((a, b2) => a + b2, 0) <= seconds + q.length * 3, "\u8BF7\u68C0\u67E5\u6BCF\u9053\u9898\u7684\u4F5C\u7B54\u65F6\u95F4");
         const h = await hash2(JSON.stringify([p, v, seconds, normalized, ...doubts.length ? [doubts] : []]));
         let old = await first3("SELECT h FROM attempts WHERE id=?", id);
         if (!old) {
           try {
-            await db.batch([stmt("INSERT INTO attempts(id,h,p,v,seconds) SELECT ?,?,?,?,? WHERE ?=(SELECT max(v) FROM papers WHERE p=?)", id, h, p, v, seconds, v, p), stmt("INSERT INTO responses SELECT ?,key,value->>0,value->1,value->>2,value->>3,value->>4 FROM json_each(?)", id, JSON.stringify(normalized)), stmt("INSERT INTO exam_clock VALUES(?,?)", id, JSON.stringify(days)), ...doubts.length ? [stmt("INSERT INTO doubts SELECT ?,value->>0,value->1 FROM json_each(?)", id, JSON.stringify(doubts))] : []]);
+            await db.batch([stmt("INSERT INTO attempts(id,h,p,v,seconds) SELECT ?,?,?,?,? WHERE ?=(SELECT max(v) FROM papers WHERE p=?)", id, h, p, v, seconds, v, p), stmt("INSERT INTO responses SELECT ?,key,value->>0,value->1,value->>2,value->>3,value->>4 FROM json_each(?)", id, JSON.stringify(normalized)), stmt("INSERT INTO exam_clock VALUES(?,?)", id, JSON.stringify(days)), ...times ? [stmt("INSERT OR IGNORE INTO response_clock(id,i,seconds) SELECT ?,key,value FROM json_each(?)", id, JSON.stringify(times))] : [], ...doubts.length ? [stmt("INSERT INTO doubts SELECT ?,value->>0,value->1 FROM json_each(?)", id, JSON.stringify(doubts))] : []]);
           } catch (e) {
             old = await first3("SELECT h FROM attempts WHERE id=?", id);
             if (!old) {
@@ -6201,7 +6250,10 @@ var app_default = {
           }
         }
         check(!old || old.h === h, "\u63D0\u4EA4\u7F16\u53F7\u51B2\u7A81\uFF0C\u539F\u8BB0\u5F55\u5DF2\u4FDD\u7559", 409);
-        if (!old) emit(env, "exam", 1, 0, seconds);
+        if (!old) {
+          emit(env, "exam", 1, 0, seconds);
+          emitExamPace(env, { s: b.s || "", questions: q, answers: q.map((x, i) => ({ c: normalized[i][2], earned: normalized[i][4], seconds: times ? times[i] || 0 : 0 })) });
+        }
         return reply({ id });
       }
       if (path === "result") {

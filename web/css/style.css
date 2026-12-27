@@ -460,3 +460,39 @@ html.dark .okCheck{color:#82e6b1}
 .focusCard{border-top:4px solid #4b8f8c}
 .focusCard h2{font:600 34px/1.15 Georgia,serif;margin:4px 0 6px}
 @media(max-width:850px){.keyHint{display:none}}
+
+/* ===== 学习统计 · 数据大屏 ===== */
+.dash{display:grid;gap:16px}
+.dashKpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.dashKpi{position:relative;padding:14px 16px;border-radius:14px;background:linear-gradient(152deg,var(--card),var(--bg));border:1px solid var(--line);overflow:hidden}
+.dashKpi::after{content:"";position:absolute;right:-24px;bottom:-34px;width:120px;height:120px;background:radial-gradient(circle,#4b8f8c33,transparent 70%);pointer-events:none}
+.dashKpi small{display:block;font-size:11px;letter-spacing:.06em;color:var(--soft);text-transform:uppercase}
+.dashKpi strong{display:block;font:700 clamp(22px,2.6vw,32px)/1.15 Georgia,serif;margin:6px 0 2px}
+.dashKpi span{font-size:12px;color:var(--soft)}
+.dashGrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
+.dashPanel{grid-column:span 4;padding:16px 18px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:0 8px 24px #0000000d;min-width:0}
+.dashPanel.wide{grid-column:span 8}
+.dashPanel h3{font-size:13px;letter-spacing:.06em;color:var(--soft);margin:0 0 12px}
+.dashMeter{margin:9px 0}
+.dashMeter .split{font-size:13px}
+.dashSplit{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.dashBar{height:8px;border-radius:6px;background:var(--tint);overflow:hidden;margin-top:5px}
+.dashBar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#4b8f8c,#6fb7a6)}
+.dashBar.heat i{background:linear-gradient(90deg,#d95720,#e7a33a)}
+.dashTrace{display:flex;align-items:flex-end;gap:3px;height:150px;padding-top:10px;margin-bottom:16px}
+.dashCol{flex:1;position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center}
+.dashCol i{width:100%;max-width:18px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,#6fb7a6,#4b8f8c);min-height:0}
+.dashCol em{position:absolute;left:50%;transform:translateX(-50%);width:6px;height:6px;border-radius:50%;background:#e7a33a}
+.dashCol u{position:absolute;bottom:-16px;font-size:9px;color:var(--soft);text-decoration:none;white-space:nowrap}
+.dashStats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.dashStats>div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.dashStats small{display:block;font-size:11px;color:var(--soft)}
+.dashStats b{font:700 18px/1.2 Georgia,serif}
+.dashRow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.dashRow:last-child{border-bottom:0}
+.dashRow b{margin-left:auto;font-variant-numeric:tabular-nums}
+.dashRow .dashOpt{margin-left:0;width:26px;height:26px;display:grid;place-items:center;border-radius:7px;background:var(--tint);color:var(--accent);font:700 13px/1 ui-monospace,monospace}
+.dashList{display:grid;margin-top:6px}
+.dashFoot{display:block;margin:6px 0 2px;color:var(--soft);font-size:11px}
+@media(max-width:1000px){.dashKpis{grid-template-columns:repeat(3,1fr)}.dashPanel,.dashPanel.wide{grid-column:span 6}}
+@media(max-width:700px){.dashKpis{grid-template-columns:repeat(2,1fr)}.dashPanel,.dashPanel.wide{grid-column:span 12}}

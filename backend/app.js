@@ -1,5 +1,5 @@
 // Study Atlas · Cloudflare Pages Functions (advanced mode)
-import {emit,overview,remoteUsage} from './learning/analytics.js'
+import {emit,emitExamPace,overview,remoteUsage} from './learning/analytics.js'
 import {processLearningBatch} from './learning/engine.js'
 import {ABILITIES} from './learning/abilities.js'
 import {ABILITY_LEVEL_LABELS} from './learning/mastery.js'
@@ -499,10 +499,16 @@ export default {
        stmt("SELECT date(created,'+8 hours') day,sum(earned>0 AND c='unmarked') solo FROM grades WHERE (?='' OR s=?) AND date(created,'+8 hours')>=? GROUP BY day",s,s,prior),
        stmt("SELECT CAST(strftime('%H',at,'unixepoch','+8 hours') AS INTEGER)/6 slot,count(*) n FROM word_events WHERE day>=? GROUP BY slot",from),
        stmt("SELECT error_type reason,count(*) n FROM word_events WHERE kind IN ('拼写','独立回忆','听写') AND day>=? AND error_type IS NOT NULL GROUP BY error_type ORDER BY n DESC LIMIT 6",from),
-       stmt("SELECT s,k,sum(CASE WHEN date(created,'+8 hours')>=? THEN n ELSE 0 END) n,sum(CASE WHEN date(created,'+8 hours')>=? THEN good ELSE 0 END) good,sum(n) total,sum(good) allGood FROM evidence WHERE (?='' OR s=?) AND date(created,'+8 hours')>=? GROUP BY s,k HAVING total>sum(CASE WHEN date(created,'+8 hours')>=? THEN n ELSE 0 END) LIMIT 80",from,from,s,s,prior,from)
+       stmt("SELECT s,k,sum(CASE WHEN date(created,'+8 hours')>=? THEN n ELSE 0 END) n,sum(CASE WHEN date(created,'+8 hours')>=? THEN good ELSE 0 END) good,sum(n) total,sum(good) allGood FROM evidence WHERE (?='' OR s=?) AND date(created,'+8 hours')>=? GROUP BY s,k HAVING total>sum(CASE WHEN date(created,'+8 hours')>=? THEN n ELSE 0 END) LIMIT 80",from,from,s,s,prior,from),
+       stmt("SELECT t.value tag,count(*) n,sum(d.earned>0) good,sum(d.c='guessed') guessed,sum(d.c='unknown') unknowns,sum(coalesce(rc.seconds,0)) seconds FROM v_ai_attempt_details d JOIN json_each(d.question,'$.tags') t LEFT JOIN response_clock rc ON rc.id=d.id AND rc.i=d.i WHERE (?='' OR d.s=?) AND date(d.created,'+8 hours')>=? GROUP BY t.value ORDER BY (count(*)-sum(d.earned>0)) DESC,count(*) DESC LIMIT 40",s,s,from),
+       stmt("SELECT d.question->>'t' type,count(*) n,sum(d.earned>0) good,sum(coalesce(rc.seconds,0)) seconds,count(rc.seconds) timed,sum(d.question->>'pts') pts,sum(d.earned) earned FROM v_ai_attempt_details d LEFT JOIN response_clock rc ON rc.id=d.id AND rc.i=d.i WHERE (?='' OR d.s=?) AND date(d.created,'+8 hours')>=? GROUP BY type",s,s,from),
+       stmt("SELECT d.s s,c.value opt,count(*) n FROM v_ai_attempt_details d,json_each(d.chosen) c WHERE d.earned=0 AND (d.question->>'t')!='fill' AND NOT EXISTS(SELECT 1 FROM json_each(d.question,'$.a') a WHERE a.value=c.value) AND (?='' OR d.s=?) AND date(d.created,'+8 hours')>=? GROUP BY d.s,c.value ORDER BY n DESC LIMIT 24",s,s,from),
+       stmt("SELECT g.s s,coalesce(json_extract(dp.pair,'$[0]'),'?')||' / '||coalesce(json_extract(dp.pair,'$[1]'),'?') pair,count(*) n FROM doubts dp JOIN grades g ON g.id=dp.id AND g.i=dp.i WHERE (?='' OR g.s=?) AND date(g.created,'+8 hours')>=? GROUP BY g.s,dp.pair ORDER BY n DESC LIMIT 16",s,s,from),
+       stmt("SELECT CAST(strftime('%H',d.created,'+8 hours') AS INTEGER)/6 slot,count(*) n,sum(d.earned>0) good,sum(coalesce(rc.seconds,0)) seconds FROM v_ai_attempt_details d LEFT JOIN response_clock rc ON rc.id=d.id AND rc.i=d.i WHERE (?='' OR d.s=?) AND date(d.created,'+8 hours')>=? GROUP BY slot ORDER BY slot",s,s,from),
+       stmt("SELECT count(*) n,sum(earned>0) good,sum(c='guessed') guessed,sum(c='guessed' AND earned>0) lucky,sum(c='guessed' AND earned=0) guessWrong,sum(c='unknown') unknowns,sum(flag=1) flagged,sum(flag=1 AND earned>0) flaggedGood,sum(c='unmarked' AND earned=0) wrong FROM v_ai_attempt_details WHERE (?='' OR s=?) AND date(created,'+8 hours')>=?",s,s,from)
       ])
-      const [exams,types,clock,tools,points,hard,[words],marks,[papers],[done],solo,hours,errors4,change4]=batch.map(x=>x.results)
-      return reply({hours,errors4,change4,current,from,prior,exams,types,clock,tools,points,hard,words,marks,...papers,...done,solo})
+      const [exams,types,clock,tools,points,hard,[words],marks,[papers],[done],solo,hours,errors4,change4,tags,pace,wrongOpts,doubts,hourExam,[quality]]=batch.map(x=>x.results)
+      return reply({hours,errors4,change4,current,from,prior,exams,types,clock,tools,points,hard,words,marks,...papers,...done,solo,tags,pace,wrongOpts,doubts,hourExam,quality})
     }
     if(path==='calendar'&&!post){
       const month=param('month')||current.slice(0,7)
@@ -875,7 +881,7 @@ export default {
     if(path==='attempt'&&post){
       const {id,p,v,seconds,answers}=data;
       check(data.schema==='1.0'&&typeof id==='string'&&/^[a-f0-9-]{36}$/.test(id)&&typeof p==='string'&&Number.isSafeInteger(v)&&Number.isInteger(seconds)&&seconds>=0&&seconds<31536000&&Array.isArray(answers));
-      const b=await first('SELECT doc FROM papers WHERE p=? AND v=?',p,v);
+      const b=await first('SELECT doc,s FROM papers WHERE p=? AND v=?',p,v);
       check(b,'无此试卷',404);
       const {q}=JSON.parse(b.doc);
       check(answers.length===q.length);
@@ -901,18 +907,20 @@ export default {
       });
       const days=data.days||{}
       check(typeof days==='object'&&!Array.isArray(days)&&Object.entries(days).every(([d,n])=>realDay(d)&&Number.isInteger(n)&&n>=0)&&Object.values(days).reduce((a,b)=>a+b,0)<=seconds+1,'请检查有效答题时间')
+      const times=Array.isArray(data.times)?data.times:null
+      if(times)check(times.length===q.length&&times.every(t=>Number.isInteger(t)&&t>=0&&t<=86400)&&times.reduce((a,b)=>a+b,0)<=seconds+q.length*3,'请检查每道题的作答时间')
       const h=await hash(JSON.stringify([p,v,seconds,normalized,...(doubts.length?[doubts]:[])]));
       let old=await first('SELECT h FROM attempts WHERE id=?',id);
       if(!old){
         try{
-          await db.batch([stmt('INSERT INTO attempts(id,h,p,v,seconds) SELECT ?,?,?,?,? WHERE ?=(SELECT max(v) FROM papers WHERE p=?)',id,h,p,v,seconds,v,p),stmt("INSERT INTO responses SELECT ?,key,value->>0,value->1,value->>2,value->>3,value->>4 FROM json_each(?)",id,JSON.stringify(normalized)),stmt("INSERT INTO exam_clock VALUES(?,?)",id,JSON.stringify(days)),...(doubts.length?[stmt("INSERT INTO doubts SELECT ?,value->>0,value->1 FROM json_each(?)",id,JSON.stringify(doubts))]:[])]);
+          await db.batch([stmt('INSERT INTO attempts(id,h,p,v,seconds) SELECT ?,?,?,?,? WHERE ?=(SELECT max(v) FROM papers WHERE p=?)',id,h,p,v,seconds,v,p),stmt("INSERT INTO responses SELECT ?,key,value->>0,value->1,value->>2,value->>3,value->>4 FROM json_each(?)",id,JSON.stringify(normalized)),stmt("INSERT INTO exam_clock VALUES(?,?)",id,JSON.stringify(days)),...(times?[stmt("INSERT OR IGNORE INTO response_clock(id,i,seconds) SELECT ?,key,value FROM json_each(?)",id,JSON.stringify(times))]:[]),...(doubts.length?[stmt("INSERT INTO doubts SELECT ?,value->>0,value->1 FROM json_each(?)",id,JSON.stringify(doubts))]:[])]);
         }catch(e){
           old=await first('SELECT h FROM attempts WHERE id=?',id);
           if(!old){check((await first('SELECT max(v) v FROM papers WHERE p=?',p)).v===v,'已有新版，请保留草稿并打开新版',409);throw e}
         }
       }
       check(!old||old.h===h,'提交编号冲突，原记录已保留',409);
-      if(!old)emit(env,'exam',1,0,seconds);return reply({id});
+      if(!old){emit(env,'exam',1,0,seconds);emitExamPace(env,{s:b.s||'',questions:q,answers:q.map((x,i)=>({c:normalized[i][2],earned:normalized[i][4],seconds:times?times[i]||0:0}))})}return reply({id});
     }
     if(path==='result'){
       const id=param('id'),a=await first('SELECT * FROM history WHERE id=?',id);
