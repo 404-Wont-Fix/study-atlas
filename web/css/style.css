@@ -417,3 +417,20 @@ dialog:has(.removal){width:min(552px,94vw);padding:5px;background:var(--bg);bord
 .pill.bad{background:#dd3d2022;color:#b0361f}
 html.dark .pill.ok{background:#46d68c26;color:#82e6b1}
 html.dark .pill.bad{background:#ff6a5226;color:#ffa394}
+
+/* ===== 答题区富文本增强：代码块重绘 + Mermaid 图表 ===== */
+.rich pre{position:relative;background:linear-gradient(180deg,#182a3d,#101d2b);border-radius:12px;padding:0;overflow:hidden;box-shadow:0 10px 26px #0a142033,inset 0 0 0 1px #ffffff12;line-height:1.6;tab-size:4}
+.rich pre .split{margin:0;padding:9px 14px;background:#ffffff0d;border-bottom:1px solid #ffffff14;font:600 12px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.05em;color:#9fb6c9;text-transform:uppercase;align-items:center}
+.rich pre .split button{padding:3px 11px;font-size:11px;font-weight:600;letter-spacing:0;text-transform:none;background:#ffffff14;color:#d9e6f2;border:1px solid #ffffff1f;border-radius:7px;cursor:pointer;transition:background .15s,border-color .15s}
+.rich pre .split button:hover{background:#ffffff26;border-color:#ffffff3a;color:#fff}
+.rich pre code{display:block;padding:14px 16px;overflow-x:auto;font:13.5px/1.72 "JetBrains Mono","Cascadia Code",Consolas,ui-monospace,monospace;color:#e6edf4;background:none}
+.rich pre code::-webkit-scrollbar{height:8px}
+.rich pre code::-webkit-scrollbar-thumb{background:#ffffff26;border-radius:8px}
+.mdFigure{margin:12px 0 20px;padding:16px;background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:auto;text-align:center;box-shadow:inset 0 0 0 1px #ffffff08}
+.mdFigure .mermaidBlock{display:block;color:var(--ink);white-space:pre-wrap;text-align:left;font:13px/1.6 ui-monospace,Consolas,monospace}
+.mdFigure .mdRendered{white-space:normal;font:inherit;line-height:1.5;text-align:center}
+.mdFigure svg{display:inline-block;max-width:100%;height:auto}
+.mdFigure .mdError{margin:0 0 8px;color:#b4541f;font-size:13px;line-height:1.5;text-align:left}
+html.dark .mdFigure .mdError{color:#ffa394}
+.mdFigure .mdRaw{margin:0;text-align:left}
+@media(max-width:560px){.mdFigure{padding:10px}.rich pre code{font-size:12.5px;padding:12px}}

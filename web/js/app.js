@@ -123,7 +123,7 @@ let css=document.createElement('link');css.rel='stylesheet';css.href='https://cd
 await Promise.allSettled(['markdown-it@14.1.1/dist/markdown-it.min.js','katex@0.16.22/dist/katex.min.js','@highlightjs/cdn-assets@11.11.1/highlight.min.js'].map(script))
 if(!window.markdownit)throw Error('富文本加载失败，已保留原文')
 md=window.markdownit({html:false,breaks:true,linkify:false});md.disable(['image','link','autolink'])
-md.renderer.rules.fence=(ts,i)=>{let {info,content}=ts[i],lang=info.trim().split(/\s/)[0]||'text';return '<pre>'+split(E(lang)+btn('复制','copy'))+'<code>'+(window.hljs&&hljs.getLanguage(lang)?hljs.highlight(content,{language:lang,ignoreIllegals:true}).value:E(content))+'</code></pre>'}
+md.renderer.rules.fence=(ts,i)=>{let {info,content}=ts[i],lang=info.trim().split(/\s/)[0]||'text';if(lang==='mermaid')return '<figure class=mdFigure><div class=mermaidBlock>'+E(content)+'</div></figure>';return '<pre>'+split(E(lang)+btn('复制','copy'))+'<code>'+(window.hljs&&hljs.getLanguage(lang)?hljs.highlight(content,{language:lang,ignoreIllegals:true}).value:E(content))+'</code></pre>'}
 md.inline.ruler.before('escape','formula',(s,silent)=>{
 let start=s.pos;if(s.src[start]!=='$')return false
 let block=s.src[start+1]==='$',del=block?'$$':'$',i=start+del.length,end=s.src.indexOf(del,i)
@@ -133,7 +133,33 @@ if(!silent){let token=s.push('math','',0);token.content=s.src.slice(i,end);token
 s.pos=end+del.length;return true})
 md.renderer.rules.math=(ts,i)=>{try{return katex.renderToString(ts[i].content,{displayMode:ts[i].block,trust:false,maxExpand:200,maxSize:12,throwOnError:true})}catch{return '<code>'+E(ts[i].content)+'</code>'}}
 }
-async function renderRich(scope=document){if(scope===document){setupSlip();if(!$('.numberPane'))setupNumberScroll()}if(!scope.querySelector('[data-md]'))return;try{await(loading??=libs());scope.querySelectorAll('[data-md]').forEach(el=>{el.innerHTML=md.render(el.dataset.md);el.removeAttribute('data-md')})}catch(e){toast(e.message)}}
+async function renderRich(scope=document){if(scope===document){setupSlip();if(!$('.numberPane'))setupNumberScroll()}if(scope.querySelector('[data-md]')){try{await(loading??=libs());scope.querySelectorAll('[data-md]').forEach(el=>{el.innerHTML=md.render(el.dataset.md);el.removeAttribute('data-md')})}catch(e){toast(e.message)}}const graphs=scope.querySelectorAll('.mermaidBlock:not([data-done])');if(graphs.length){try{await renderMermaid(graphs)}catch(e){toast(e.message)}}}
+let mermaidLib,mermaidSeq=0,mermaidChain=Promise.resolve()
+function renderMermaid(nodes){
+ return mermaidChain=mermaidChain.then(()=>renderMermaidNow(nodes)).catch(()=>{})
+}
+async function renderMermaidNow(nodes){
+ if(!mermaidLib){
+  await script('mermaid@11.4.1/dist/mermaid.min.js')
+  if(!window.mermaid)throw Error('图表库加载失败，已保留原文')
+  mermaidLib=window.mermaid
+  mermaidLib.initialize({startOnLoad:false,securityLevel:'strict',suppressErrorRendering:true,theme:document.documentElement.classList.contains('dark')?'dark':'default',fontFamily:'inherit',flowchart:{htmlLabels:false,curve:'basis'},sequence:{useMaxWidth:true},gantt:{useMaxWidth:true}})
+ }
+ for(const el of nodes){
+  if(el.dataset.done||!el.isConnected)continue
+  el.dataset.done='1'
+  const src=(el.textContent||'').trim()
+  if(!src)continue
+  try{
+   const {svg}=await mermaidLib.render('mmd-'+(++mermaidSeq),src)
+   el.innerHTML=svg
+   el.classList.add('mdRendered')
+  }catch(err){
+   el.classList.add('mdFailed')
+   el.innerHTML='<div class=mdError>图表渲染失败，已保留原始描述</div><pre class=mdRaw><code>'+E(src)+'</code></pre>'
+  }
+ }
+}
 let startAt,elapsed
 function stop(){clearInterval(timer);if(release){release();release=null}}
 function seconds(){meter();return elapsed}
