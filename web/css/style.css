@@ -434,3 +434,29 @@ html.dark .pill.bad{background:#ff6a5226;color:#ffa394}
 html.dark .mdFigure .mdError{color:#ffa394}
 .mdFigure .mdRaw{margin:0;text-align:left}
 @media(max-width:560px){.mdFigure{padding:10px}.rich pre code{font-size:12.5px;padding:12px}}
+
+/* ===== 答题区增强：智能答题卡 / 交卷自查 / 专注度 / 填空预览 ===== */
+.exam .side .numbers button.todo{border-style:dashed;opacity:.85}
+.exam .side .numbers button.guess{background:#f4b7401f;border-color:#e0a72e66;color:#8a5b00}
+.exam .side .numbers button.skip{background:#8a8a8a1f;border-color:#8a8a8a55;color:#5c5c5c}
+.exam .side .numbers button.hot{box-shadow:inset 0 0 0 1px #d9572066;background:#ee74251f;color:#963613}
+html.dark .exam .side .numbers button.guess{background:#f4b74026;border-color:#f4b74066;color:#ffd27a}
+html.dark .exam .side .numbers button.skip{background:#ffffff12;border-color:#ffffff2e;color:#c9c9c9}
+html.dark .exam .side .numbers button.hot{box-shadow:inset 0 0 0 1px #ffa26866;background:#ff91421f;color:#ffbf91}
+.keyHint{display:block;margin:6px 0 2px;font-size:11px;letter-spacing:.02em;color:var(--soft);line-height:1.5}
+.readCtl{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+.readCtl button{padding:4px 8px;font-size:12px}
+.riskBox{margin:14px 0 4px;padding:12px 14px;border:1px dashed #d9a13a;border-radius:10px;background:#f6c04a14}
+.riskRow{display:flex;align-items:flex-start;gap:10px;padding:6px 0;border-bottom:1px solid #00000010}
+.riskRow:last-child{border-bottom:0}
+.riskRow>b{flex:0 0 auto;font-size:12px;color:#9a6a12;white-space:nowrap;padding-top:4px}
+.riskChips{display:flex;gap:5px;flex-wrap:wrap;min-width:0}
+.riskChip{padding:2px 8px;min-width:30px;font:600 12px/1.4 ui-monospace,monospace;border-radius:6px;background:var(--card);border:1px solid #d9a13a66;color:inherit}
+.riskChip:hover{background:#f6c04a2e;border-color:#d9a13a}
+.okCheck{margin:10px 0;color:#147a4c;font-size:13px}
+html.dark .okCheck{color:#82e6b1}
+.blankPreview{display:inline-flex;align-items:center;min-height:1.4em;padding:0 6px;color:var(--accent);font-size:15px;overflow-x:auto;max-width:100%}
+.blankPreview:empty{display:none}
+.focusCard{border-top:4px solid #4b8f8c}
+.focusCard h2{font:600 34px/1.15 Georgia,serif;margin:4px 0 6px}
+@media(max-width:850px){.keyHint{display:none}}

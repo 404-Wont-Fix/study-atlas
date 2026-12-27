@@ -11,7 +11,7 @@ window.atlasStart={ready(){rendered=true;finish()},fail}
 addEventListener('error',e=>{if(!done&&(e.target?.id==='atlas-app'||e.target?.id==='atlas-style'||e.filename?.includes('/app.js')))fail('学习桌没有加载成功，请刷新重试。')},true)
 addEventListener('unhandledrejection',()=>{if(!done)fail('学习桌暂时无法打开，请重试。')})
 document.addEventListener('DOMContentLoaded',()=>{if(failMessage)fail(failMessage)})
-let style=document.createElement('link');style.id='atlas-style';style.rel='stylesheet';style.media='print';style.href='/css/style.css?v=8301';style.onload=()=>{style.media='all';styled=true;finish()};document.head.append(style)
+let style=document.createElement('link');style.id='atlas-style';style.rel='stylesheet';style.media='print';style.href='/css/style.css?v=8302';style.onload=()=>{style.media='all';styled=true;finish()};document.head.append(style)
 // 注册离线缓存（静态资源壳），失败不影响正常使用
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))
 })()
