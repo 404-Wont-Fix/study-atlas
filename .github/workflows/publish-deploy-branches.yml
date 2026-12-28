@@ -1,7 +1,9 @@
-name: 发布部署分支
+name: 发布部署分支与 Release
 
-# main 保存源码；本工作流把 web/ 剥离成 pages-web，把编译后的 API 放进 pages-api。
-# Cloudflare Pages 只需分别绑定这两个分支，日常只推送 main 即可。
+# main 保存源码；本工作流生成两个部署分支，并自动打包、发布 GitHub Release。
+# - pages-web：web/ 的全部文件
+# - pages-api：编译后的 api/_worker.js + api/index.html
+# - Release：前端/后端两个 zip，说明聚合上次发布以来的全部提交
 on:
   push:
     branches: [main]
@@ -10,8 +12,11 @@ on:
       - "api/**"
       - "backend/**"
       - "scripts/build-api.mjs"
+      - "scripts/release-notes.mjs"
       - "package.json"
       - "package-lock.json"
+      - "RELEASE-*.md"
+      - "verification/**"
       - ".github/workflows/publish-deploy-branches.yml"
   workflow_dispatch:
 
@@ -79,3 +84,62 @@ jobs:
           git update-ref refs/heads/pages-api "$commit"
           rm -f "$GIT_INDEX_FILE"
           git push --force origin refs/heads/pages-api
+
+      - name: 打包前端与后端资源
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p dist
+          git archive --format=zip --prefix=study-atlas-web/ \
+            --output="dist/study-atlas-${VERSION}-web.zip" pages-web
+          git archive --format=zip --prefix=study-atlas-api/ \
+            --output="dist/study-atlas-${VERSION}-api.zip" pages-api
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "TAG=v$VERSION" >> "$GITHUB_ENV"
+
+      - name: 生成 Release 说明
+        run: |
+          set -euo pipefail
+          git fetch --tags --force
+          PREV=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude "$TAG" 2>/dev/null || true)
+          echo "PREV=$PREV" >> "$GITHUB_ENV"
+          ARGS=(--tag "$TAG" --out dist/RELEASE_NOTES.md)
+          if [ -n "$PREV" ]; then ARGS+=(--prev "$PREV"); fi
+          node scripts/release-notes.mjs "${ARGS[@]}"
+          echo "---- 说明预览 ----"
+          cat dist/RELEASE_NOTES.md
+
+      - name: 创建或更新 GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          head_sha=$(git rev-parse HEAD)
+          tag_at_head=false
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            if [ "$(git rev-list -n1 "$TAG")" = "$head_sha" ]; then tag_at_head=true; fi
+          fi
+
+          deploy_changed=false
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            if ! git diff --quiet "$TAG..HEAD" -- web api backend package.json package-lock.json scripts/build-api.mjs; then
+              deploy_changed=true
+            fi
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            if [ "$tag_at_head" = true ] || [ "$deploy_changed" = false ]; then
+              gh release edit "$TAG" --title "拾页 $VERSION" --notes-file dist/RELEASE_NOTES.md
+              gh release upload "$TAG" dist/*.zip --clobber
+              echo "已更新 Release $TAG"
+            else
+              echo "::notice::Release $TAG 已存在，且自 tag 以来有部署相关改动但版本未提升；请提升 package.json 版本后再发布。"
+            fi
+          elif [ "$tag_at_head" = false ] && git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "::notice::tag $TAG 已存在但不在当前提交，跳过；请提升 package.json 版本。"
+          else
+            gh release create "$TAG" dist/*.zip \
+              --title "拾页 $VERSION" \
+              --notes-file dist/RELEASE_NOTES.md
+            echo "已创建 Release $TAG"
+          fi

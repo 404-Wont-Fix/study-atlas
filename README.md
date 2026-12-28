@@ -32,7 +32,7 @@ node --check api/_worker.js
 - 已有 6.x/7.x 环境按旧迁移链升级后再使用 8.x 前端；8.0–8.4 只替换 `web/` 静态资源和重建后的 `api/_worker.js`，不运行新的 SQL。
 - 迁移前先导出 D1，并在隔离库演练；不要对已有库重新执行 `init.sql`。
 
-部署沿用现有 Cloudflare Pages 项目，但不再手工上传目录：推送到 `main` 后，GitHub Actions 自动把 `web/` 发布为 `pages-web` 分支、把编译后的 `api/_worker.js` 发布为 `pages-api` 分支，两个 Pages 项目分别绑定这两个分支即可。详见 [docs/deploy-branches.md](docs/deploy-branches.md)。`wrangler.toml.example` 只给出 QA 示例，不要提交真实账户 ID、Token 或密钥。
+部署沿用现有 Cloudflare Pages 项目，但不再手工上传目录：推送到 `main` 后，GitHub Actions 自动把 `web/` 发布为 `pages-web` 分支、把编译后的 `api/_worker.js` 发布为 `pages-api` 分支，两个 Pages 项目分别绑定这两个分支即可；同一工作流还会自动打包前后端 zip 并发布 GitHub Release（说明聚合上次发版以来的全部提交）。详见 [docs/deploy-branches.md](docs/deploy-branches.md)。`wrangler.toml.example` 只给出 QA 示例，不要提交真实账户 ID、Token 或密钥。
 
 ## 测试
 
@@ -72,4 +72,4 @@ python tests/smoke-ui.py
 
 ## 历史
 
-6.x/7.x 的发布说明、技术交底、旧测试和旧截图已归档到 [docs/archive/6.x-7.x/](docs/archive/6.x-7.x/)。当前入口以本 README、[ARCHITECTURE.md](ARCHITECTURE.md) 和 [RELEASE-8.3.md](RELEASE-8.3.md) 为准。
+6.x/7.x 的发布说明、技术交底、旧测试和旧截图已归档到 [docs/archive/6.x-7.x/](docs/archive/6.x-7.x/)。当前入口以本 README、[ARCHITECTURE.md](ARCHITECTURE.md) 和 [RELEASE-8.4.md](RELEASE-8.4.md) 为准。

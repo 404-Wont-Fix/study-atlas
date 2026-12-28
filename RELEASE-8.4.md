@@ -40,7 +40,7 @@
 
 - 新增 `.github/workflows/publish-deploy-branches.yml`：推送到 `main` 后自动生成两个孤儿快照分支——`pages-web`（`web/` 全部文件）与 `pages-api`（编译后的 `_worker.js` + `index.html`）。
 - Cloudflare Pages 的两个项目分别绑定 `pages-web` / `pages-api`，构建命令留空、输出目录 `/`；D1 与密钥仍在 Pages 设置中维护。
-- 不再手工上传目录；部署分支由 Actions 强制覆盖，日常只需推送 `main`。详见 [docs/deploy-branches.md](docs/deploy-branches.md)。
+- 不再手工上传目录；部署分支由 Actions 强制覆盖，日常只需推送 `main`。`n- 同一工作流自动生成前后端 zip 并创建/更新 GitHub Release；说明由 `scripts/release-notes.mjs` 聚合上一个版本标签到当前提交的全部提交说明。详见 [docs/deploy-branches.md](docs/deploy-branches.md)。
 ## 测试
 
 - Node：`npm run test:backend`（新增 `tests/math-normalize.mjs`、`tests/math-grading.mjs`）
