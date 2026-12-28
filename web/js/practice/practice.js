@@ -735,7 +735,8 @@ async function judge(mode){
  const vals=rehearsal.saved||new FormData(form).getAll('pick').map(v=>v.trim())
  if(mode!=='skip'&&(!vals.length||vals.some(v=>!v)))throw Error('先完成选择或填空，也可以点“不会”。')
  const norm=v=>v.replace(/^ +| +$/g,'').replace(/[A-Z]/g,c=>c.toLowerCase())
- const correct=mode!=='skip'&&(q.t==='fill'?q.a.every((group,i)=>group.some(v=>norm(v)===norm(vals[i]))):vals.length===q.a.length&&vals.every(v=>q.a.includes(v)))
+ const same=window.AtlasAnswerNorm?window.AtlasAnswerNorm.sameAnswer:(a,b)=>norm(a)===norm(b)
+ const correct=mode!=='skip'&&(q.t==='fill'?q.a.every((group,i)=>group.some(v=>same(v,vals[i]))):vals.length===q.a.length&&vals.every(v=>q.a.includes(v)))
  const solo=correct&&mode==='solo'
  const token=generation
  const receipt={nonce:id(),id:r.id,i:r.i,ok:correct,assisted:mode!=='solo'}

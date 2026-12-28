@@ -1,15 +1,15 @@
-> **当前版本 8.3**　[本次更新](RELEASE-8.3.md)　·　[测试清单](verification/results-8.3.txt)　·　6.x/7.x 资料见 [docs/archive/6.x-7.x](docs/archive/6.x-7.x/)。
+> **当前版本 8.4**　[本次更新](RELEASE-8.4.md)　·　[测试清单](verification/results-8.4.txt)　·　6.x/7.x 资料见 [docs/archive/6.x-7.x](docs/archive/6.x-7.x/)。
 
 # 拾页架构说明
 
-- 版本：8.3（2026-12-26）
-- 说明：本文记录当前已实现的后端构建链、九能力、FSRS、L0–L5、短语/词形、每日计划、AI 服务层和 8.x 场景；Analytics Engine、真题覆盖、真实考试评估仍属后续。
+- 版本：8.4（2026-12-28）
+- 说明：本文记录当前已实现的后端构建链、九能力、FSRS、L0–L5、短语/词形、每日计划、AI 服务层、8.x 场景与 8.4 草稿对象/数学键盘；Analytics Engine、真题覆盖、真实考试评估仍属后续。
 
 ## 1. 当前目录与职责
 
 | 路径 | 职责 |
 | --- | --- |
-| `web/` | 静态前端，`index.html` 按顺序加载经典 script（无构建）。`js/app.js` 是主应用外壳，`js/boot.js` 是启动壳；`js/learning/` 词汇学习（`night.js` 路线、`folio.js` 回合、`stage.js` 回合界面、`library.js` 词库）；`js/pages/` 独立页面（`calendar.js` 日历、`insights.js` 统计、`studio.js` 教学工具、`refine.js` 语音设置）；`js/practice/` 练习与测验（`practice.js`、`quiz.js`）；`js/scenes/` 场景玩法（`scratch.js` 草稿纸、`voyage.js`、`atelier.js`、`rail.js`/`rail-art.js`、`typewriter.js`）；`js/core/` 公共能力（`controls.js` 控件增强、`media.js` 录音朗读、`sounds.js` 音素资料）。`css/` 按同一功能域分层；`web/audio/` 是音素录音，`web/ai/` 是对外 Agent Skill。 |
+| `web/` | 静态前端，`index.html` 按顺序加载经典 script（无构建）。`js/app.js` 是主应用外壳，`js/boot.js` 是启动壳；`js/learning/` 词汇学习（`night.js` 路线、`folio.js` 回合、`stage.js` 回合界面、`library.js` 词库）；`js/pages/` 独立页面（`calendar.js` 日历、`insights.js` 统计、`studio.js` 教学工具、`refine.js` 语音设置）；`js/practice/` 练习与测验（`practice.js`、`quiz.js`）；`js/scenes/` 场景玩法（`scratch.js` 草稿对象、`mathpad.js` MathLive 数学键盘、`voyage.js`、`atelier.js`、`rail.js`/`rail-art.js`、`typewriter.js`）；`js/core/` 公共能力（`controls.js` 控件增强、`media.js` 录音朗读、`sounds.js` 音素资料、`mathlive.js` 懒加载、`answer-norm.js` 判分镜像）。`css/` 按同一功能域分层；`web/vendor/` 内置 MathLive/KaTeX；`web/audio/` 是音素录音，`web/ai/` 是对外 Agent Skill。 |
 | `api/_worker.js` | Pages Functions 高级模式后端。负责 CORS、Token、AI 密钥、D1 读写、词汇同步、试卷、提交、统计。 |
 | `database/init.sql` | 全新 D1 建库：表、视图、触发器、AI 指引、初始学科。 |
 | `database/upgrade-*.sql` | 历史增量迁移。 |
@@ -221,3 +221,12 @@ backend/
 - 安全边界：`AI_ENABLED=false` 默认关闭；必须同时有环境开关和 Owner 配置；第三方 Base URL/Model/参数走白名单；AI 输出不写学习记录、不判分、不修改 FSRS 或掌握。
 - 测试：`tests/ai-service.mjs` 使用 Mock 验证 Workers 预算、缓存、并发/重复、超时、无效输出、额度不足、权限和降级；`tests/ai-providers.mjs` 验证成本预算隔离、未知/免费价格、Key 轮换、SSRF/重定向；真实绑定冒烟因无 QA Binding 标记 BLOCKED。
 - 迁移：`database/upgrade-6.1.sql`、`database/rollback-6.1.sql`；`database/init.sql` 同步。
+## 11. 8.4 草稿对象与数学键盘
+
+- 草稿数据：`sessionStorage['atlas.scratch.v2']`，`objects` 为有序对象数组。笔迹 `{k:'s',id,c,w,e,p,tx,ty,ts,gid,lock}`，公式 `{k:'f',id,x,y,latex,size,bw,bh,tx,ty,ts,gid,lock}`；`tx/ty/ts` 为变换参数，包围盒按需计算。旧 `atlas.scratch.v1` 在读取时迁移，写入 v2 成功后删除 v1。
+- 渲染：主 canvas 重放笔迹（含变换）；`.scratchOverlay` 画选区与缩放把手；`.scratchFormulaLayer` 承载 KaTeX DOM，随视图 `translate/scale` 同步。
+- 历史：`{before,after}` 补丁栈（对象快照 + 原索引），上限 60；拖动/缩放期间不写历史与存储，pointerup 提交一次。
+- 数学键盘：`mathpad.js` 负责面板、键位与目标绑定；`MathLiveLoader` 动态 import `web/vendor/mathlive/mathlive.mjs`，并设置 `fontsDirectory`；面板按钮统一 `pointerdown` 拦截以保留光标。
+- 键位模板：MathLive 占位符 `#0`（首个）与 `#?`（末尾）；平方在有选区时插入 `\left(#0\right)^{#?}`，无内容时插入 `#0^{n}` 以保证输入落在底数。
+- 判分：`backend/math/answer.js` 的 `sameAnswer` 先比旧 `basicNorm`，再比 `mathNorm`；前端 `web/js/core/answer-norm.js` 为逐字镜像，`tests/math-normalize.mjs` 校验两端一致。
+- 版本：静态资源 `?v=8400` 与 `sw.js` 缓存名同步；新增同源 `vendor` 资源由 Service Worker 按需缓存。`n- 部署：`main` 保存源码，GitHub Actions 自动生成 `pages-web`（web 快照）与 `pages-api`（编译后 `_worker.js`）两个部署分支，Pages 分别绑定；见 [docs/deploy-branches.md](docs/deploy-branches.md)。

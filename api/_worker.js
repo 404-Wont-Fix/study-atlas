@@ -5176,6 +5176,202 @@ async function runAITask({ db, env, task, input, requestId = "", now: now2 = Mat
   return fallback(reason || "provider_error", { detail, estimated: !usage, usage: billing === "neurons" ? { neurons: actual } : { cost: actual, currency: provider.currency }, billingType: billing });
 }
 
+// backend/math/answer.js
+function basicNorm(value) {
+  return String(value ?? "").replace(/^ +| +$/g, "").replace(/[A-Z]/g, (c) => c.toLowerCase());
+}
+var SUPERSCRIPTS = {
+  "\u2070": "0",
+  "\xB9": "1",
+  "\xB2": "2",
+  "\xB3": "3",
+  "\u2074": "4",
+  "\u2075": "5",
+  "\u2076": "6",
+  "\u2077": "7",
+  "\u2078": "8",
+  "\u2079": "9",
+  "\u207A": "+",
+  "\u207B": "-",
+  "\u207F": "n",
+  "\u2071": "i",
+  "\u02E3": "x"
+};
+var SUBSCRIPTS = {
+  "\u2080": "0",
+  "\u2081": "1",
+  "\u2082": "2",
+  "\u2083": "3",
+  "\u2084": "4",
+  "\u2085": "5",
+  "\u2086": "6",
+  "\u2087": "7",
+  "\u2088": "8",
+  "\u2089": "9",
+  "\u208A": "+",
+  "\u208B": "-",
+  "\u2099": "n"
+};
+function scriptify(value, map, mark) {
+  let out = "";
+  let run4 = "";
+  for (const ch of value) {
+    if (Object.hasOwn(map, ch)) {
+      run4 += map[ch];
+      continue;
+    }
+    if (run4) {
+      out += mark(run4);
+      run4 = "";
+    }
+    out += ch;
+  }
+  if (run4) out += mark(run4);
+  return out;
+}
+function readGroup(text2, i) {
+  if (text2[i] === "{") {
+    let depth = 0;
+    for (let k = i; k < text2.length; k++) {
+      if (text2[k] === "{") depth++;
+      else if (text2[k] === "}") {
+        depth--;
+        if (!depth) return { body: text2.slice(i + 1, k), end: k + 1 };
+      }
+    }
+    return { body: text2.slice(i + 1), end: text2.length };
+  }
+  return { body: text2[i] || "", end: i + 1 };
+}
+function replaceCommandGroups(text2, command, build) {
+  let out = "";
+  let i = 0;
+  while (i < text2.length) {
+    if (text2.startsWith(command, i)) {
+      const first3 = readGroup(text2, i + command.length);
+      const second = readGroup(text2, first3.end);
+      out += build(first3.body, second.body);
+      i = second.end;
+      continue;
+    }
+    out += text2[i];
+    i++;
+  }
+  return out;
+}
+function replaceSqrt(text2) {
+  const command = "\\sqrt";
+  let out = "";
+  let i = 0;
+  while (i < text2.length) {
+    if (!text2.startsWith(command, i)) {
+      out += text2[i];
+      i++;
+      continue;
+    }
+    let at = i + command.length;
+    let index = "";
+    if (text2[at] === "[") {
+      const end = text2.indexOf("]", at);
+      if (end > 0) {
+        index = text2.slice(at + 1, end);
+        at = end + 1;
+      }
+    }
+    const group = readGroup(text2, at);
+    out += index ? "root(" + index + "," + group.body + ")" : "sqrt(" + group.body + ")";
+    i = group.end;
+  }
+  return out;
+}
+function stripOuterParens(text2) {
+  let out = text2;
+  for (; ; ) {
+    if (out[0] !== "(") return out;
+    let depth = 0;
+    let close = -1;
+    for (let i = 0; i < out.length; i++) {
+      if (out[i] === "(") depth++;
+      else if (out[i] === ")") {
+        depth--;
+        if (!depth) {
+          close = i;
+          break;
+        }
+      }
+    }
+    if (close !== out.length - 1) return out;
+    out = out.slice(1, -1);
+  }
+}
+function stripAtomParens(text2) {
+  return text2.replace(/\(([A-Za-z0-9.\-]+)\)(?!\s*\^)/g, "$1");
+}
+function tidyExponent(text2) {
+  let out = text2;
+  for (; ; ) {
+    const next = out.replace(/\^\(([A-Za-z0-9.\-]+)\)/g, "^$1").replace(/\^\{([^{}]*)\}/g, "^$1");
+    if (next === out) return out;
+    out = next;
+  }
+}
+function dropImplicitTimes(text2) {
+  let out = "";
+  for (let i = 0; i < text2.length; i++) {
+    const ch = text2[i];
+    if (ch !== "*") {
+      out += ch;
+      continue;
+    }
+    const prev = out[out.length - 1] || "";
+    let next = "";
+    for (let k = i + 1; k < text2.length; k++) {
+      if (!/\s/.test(text2[k])) {
+        next = text2[k];
+        break;
+      }
+    }
+    const softLeft = /[A-Za-z)\]]/.test(prev);
+    const softRight = /[A-Za-z(\[]/.test(next);
+    if (softLeft || softRight) continue;
+    out += ch;
+  }
+  return out;
+}
+function mathNorm(value) {
+  let text2 = String(value ?? "");
+  text2 = scriptify(text2, SUPERSCRIPTS, (run4) => "^(" + run4 + ")");
+  text2 = scriptify(text2, SUBSCRIPTS, (run4) => "_(" + run4 + ")");
+  text2 = text2.normalize("NFKC");
+  text2 = text2.replace(/[−‐‑–—‒]/g, "-").replace(/[＋]/g, "+").replace(/[－]/g, "-").replace(/[＝]/g, "=").replace(/[×⋅·∗✕✖]/g, "*").replace(/[÷∕]/g, "/");
+  text2 = text2.replace(/\\left\b|\\right\b|\\big\b|\\Big\b|\\bigg\b|\\Bigg\b|\\displaystyle\b|\\limits\b|\\nolimits\b|\\quad\b|\\qquad\b/g, "");
+  text2 = text2.replace(/\\[!,;:]/g, "");
+  text2 = text2.replace(/\\(mathrm|mathit|mathbf|text|textrm|operatorname)\s*\{([^{}]*)\}/g, "$2");
+  text2 = replaceCommandGroups(text2, "\\dfrac", (a, b) => "((" + a + ")/(" + b + "))");
+  text2 = replaceCommandGroups(text2, "\\tfrac", (a, b) => "((" + a + ")/(" + b + "))");
+  text2 = replaceCommandGroups(text2, "\\frac", (a, b) => "((" + a + ")/(" + b + "))");
+  text2 = replaceSqrt(text2);
+  text2 = text2.replace(/\\cdot\b|\\times\b/g, "*").replace(/\\div\b/g, "/");
+  text2 = text2.replace(/\\pi\b/g, "pi");
+  text2 = text2.replace(/\\infty\b/g, "infty");
+  text2 = text2.replace(/\\([A-Za-z]+)/g, "$1");
+  text2 = text2.replace(/\s+/g, "");
+  text2 = text2.replace(/\{\}/g, "");
+  text2 = text2.replace(/\{([^{}]*)\}/g, "$1");
+  text2 = text2.replace(/\^\{([^{}]*)\}/g, "^($1)");
+  text2 = text2.replace(/_\{([^{}]*)\}/g, "_($1)");
+  text2 = tidyExponent(text2);
+  text2 = stripOuterParens(text2);
+  text2 = stripAtomParens(text2);
+  text2 = stripOuterParens(text2);
+  text2 = dropImplicitTimes(text2);
+  return text2.toLowerCase();
+}
+function sameAnswer(expected, actual) {
+  if (basicNorm(expected) === basicNorm(actual)) return true;
+  return mathNorm(expected) === mathNorm(actual);
+}
+
 // backend/app.js
 var rates = /* @__PURE__ */ new Map();
 function allow(ip) {
@@ -6225,8 +6421,7 @@ var app_default = {
             const values = x.map((z) => z.trim());
             const chosen = values.some(Boolean) ? values : [];
             check((r.c !== "unknown" || !chosen.length) && (r.c !== "guessed" || chosen.length));
-            const norm = (z) => z.replace(/^ +| +$/g, "").replace(/[A-Z]/g, (c) => c.toLowerCase());
-            const ok = a.every((options, j) => chosen[j] && options.some((z) => norm(z) === norm(chosen[j])));
+            const ok = a.every((options, j) => chosen[j] && options.some((z) => sameAnswer(z, chosen[j])));
             return [key, chosen, r.c, +r.flag, ok ? pts : 0];
           }
           check(x.every((z) => typeof z === "string" && Object.hasOwn(o, z)) && new Set(x).size === x.length && (t === "multi" || x.length <= 1) && (r.c !== "guessed" || x.length) && (r.c !== "unknown" || !x.length));

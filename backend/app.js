@@ -8,6 +8,7 @@ import {buildDailyPlan} from './learning/plan.js'
 import {getAIStatus,loadAIConfig,runAITask,updateAIConfig} from './ai/service.js'
 import {deleteProvider,listProviderModels,listProviders,saveProvider,setDefaultProvider,testProvider} from './ai/providers.js'
 import {REASON_LABELS} from './learning/reason.js'
+import {sameAnswer} from './math/answer.js'
 const rates = new Map();
 function allow(ip) {
   const now = Date.now();
@@ -898,8 +899,7 @@ export default {
           const values=x.map(z=>z.trim())
           const chosen=values.some(Boolean)?values:[]
           check((r.c!=='unknown'||!chosen.length)&&(r.c!=='guessed'||chosen.length))
-          const norm=z=>z.replace(/^ +| +$/g,'').replace(/[A-Z]/g,c=>c.toLowerCase())
-          const ok=a.every((options,j)=>chosen[j]&&options.some(z=>norm(z)===norm(chosen[j])))
+          const ok=a.every((options,j)=>chosen[j]&&options.some(z=>sameAnswer(z,chosen[j])))
           return [key,chosen,r.c,+r.flag,ok?pts:0]
         }
         check(x.every(z=>typeof z==='string'&&Object.hasOwn(o,z))&&new Set(x).size===x.length&&(t==='multi'||x.length<=1)&&(r.c!=='guessed'||x.length)&&(r.c!=='unknown'||!x.length));

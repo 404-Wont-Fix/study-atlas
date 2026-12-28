@@ -479,3 +479,157 @@
         animation: none
     }
 }
+/* ---------- 选择、公式对象与浮动工具栏 ---------- */
+.scratchOverlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none
+}
+
+.scratchFormulaLayer {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    transform-origin: 0 0;
+    pointer-events: none;
+    contain: layout style
+}
+
+.scratchFormula {
+    position: absolute;
+    transform-origin: 0 0;
+    white-space: nowrap;
+    color: var(--scratch-ink);
+    pointer-events: none;
+    -webkit-user-select: none;
+    user-select: none
+}
+
+.scratchFormula .katex {
+    font-size: inherit
+}
+
+.scratchTop {
+    z-index: 5
+}
+
+.scratchSelBar {
+    position: absolute;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 6px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow: 0 3px 0 #5544270b, 0 10px 26px #0000001a;
+    animation: scratchSelIn .16s ease-out;
+    max-width: calc(100vw - 16px);
+    overflow-x: auto;
+    -webkit-user-select: none;
+    user-select: none
+}
+
+.scratchSelBar[hidden] {
+    display: none
+}
+
+@keyframes scratchSelIn {
+    from {
+        opacity: 0;
+        transform: translateY(3px)
+    }
+}
+
+.scratchSelLabel {
+    font: 600 10px/1.4 ui-monospace, Consolas, monospace;
+    letter-spacing: .08em;
+    color: var(--soft);
+    padding: 0 4px 0 2px;
+    white-space: nowrap
+}
+
+.scratchSelBar button {
+    font-size: 12px;
+    font-weight: 550;
+    padding: 4px 7px;
+    min-height: 28px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink);
+    white-space: nowrap
+}
+
+.scratchSelBar button:hover:not(:disabled) {
+    background: var(--tint);
+    color: var(--accent);
+    border-color: var(--accent)
+}
+
+.scratchSelBar button[aria-pressed=true] {
+    background: var(--tint);
+    color: var(--accent);
+    border-color: var(--accent)
+}
+
+.scratchSelBar button:disabled {
+    opacity: .42
+}
+
+.scratchSelBar button[hidden] {
+    display: none
+}
+
+.scratchSelDots {
+    display: flex;
+    gap: 3px;
+    padding: 0 3px;
+    align-items: center
+}
+
+.scratchSelBar [data-x=color] {
+    width: 17px;
+    height: 17px;
+    min-height: 17px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid #00000022
+}
+
+.scratchSelBar [data-x=color][data-v=ink] {
+    background: var(--scratch-ink)
+}
+
+.scratchSelBar [data-x=color][data-v=red] {
+    background: var(--scratch-red)
+}
+
+.scratchSelBar [data-x=color][data-v=blue] {
+    background: var(--scratch-blue)
+}
+
+.scratchSelBar [data-x=color][aria-pressed=true] {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px
+}
+
+@media(max-width:720px) {
+    .scratchSelLabel {
+        display: none
+    }
+
+    .scratchSelBar {
+        padding: 3px 4px
+    }
+
+    .scratchSelBar button {
+        padding: 4px 5px;
+        font-size: 11px
+    }
+}

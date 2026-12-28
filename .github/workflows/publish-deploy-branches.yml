@@ -1,0 +1,81 @@
+name: 发布部署分支
+
+# main 保存源码；本工作流把 web/ 剥离成 pages-web，把编译后的 API 放进 pages-api。
+# Cloudflare Pages 只需分别绑定这两个分支，日常只推送 main 即可。
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "api/**"
+      - "backend/**"
+      - "scripts/build-api.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/publish-deploy-branches.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-deploy-branches
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 安装 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 构建 API Worker
+        run: npm run build:api
+
+      - name: 配置提交身份
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: 发布 pages-web（前端静态资源）
+        env:
+          GIT_INDEX_FILE: ${{ github.workspace }}/.git/pages-web.index
+        run: |
+          set -euo pipefail
+          rm -rf .deploy-web
+          mkdir -p .deploy-web
+          cp -a web/. .deploy-web/
+          git read-tree --empty
+          git --work-tree="$PWD/.deploy-web" add -A
+          tree=$(git write-tree)
+          commit=$(git commit-tree "$tree" -m "deploy(web): ${GITHUB_SHA::7}")
+          git update-ref refs/heads/pages-web "$commit"
+          rm -f "$GIT_INDEX_FILE"
+          git push --force origin refs/heads/pages-web
+
+      - name: 发布 pages-api（编译后的 Worker）
+        env:
+          GIT_INDEX_FILE: ${{ github.workspace }}/.git/pages-api.index
+        run: |
+          set -euo pipefail
+          rm -rf .deploy-api
+          mkdir -p .deploy-api
+          cp api/_worker.js api/index.html .deploy-api/
+          git read-tree --empty
+          git --work-tree="$PWD/.deploy-api" add -A
+          tree=$(git write-tree)
+          commit=$(git commit-tree "$tree" -m "deploy(api): ${GITHUB_SHA::7}")
+          git update-ref refs/heads/pages-api "$commit"
+          rm -f "$GIT_INDEX_FILE"
+          git push --force origin refs/heads/pages-api

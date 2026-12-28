@@ -1,13 +1,14 @@
 {
   "name": "study-atlas",
-  "version": "8.3.0",
+  "version": "8.4.0",
   "private": true,
   "type": "module",
   "description": "Study Atlas - personal study system",
   "scripts": {
     "build:api": "node scripts/build-api.mjs",
     "check:api": "node --check api/_worker.js",
-    "test:backend": "node tests/ai.mjs && node tests/learning.mjs && node tests/studio.mjs && node tests/folio.mjs && node tests/solo-reasons.mjs && node tests/compile-plan.mjs",
+    "test:backend": "node tests/math-normalize.mjs && node tests/math-grading.mjs && node tests/ai.mjs && node tests/learning.mjs && node tests/studio.mjs && node tests/folio.mjs && node tests/solo-reasons.mjs && node tests/compile-plan.mjs",
+    "test:math": "node tests/math-normalize.mjs && node tests/math-grading.mjs",
     "test:smart": "node tests/smart-learning.mjs",
     "test:simulate": "node tests/simulate-30-days.mjs",
     "test:scale": "node tests/scale-learning.mjs",

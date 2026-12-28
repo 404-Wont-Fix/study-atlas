@@ -6,6 +6,7 @@
 
 ```sh
 npm run test:backend
+npm run test:math
 npm run test:smart
 npm run test:fsrs
 npm run test:simulate
@@ -20,7 +21,7 @@ node scripts/test-all.mjs --node
 
 ## 浏览器
 
-需要 Python Playwright 和 Chromium，设置 `CHROMIUM` 为浏览器可执行文件路径。脚本使用本地 fixture，不连接生产库；截图输出到 `verification/` 或环境变量指定目录。
+需要 Python Playwright 和 Chromium，设置 `CHROMIUM` 为浏览器可执行文件路径（Windows 可用 `C:\Program Files\Google\Chrome\Application\chrome.exe`）。`tests/mathpad.py` 会加载 `web/vendor/mathlive`，无需访问 CDN。脚本使用本地 fixture，不连接生产库；截图输出到 `verification/` 或环境变量指定目录。
 
 当前 8.x 场景：
 
@@ -45,6 +46,7 @@ python tests/phase2-weak-ui.py
 python tests/phase2-plan-ui.py
 python tests/practice-ui.py
 python tests/scratch.py
+python tests/mathpad.py
 python tests/phase6-voyage-ui.py
 python tests/phase7-world-ui.py
 ```

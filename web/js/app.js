@@ -76,6 +76,7 @@ return '<article class="paper f'+i%4+'">'+split('<b>'+E(subject(p.s))+'</b><smal
 
 async function go(n){
  document.documentElement.classList.remove('sheetOpen')
+ if(n!==8&&window.MathPad)MathPad.close({silent:true})
  document.querySelector('.exam')?.classList.remove('sheetOn')
  if(n!==page){stopSound();meter(true)}
  if(n===10&&!english()){n=6;noEnglish()}
@@ -115,12 +116,13 @@ async function go(n){
 function metric(t,n,i,b){return card(row('<div class=tile style="background:var(--'+b+')">'+icon(i)+'</div><div><small>'+t+'</small><strong>'+n+'</strong></div>'),'metric')}
 function record(a){return '<div class="split line"><div><b>'+E(a.title)+'</b><br><small>'+E(a.p)+' · v'+a.v+' · '+date(a.created)+' · '+time(a.seconds)+'</small></div>'+row('<b>'+a.score+' / '+a.total+'</b>'+btn('查看结果','result:'+a.id))+'</div>'}
 function search(hint){return '<input id=query placeholder="'+hint+'" value="'+E(query)+'">'}
-let md,loading
+let md,loading,katexLoading
 const rich=s=>s?'<div class=rich data-md="'+E(s)+'">'+E(s)+'</div>':''
 function script(path){return new Promise((ok,no)=>{let s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/'+path;s.onload=ok;s.onerror=no;document.head.append(s)})}
+function localScript(src){return new Promise((ok,no)=>{let s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)})}
 async function libs(){
-let css=document.createElement('link');css.rel='stylesheet';css.href='https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css';document.head.append(css)
-await Promise.allSettled(['markdown-it@14.1.1/dist/markdown-it.min.js','katex@0.16.22/dist/katex.min.js','@highlightjs/cdn-assets@11.11.1/highlight.min.js'].map(script))
+let css=document.createElement('link');css.rel='stylesheet';css.href='/vendor/katex/katex.min.css?v=8400';document.head.append(css)
+await Promise.allSettled([localScript('/vendor/katex/katex.min.js?v=8400'),script('markdown-it@14.1.1/dist/markdown-it.min.js'),script('@highlightjs/cdn-assets@11.11.1/highlight.min.js')])
 if(!window.markdownit)throw Error('富文本加载失败，已保留原文')
 md=window.markdownit({html:false,breaks:true,linkify:false});md.disable(['image','link','autolink'])
 md.renderer.rules.fence=(ts,i)=>{let {info,content}=ts[i],lang=info.trim().split(/\s/)[0]||'text';if(lang==='mermaid')return '<figure class=mdFigure><div class=mermaidBlock>'+E(content)+'</div></figure>';return '<pre>'+split(E(lang)+btn('复制','copy'))+'<code>'+(window.hljs&&hljs.getLanguage(lang)?hljs.highlight(content,{language:lang,ignoreIllegals:true}).value:E(content))+'</code></pre>'}
@@ -290,6 +292,7 @@ function examGo(i){
  if(page!==8||!P||!D||D.pending)return
  i=Math.max(0,Math.min(P.q.length-1,i))
  D.index=i
+ if(window.MathPad)MathPad.onQuestionChange(i)
  return redrawExam(D.mode==='all')
 }
 function examStep(d){if(!D||!P)return;const i=activeIndex()+d;if(i<0)return toast('已经是第一题');if(i>=P.q.length)return toast('已经是最后一题');return examGo(i)}
@@ -346,8 +349,20 @@ function maybeAutoRead(i){
  setTimeout(()=>{if(page===8&&D&&D.index===i&&ls.getItem('autoRead')==='1')speakAny(txt,readRate())},260)
 }
 function readCtlHTML(){return btn('朗读 '+(ls.getItem('readRate')||'1')+'x','readRate','link')+btn(ls.getItem('autoRead')==='1'?'自动朗读：开':'自动朗读：关','autoRead','link')}
+async function ensureKatex(){
+ if(window.katex)return
+ if(!katexLoading){
+  let css=document.createElement('link');css.rel='stylesheet';css.href='/vendor/katex/katex.min.css?v=8400';document.head.append(css)
+  katexLoading=localScript('/vendor/katex/katex.min.js?v=8400').catch(()=>{})
+ }
+ await katexLoading
+}
 async function renderTex(el,text){
- try{await(loading??=libs());if(!window.katex)return;el.innerHTML=window.katex.renderToString(text.replace(/^\$+|\$+$/g,''),{throwOnError:false,displayMode:false})}catch{}
+ try{
+  if(!window.katex)await ensureKatex()
+  if(!window.katex)return
+  el.innerHTML=window.katex.renderToString(text.replace(/^\$+|\$+$/g,''),{throwOnError:false,displayMode:false})
+ }catch{}
 }
 function previewBlank(el){
  const slot=el.closest('label')?.querySelector('.blankPreview')
@@ -1098,7 +1113,7 @@ function gradeWord(w,event,now){
 }
 paths.push('M2 5h16v15H2zM6 5V2h16v15h-4M6 16l4-8 4 8M8 13h4','M3 3h7v7H3zM14 14h7v7h-7zM17 3v7M14 6.5h6M3 17h7')
 function fillFields(q,r,i,disabled){
- return '<div class=fillSet>'+Array.from({length:q.blanks},(_,j)=>'<label><b>'+serial(j)+'</b><input autocomplete=off spellcheck=false maxlength=120 data-blank="'+i+'" data-slot="'+j+'" placeholder="第 '+(j+1)+' 空" value="'+E(r.x[j])+'" '+disabled+'><span class=blankPreview data-pv="'+i+':'+j+'"></span></label>').join('')+'<small>按题干顺序填写 · 支持 $LaTeX$ 实时预览 · 全部填对得分 · 英文字母不区分大小写</small></div>'
+ return '<div class=fillSet>'+Array.from({length:q.blanks},(_,j)=>'<label><b>'+serial(j)+'</b><input autocomplete=off spellcheck=false maxlength=120 data-blank="'+i+'" data-slot="'+j+'" placeholder="第 '+(j+1)+' 空" value="'+E(r.x[j])+'" '+disabled+'><span class=blankPreview data-pv="'+i+':'+j+'"></span><button type=button class=blankMath data-mathpad="'+i+':'+j+'" aria-label="第 '+(j+1)+' 空数学键盘" title="数学键盘">ƒ</button></label>').join('')+'<small>按题干顺序填写 · 支持 $LaTeX$ 实时预览 · 全部填对得分 · 英文字母不区分大小写</small></div>'
 }
 function editBlank(el){
  if(page!==8||D.pending)return

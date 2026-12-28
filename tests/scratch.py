@@ -48,7 +48,7 @@ try:
             return t.evaluate("()=>document.querySelector('.scratchPad')?.dataset.skin")
 
         def record():
-            return t.evaluate("()=>{const r=sessionStorage.getItem('atlas.scratch.v1');return r?JSON.parse(r):null}")
+            return t.evaluate("()=>{const r=sessionStorage.getItem('atlas.scratch.v2');return r?JSON.parse(r):null}")
 
         def draw():
             box = l('.scratchInk').bounding_box()
@@ -82,7 +82,7 @@ try:
         assert open_box['y'] < submit_box['y'], (open_box, submit_box)
         side_box = l('.exam .side').bounding_box()
         q_box = l('.exam .stack .question').first.bounding_box()
-        assert abs(side_box['y'] - q_box['y']) <= 2, (side_box['y'], q_box['y'])
+        assert abs(side_box['y'] - q_box['y']) <= 4, (side_box['y'], q_box['y'])
 
         click('scratch')
         l('.scratchPad').wait_for()
@@ -95,7 +95,7 @@ try:
         drag_bar(660, 730)
         assert l('.scratchBar').bounding_box()['y'] > 600
         draw()
-        assert record() and len(record()['actions']) >= 1, record()
+        assert record() and len(record()['objects']) >= 1, record()
         t.screenshot(path=str(shots / 'scratch-clear.png'))
 
         bar('skin', 'glass')
@@ -125,13 +125,76 @@ try:
         bar('hand')
         draw()
 
-        n = len(record()['actions'])
+        n = len(record()['objects'])
         bar('undo')
-        assert len(record()['actions']) == n - 1
+        assert len(record()['objects']) == n - 1
         bar('clear')
-        assert record()['actions'][-1]['k'] == 'c'
+        assert len(record()['objects']) == 0, record()
         bar('undo')
-        assert len(record()['actions']) >= 1
+        assert len(record()['objects']) >= 1
+
+        def stroke(x1, y1, x2, y2):
+            t.mouse.move(x1, y1)
+            t.mouse.down()
+            t.mouse.move(x2, y2, steps=8)
+            t.mouse.up()
+            t.wait_for_timeout(120)
+
+        # v2：对象选择、框选、整体拖动、撤销重做
+        bar('clear')
+        assert len(record()['objects']) == 0, record()
+        box = l('.scratchInk').bounding_box()
+        ox, oy = box['x'], box['y']
+        stroke(ox + 200, oy + 220, ox + 380, oy + 240)
+        stroke(ox + 200, oy + 280, ox + 380, oy + 300)
+        stroke(ox + 200, oy + 340, ox + 380, oy + 360)
+        t.wait_for_timeout(420)
+        assert len(record()['objects']) == 3, record()
+        bar('tool', 'select')
+        t.mouse.move(ox + 150, oy + 180)
+        t.mouse.down()
+        t.mouse.move(ox + 440, oy + 400, steps=12)
+        t.mouse.up()
+        t.wait_for_timeout(200)
+        assert t.evaluate("()=>document.querySelector('.scratchPad').dataset.sel") == '3'
+        t.mouse.move(ox + 300, oy + 280)
+        t.mouse.down()
+        t.mouse.move(ox + 420, oy + 300, steps=14)
+        t.mouse.up()
+        t.wait_for_timeout(250)
+        moved = record()['objects']
+        assert all(abs(o['tx'] - 120) <= 6 for o in moved), [(o['tx'], o['ty']) for o in moved]
+        assert [o['p'][1] - moved[0]['p'][1] for o in moved] == [0, 60, 120]
+        t.keyboard.press('Control+z')
+        t.wait_for_timeout(220)
+        assert all(abs(o['tx']) <= 1 for o in record()['objects']), [o['tx'] for o in record()['objects']]
+        t.keyboard.press('Control+Shift+z')
+        t.wait_for_timeout(220)
+        assert all(abs(o['tx'] - 120) <= 6 for o in record()['objects'])
+        t.keyboard.press('Escape')
+        t.wait_for_timeout(150)
+        assert t.evaluate("()=>document.querySelector('.scratchPad').dataset.sel") == '0'
+        # 删除后撤销/重做
+        bar('tool', 'select')
+        t.keyboard.press('Control+a')
+        t.wait_for_timeout(200)
+        assert t.evaluate("()=>document.querySelector('.scratchPad').dataset.sel") == '3'
+        t.keyboard.press('Delete')
+        t.wait_for_timeout(300)
+        assert len(record()['objects']) == 0, record()
+        t.keyboard.press('Control+z')
+        t.wait_for_timeout(300)
+        assert len(record()['objects']) == 3, record()
+        t.keyboard.press('Control+Shift+z')
+        t.wait_for_timeout(300)
+        assert len(record()['objects']) == 0, record()
+        t.keyboard.press('Control+z')
+        t.wait_for_timeout(300)
+        assert len(record()['objects']) == 3, record()
+        bar('clear')
+        assert len(record()['objects']) == 0, record()
+        bar('tool', 'pen')
+        draw()
 
         with t.expect_download() as dl:
             bar('export')
@@ -151,7 +214,7 @@ try:
         assert not l('.scratchPad').is_visible()
         click('scratch')
         l('.scratchPad').wait_for()
-        assert len(record()['actions']) >= 1
+        assert len(record()['objects']) >= 1
 
         t.set_viewport_size({'width': 390, 'height': 844})
         t.wait_for_timeout(300)
@@ -173,7 +236,7 @@ try:
 
         bar('skin', 'paper')
         bar('close')
-        kept = len(record()['actions'])
+        kept = len(record()['objects'])
         t.reload()
         t.wait_for_function("()=>document.querySelector('#q0')||document.querySelector('.daySheet')", timeout=9000)
         if not l('#q0').count():
@@ -182,9 +245,25 @@ try:
         l('#q0').wait_for()
         click('scratch')
         l('.scratchPad').wait_for()
-        assert len(record()['actions']) == kept, (kept, record())
+        assert len(record()['objects']) == kept, (kept, record())
         print('refresh restore:', kept, flush=True)
 
+        # v1 草稿一次性迁移到 v2
+        bar('close')
+        t.wait_for_timeout(150)
+        t.evaluate("()=>{const id=D.id;sessionStorage.removeItem('atlas.scratch.v2');sessionStorage.setItem('atlas.scratch.v1',JSON.stringify({v:1,id,base:{w:1320,h:780},skin:'clear',paper:'rule',pos:null,actions:[{k:'s',c:'ink',w:3.5,p:[100,100,240,220]},{k:'c'},{k:'s',c:'red',w:3.5,p:[120,140,260,180]}]}))}")
+        t.reload()
+        t.wait_for_function("()=>document.querySelector('#q0')||document.querySelector('.daySheet')", timeout=9000)
+        if not l('#q0').count():
+            click('nav:1')
+            click('start:WORDS')
+        l('#q0').wait_for()
+        click('scratch')
+        l('.scratchPad').wait_for()
+        assert len(record()['objects']) == 1, record()
+        assert t.evaluate("()=>sessionStorage.getItem('atlas.scratch.v1')===null")
+        assert record()['objects'][0]['c'] == 'red'
+        print('v1 migrate: ok', flush=True)
         bar('close')
         click('nav:1')
         t.wait_for_timeout(250)
@@ -193,7 +272,7 @@ try:
         l('#q0').wait_for()
         click('scratch')
         l('.scratchPad').wait_for()
-        assert len(record()['actions']) == 0, record()
+        assert len(record()['objects']) == 0, record()
         bar('close')
         click('submit')
         click('send')

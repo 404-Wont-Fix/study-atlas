@@ -1,0 +1,429 @@
+.mathPad {
+    position: fixed;
+    z-index: 96;
+    display: flex;
+    flex-direction: column;
+    min-width: min(560px, calc(100vw - 16px));
+    max-width: calc(100vw - 16px);
+    overflow: hidden;
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 3px 0 #55442708, 0 18px 48px #00000026;
+    font: inherit;
+    animation: mathPadIn .18s ease-out;
+    resize: both
+}
+
+.mathPad[hidden] {
+    display: none
+}
+
+.mathPad.min {
+    resize: none
+}
+
+@keyframes mathPadIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px)
+    }
+}
+
+@media(prefers-reduced-motion:reduce) {
+    .mathPad {
+        animation: none
+    }
+}
+
+.mathPadHead {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--line);
+    background: var(--card);
+    cursor: grab;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none
+}
+
+.mathPad.dragging .mathPadHead {
+    cursor: grabbing
+}
+
+.mathPadGrip {
+    color: var(--soft);
+    font-size: 13px;
+    letter-spacing: -1px
+}
+
+.mathPadTarget {
+    font-size: 13px;
+    font-weight: 650;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 34%
+}
+
+.mathPadPanes {
+    display: none;
+    gap: 2px;
+    margin-left: auto
+}
+
+.mathPadPanes button {
+    font-size: 12px;
+    padding: 3px 9px;
+    min-height: 26px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--soft)
+}
+
+.mathPadPanes button[aria-pressed=true] {
+    background: var(--tint);
+    color: var(--accent);
+    border-color: var(--accent)
+}
+
+.mathPadHeadActions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto
+}
+
+.mathPadHeadActions button {
+    font-size: 12px;
+    padding: 3px 7px;
+    min-height: 24px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink)
+}
+
+.mathPadHeadActions button:hover {
+    background: var(--tint);
+    color: var(--accent);
+    border-color: var(--accent)
+}
+
+.mathPadHeadActions button[aria-pressed=true] {
+    background: var(--tint);
+    color: var(--accent);
+    border-color: var(--accent)
+}
+
+.mathPadEditor {
+    flex: none;
+    padding: 6px 8px 4px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0
+}
+
+.mathPadFieldHost {
+    display: flex;
+    min-width: 0
+}
+
+.mathPadField {
+    flex: 1;
+    min-width: 0;
+    display: block;
+    min-height: 42px;
+    padding: 4px 9px;
+    font-size: 20px;
+    line-height: 1.3;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    --caret-color: var(--accent);
+    --selection-background-color: color-mix(in srgb, var(--accent) 22%, transparent);
+    --contains-highlight-background-color: color-mix(in srgb, var(--accent) 10%, transparent)
+}
+
+.mathPadField:focus,
+.mathPadField:focus-within {
+    outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+    outline-offset: 1px;
+    border-color: var(--accent)
+}
+
+.mathPadField::part(menu-toggle),
+.mathPadField::part(virtual-keyboard-toggle) {
+    display: none
+}
+
+.mathPadFallback {
+    flex: 1;
+    min-height: 46px;
+    padding: 8px 10px;
+    font: 15px/1.5 ui-monospace, Consolas, monospace;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    resize: vertical
+}
+
+.mathPadNote {
+    min-height: 13px;
+    font-size: 11px;
+    color: var(--soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis
+}
+
+.mathPadBody {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(200px, 1fr)
+}
+
+.mathPadLeft {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    border-right: 1px solid var(--line)
+}
+
+.mathPadTabs {
+    flex: none;
+    display: flex;
+    gap: 2px;
+    padding: 4px 6px 2px;
+    overflow-x: auto;
+    scrollbar-width: none
+}
+
+.mathPadTabs::-webkit-scrollbar {
+    display: none
+}
+
+.mathPadTabs button {
+    flex: none;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 10px;
+    min-height: 26px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--soft)
+}
+
+.mathPadTabs button:hover {
+    color: var(--accent);
+    background: var(--tint)
+}
+
+.mathPadTabs button.on {
+    color: var(--accent);
+    background: var(--tint);
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent)
+}
+
+.mathPadKeys {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 3px;
+    padding: 3px 6px 4px;
+    align-content: start;
+    grid-auto-rows: minmax(32px, auto);
+    overflow-y: auto
+}
+
+.mathPadKey {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    padding: 2px 3px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--bg);
+    color: var(--ink);
+    overflow: hidden
+}
+
+.mathPadKey:hover {
+    border-color: var(--accent);
+    background: var(--tint)
+}
+
+.mathPadKey:active {
+    transform: translateY(1px)
+}
+
+.mathPadKey .katex {
+    font-size: 1.05em;
+    white-space: nowrap
+}
+
+.mathPadPlain {
+    font-size: 13px;
+    font-weight: 600
+}
+
+.mathPadMove {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 3px;
+    padding: 0 6px 5px
+}
+
+.mathPadMoveBtn {
+    font-size: 11px;
+    min-height: 24px;
+    padding: 2px 3px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--soft);
+    white-space: nowrap
+}
+
+.mathPadMoveBtn:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--tint)
+}
+
+.mathPadRight {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: minmax(30px, 1fr);
+    gap: 3px;
+    padding: 6px;
+    min-height: 0;
+    align-content: stretch;
+    overflow-y: auto
+}
+
+.mathPadNum {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 600;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 30px
+}
+
+.mathPadNum:hover {
+    border-color: var(--accent);
+    background: var(--tint)
+}
+
+.mathPadNum:active {
+    transform: translateY(1px)
+}
+
+.mathPadNum.mathPadClear {
+    color: var(--soft);
+    font-size: 13px
+}
+
+.mathPadNum.mathPadConfirm {
+    grid-column: span 1;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    color: #fff;
+    background: var(--accent);
+    border-color: var(--accent)
+}
+
+.mathPadNum.mathPadConfirm:hover {
+    filter: brightness(1.05);
+    color: #fff;
+    background: var(--accent)
+}
+
+.mathPad[data-mode=insert] .mathPadNum.mathPadConfirm,
+.mathPad[data-mode=edit] .mathPadNum.mathPadConfirm {
+    background: var(--btn, var(--accent))
+}
+
+@media(max-width:720px) {
+    .mathPad {
+        left: 8px !important;
+        right: 8px !important;
+        width: auto !important;
+        bottom: max(10px, env(safe-area-inset-bottom)) !important;
+        top: auto !important;
+        height: min(58vh, 460px) !important;
+        min-width: 0;
+        border-radius: 14px 14px 10px 10px;
+        resize: none
+    }
+
+    .mathPadPanes {
+        display: flex
+    }
+
+    .mathPadHead {
+        cursor: default
+    }
+
+    .mathPadHeadActions button[data-mp=undo],
+    .mathPadHeadActions button[data-mp=redo],
+    .mathPadHeadActions button[data-mp=pin] {
+        display: none
+    }
+
+    .mathPadBody {
+        grid-template-columns: minmax(0, 1fr)
+    }
+
+    .mathPadLeft {
+        border-right: 0
+    }
+
+    .mathPad[data-pane=keys] .mathPadRight {
+        display: none
+    }
+
+    .mathPad[data-pane=digits] .mathPadLeft {
+        display: none
+    }
+
+    .mathPadKeys {
+        grid-template-columns: repeat(5, minmax(0, 1fr))
+    }
+
+    .mathPadKey {
+        min-height: 34px
+    }
+
+    .mathPadTarget {
+        max-width: 40%
+    }
+}
+
+.mathPad .row {
+    flex-wrap: wrap
+}
