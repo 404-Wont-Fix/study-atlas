@@ -74,32 +74,31 @@ function resumeFocus(){
 function paint4(r){
  saveRound(r)
  if(page!==10)return
- $('#view').innerHTML=scene(r);$('#view').scrollTop=0;focusGap();resumeFocus()
+ Atlas.present($('#view'),scene(r));$('#view').scrollTop=0;focusGap();resumeFocus()
  const listen=document.querySelector('#view [data-a="fxListen"]')
  if(listen&&!r.lock&&JSON.parse(localStorage.getItem(prefix+'journey7')||'{}').autoAudio!==false)
   setTimeout(()=>{if(listen.isConnected&&!document.hidden&&!document.querySelector('dialog[open]'))listen.click()},180)
 }
-function radio4(){
- return '<div class=radio4><div class=radioBrand>ATLAS　<span>SHORTWAVE</span>　● 07</div><div class=dial4><i></i>88　 92　 96　 100　 104　 108</div><div class=receiver><div class=grille></div><div>'+btn('▶','fxListen','knob','aria-label="正常播放"')+btn('慢放','fxSlow','knob')+'</div></div><small id=soundStatus role=status>转动旋钮，接收单词</small></div>'
-}
-function table4(q,w,lock){
- const audio=q.kind.startsWith('听音选'),parts=q.labels&&lesson(w).parts
- const message=audio?btn('▶ 收听','fxListen','listen4')+btn('慢放','fxSlow','listen4')+'<small id=soundStatus></small>':q.context?'<strong class=contextSentence>'+E(q.sentence)+'</strong>':'<strong>'+E(parts?w.word+' · '+parts[q.part][0]:q.reverse?clean5(w.meaning):w.word)+'</strong>'
- const options=q.labels||q.opts.map(t=>q.reverse||q.kind==='听音选词'?t.word:clean5(t.meaning))
- return '<div class=felt><div class=rim><div class=cloth><div class=plate>'+message+'</div><div class=fan>'+options.map((x,j)=>{
-  const d=j-(options.length-1)/2,yes=q.labels?x===parts[q.part][1]:q.opts[j].id===w.id
-  return btn('<em>'+stamps[j]+'</em><b>'+E(x==='-'?'静音':x)+'</b><i>'+(j+1)+'</i>','fxPick:'+j,'handCard '+(lock?(yes?'win4':lock.pick===j?'lose4':''):'') ,'style="--arc:'+d*9+'deg;--lift:'+Math.round(d*d*14)+'px;--wait:'+j*45+'ms" '+(lock||audio&&!q.heard?'disabled':''))
- }).join('')+'</div></div></div></div>'
-}
-function paper4(r,q,w){return TypeDesk.formal(r,q,w)}
 function scene(r){
  if(r.phase==='receipt')return receipt4(r)
- if(r.phase==='deal')return '<div class=work4 data-round='+r.round+' data-step='+r.index+'>'+scenesTop(r,'认识新词')+deal4(r)+'</div>'
- const q=r.queue[0],w=r.words[q.i],lock=r.lock
- const tools=[0,1,2,3,5].map((v,i)=>btn(['字母','音标','拼读','朗读','跟读'][i],'fxTool:'+v,'link')).join('')
- const actions=lock?split('<div role=status><b>'+E(lock.ok?'✓ '+(lock.reason||'正确'):'重新核对 · '+lock.error)+'</b>　'+E(w.word+'　'+w.meaning)+' '+(lock.diff||'')+'</div>'+row(!lock.ok&&!q.retry&&r.history.length+r.queue.length<240?btn('订正','fxFix'):'',)+btn(r.queue.length===1?'查看结算 →':r.queue[1].stage!==q.stage?'下一阶段 →':'下一题 →','fxNext','primary')):
- split('<div class=toolSet><small>这次作答</small>'+row(btn(q.guess?'✓ 猜的':'猜的','fxGuess',q.guess?'active':'')+btn('想不起来','nxUnknown')+btn('暂时搁置','fxSkip','link'))+'</div><div class=toolSet><small>需要提示</small>'+row(tools)+'</div>')
- return '<div class="work4 '+(lock?(lock.ok?'success4':'wrong4'):'')+'" data-round='+r.round+' data-step='+r.index+'>'+scenesTop(r,q.kind+(q.retry?' · 强化':q.help?' · 已提示':q.study?' · 初识练习':q.simple?' · 选项不足，改为输入':''))+(q.opts||q.labels?table4(q,w,lock):paper4(r,q,w))+'<div class=actions4>'+actions+'</div></div>'
+ const deal=r.phase==='deal',q=deal?null:r.queue[0],w=q&&r.words[q.i],lock=r.lock,n=r.history.length
+ const stage=deal?'初识':q.stage||q.kind
+ const left=deal?r.newIds.length-r.seen.length:r.queue.filter(t=>(t.stage||t.kind)===stage).length-(lock?1:0)
+ const done=r.history.filter(e=>(e.stage||e.kind)===stage).length
+ const base={kind:'round',round:r.round,index:r.index,title:r.title,progress:n,total:n+r.newIds.length-r.seen.length+r.queue.length-(lock?1:0),stage:stage+' · '+done+' / '+(done+left)+(q?.retry?' · 复测':q?.help?' · 已提示':q?.study?' · 初识练习':''),muted:ls.chime5!=='yes',info:route5(r)+' · 已搁置 '+r.history.filter(e=>e.skip).length+' · 强化 '+r.queue.filter(t=>t.retry).length+' · '+time(sum(r.history,'seconds'))}
+ if(deal){
+  const page=r.hand||0,ids=r.newIds.slice(page*8,page*8+8),last=ids.includes(r.last)&&r.words[r.last],l=last&&lesson(last)
+  return {...base,page,pages:Math.ceil(r.newIds.length/8),all:r.newIds.length,read:r.seen.length,complete:complete51(r),detail:last?[last.word,l.ipa,l.pos,last.meaning,l.guide,last.example].filter(Boolean).join(' · '):'',cards:ids.map(i=>{
+   const t=r.words[i],turned=r.flips.includes(i)
+   return {i,word:t.word,meaning:t.meaning,ipa:lesson(t).ipa,pos:lesson(t).pos,turned,seen:r.seen.includes(i),lead:i===r.last&&turned&&pinReadingCard()}
+  })}
+ }
+ const audio=q.kind.startsWith('听音选'),parts=q.labels&&lesson(w).parts
+ const choices=(q.labels||q.opts?.map(t=>q.reverse||q.kind==='听音选词'?t.word:clean5(t.meaning)))?.map((x,j)=>{
+  const yes=q.labels?x===parts[q.part][1]:q.opts[j].id===w.id
+  return {text:x==='-'?'静音':x,state:lock?yes?'win4':lock.pick===j?'lose4':'':''}
+ })
+ return {...base,audio,blocked:audio&&!q.heard,choices,prompt:q.context?q.sentence:parts?w.word+' · '+parts[q.part][0]:q.reverse?clean5(w.meaning):w.word,machine:choices?'':TypeDesk.formal(r,q,w),guess:q.guess,ok:lock?.ok,feedback:lock&&(lock.ok?'✓ '+(lock.reason||'正确'):'重新核对 · '+lock.error),extra:w.word+'　'+w.meaning,tools:lock?.diff||'',canFix:lock&&!lock.ok&&!q.retry&&r.history.length+r.queue.length<240,next:r.queue.length===1?'查看结算':r.queue[1].stage!==q.stage?'下一阶段':'下一题'}
 }
 function diff4(a,b){
  a=a.toLowerCase();b=b.toLowerCase()
@@ -285,13 +284,8 @@ async function folioAction(a,v,b){
     if(!r.seen.includes(j)){r.seen.push(j);log4(r,j,'初识','')}
     if(ls.sayNew!=='no')pronounce(r.words[j].word,{el:b})
    }else {r.flips.splice(index,1);stopSound()}
-   saveRound(r);b.classList.toggle('turned',index<0);b.classList.add('seen4');b.setAttribute('aria-pressed',String(index<0))
-   b.querySelector('i').textContent='✓ 已看'
-   const room=$('.dealRoom')
-   const shell=document.createElement('div');shell.innerHTML=deal4(r);room.nextElementSibling.replaceWith(shell.lastElementChild)
-   $('[data-a=fxCollect]').disabled=!complete51(r)
-   $('.hud5').outerHTML=scenesTop(r,'初识');room.querySelectorAll('.dealCard').forEach(c=>c.classList.toggle('lead5',c===b&&index<0&&pinReadingCard()))
-
+   saveRound(r)
+   Atlas.present($('#view'),scene(r))
    return
   }
   if(a==='fxHand'){if(r.phase!=='deal'||Math.abs(j-(r.hand||0))!==1||j<0||j*8>=r.newIds.length)return;await gather51();r.hand=j;r.last=r.flips.filter(i=>batch51(r).includes(i)).at(-1);return paint4(r)}

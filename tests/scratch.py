@@ -19,7 +19,7 @@ try:
         def route(r):
             u = r.request.url
             if u.startswith('https://study.test/'):
-                r.fulfill(path='web/' + (u.split('study.test/')[1].split('?')[0] or 'index.html'))
+                r.fulfill(path='dist/' + (u.split('study.test/')[1].split('?')[0] or 'index.html'))
             elif '/api/' in u:
                 resp = r.fetch(url='http://127.0.0.1:8731/api/' + u.split('/api/')[1])
                 r.fulfill(response=resp)

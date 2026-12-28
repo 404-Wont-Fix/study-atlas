@@ -55,13 +55,14 @@ const NightLine=(()=>{
  function car(q,id,pos,wrong){
   const joined=pos>=0,t=q.tiles[id]
   return btn((joined?'remove:':'tile:')+(joined?pos:id),
-    `<i></i><strong>${E(t)}</strong><b></b><b></b>`,
-    `class="nlCar tint${id%4} ${wrong?'fault':''}" data-wagon="${id}" aria-label="${joined?'拆下':'连接'} ${E(t)}" ${q.result?'disabled':'data-rail="car"'}`)
+    `<i></i>${joined?'<span class="coupler10">'+(pos+1)+'</span>':''}<strong>${E(t)}</strong><b></b><b></b>`,
+    `class="nlCar ${joined&&q.switchRail&&q.hold===pos?'held10':''} tint${id%4} ${wrong?'fault':''}" data-wagon="${id}" aria-label="${joined?'拆下':'连接'} ${E(t)}" ${q.result?'disabled':'data-rail="car"'}`)
  }
  function layout(q,round,root){
   const n=q.target.length,m=q.used.length,ready=m===n,done=q.result,ok=done?.ok
   const gone=new Set(q.used),bad=done&&!ok?mismatch(q):-1
   const full=`<div class="nlLoco"><div>${smoke}</div>${engine}</div>`
+  if(m<2){q.switchRail=false;q.hold=null}
   const row=q.used.map((id,i)=>car(q,id,i,i===bad)).join('')
   root.querySelector('.nlCount').textContent=round.streak
   root.classList.toggle('nlReady',ready);root.classList.toggle('nlDone',!!done)
@@ -70,7 +71,7 @@ const NightLine=(()=>{
    <div class="nlTrain" aria-label="列车编组">${full}${row}${!ready&&!done?`<span class="nlInsert">${m?'+':'点击或拖入车厢'}</span>`:''}</div>`
   const yard=root.querySelector('.nlYard')
   if(!done){
-   yard.innerHTML=`<div class="nlTag"><strong>调车场 <b>${pad(m)} / ${pad(n)}</b></strong><span>${ready?'检查语序，拉下手柄发车':m?'拖动调序 · 点已连车厢拆下':'依次接车 · 拼成一句英文'}</span></div>
+   yard.innerHTML=`<div class="nlTag"><strong>调车场 <b>${pad(m)} / ${pad(n)}</b></strong>${m>1?btn('switchRail',q.switchRail?'退出换轨':'两车换位','class="switch10" aria-pressed="'+!!q.switchRail+'"'):''}<span>${q.switchRail?(q.hold==null?'选中一节车厢':'再点另一节交换位置'):ready?'检查语序，拉下手柄发车':m?'拖动调序 · 点已连车厢拆下':'依次接车 · 拼成一句英文'}</span></div>
    <div class="nlStock" aria-label="待编组">${q.tiles.map((t,id)=>gone.has(id)?'':car(q,id,-1,false)).join('')||`<span>${ic('check')} 全部车厢已连接</span>`}</div>`
   }else{
    yard.innerHTML=`<div class="nlPass ${ok?'right':'wrong'}" role="status">
@@ -164,6 +165,7 @@ const NightLine=(()=>{
   }
   if(!first&&was!==current&&!q.result){
    effect('couple')
+   if(motion(root)&&current.length>was.length)Atlas.coupling(root)
    if(motion(root))for(const b of root.querySelectorAll('[data-wagon]')){
     const r=old.get(b.dataset.wagon),s=b.getBoundingClientRect()
     if(!r)continue

@@ -37,13 +37,7 @@ const toolIndex=[
  ['字母活字盘','26','大小写 · 名称音','Aa'],['音标分区图','44','口型与辨音','/æ/'],['自然拼读','音节','从字母组合到整词','sh·ip'],
  ['英文朗读','语速','慢速 · 循环 · 选音色','❙❚❙▌❙'],['听力与听写','个人词库','选词 · 选义 · 默写 · 对比','耳'],['录音跟读','临时','听原声，再听自己','◎'],
  ['遮挡背诵','通用','打乱顺序，逐个揭晓','▰'],['一分钟白纸','通用','合上资料，写下要点','60′']]
-function studyTools(){
- return '<div class=toolShelf>'+split(stampLabel('TOOL LIBRARY / 取一件，练一会儿')+btn('训练记录','kit:8','link'))+
- [[0,1,2],[3,4,5],[6,7]].map((group,j)=>'<section class=bin><h3>'+['发音基础','听 · 说 · 写','全学科'][j]+'</h3>'+group.map(i=>{
- const [name,num,desc,art]=toolIndex[i]
- return btn('<i>'+art+'</i><small>'+serial(i)+'　/　'+num+'</small><b>'+name+'</b><span>'+desc+'</span>','kit:'+i,'toolCard kit'+i)
- }).join('')+'</section>').join('')+'<small>教学采用传统英式 44 音体系 · <a href="/audio/credits.txt" target="_blank">录音来源与许可</a></small></div>'
-}
+function studyTools(){return {kind:'tools',tools:toolIndex}}
 const queueKey=()=>prefix+'pendingPractice'
 function keepResult(kind,events){
  if(!events.length)return

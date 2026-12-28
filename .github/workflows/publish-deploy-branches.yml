@@ -1,7 +1,7 @@
 name: 发布部署分支与 Release
 
 # main 保存源码；本工作流生成两个部署分支，并自动打包、发布 GitHub Release。
-# - pages-web：web/ 的全部文件
+# - pages-web：dist/ 的全部文件
 # - pages-api：编译后的 api/_worker.js + api/index.html
 # - Release：前端/后端两个 zip，说明聚合上次发布以来的全部提交
 on:
@@ -9,9 +9,10 @@ on:
     branches: [main]
     paths:
       - "web/**"
-      - "frontend/**"
+      - "ui/**"
       - "vite.config.ts"
       - "tsconfig.json"
+      - "scripts/site.mjs"
       - "api/**"
       - "backend/**"
       - "scripts/build-api.mjs"
@@ -48,7 +49,7 @@ jobs:
       - name: 安装依赖
         run: npm ci
 
-      - name: 构建网页与 API Worker
+      - name: 构建前端和 API Worker
         run: npm run build
 
       - name: 配置提交身份
@@ -63,7 +64,7 @@ jobs:
           set -euo pipefail
           rm -rf .deploy-web
           mkdir -p .deploy-web
-          cp -a web/. .deploy-web/
+          cp -a dist/. .deploy-web/
           git read-tree --empty
           git --work-tree="$PWD/.deploy-web" add -A
           tree=$(git write-tree)
@@ -133,7 +134,7 @@ jobs:
 
           deploy_changed=false
           if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
-            if ! git diff --quiet "$TAG..HEAD" -- web api backend package.json package-lock.json scripts/build-api.mjs; then
+            if ! git diff --quiet "$TAG..HEAD" -- ui vite.config.ts tsconfig.json scripts/site.mjs web api backend package.json package-lock.json scripts/build-api.mjs; then
               deploy_changed=true
             fi
           fi

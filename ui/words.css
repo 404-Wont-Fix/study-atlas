@@ -1,0 +1,608 @@
+body .study10 {
+  max-width: 1280px;
+  gap: 17px;
+  padding: 3px 4px 26px;
+}
+.front10 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+  background: var(--paper10);
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 4px var(--line);
+  padding: clamp(20px, 2.6vw, 42px);
+  position: relative;
+}
+.front10 h2 {
+  font: 700 clamp(29px, 3.2vw, 50px)/1.3 var(--hand);
+  margin: 12px 0;
+}
+.front10 p {
+  margin: 0 0 18px;
+}
+.rings10 {
+  display: flex;
+  gap: 17px;
+  padding: 10px 0;
+}
+.ring10 {
+  width: clamp(108px, 11vw, 170px);
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.ring10 svg {
+  width: 100%;
+  grid-area: 1/1;
+  rotate: -90deg;
+  fill: none;
+  stroke: var(--tint);
+  stroke-width: 9;
+}
+.ring10 circle + circle {
+  stroke: #82924a;
+  stroke-linecap: round;
+}
+.ring10 + .ring10 circle + circle {
+  stroke: #c56f42;
+}
+.ring10 b {
+  grid-area: 1/1;
+  font: 700 30px Nunito;
+}
+.ring10 small {
+  font-size: 15px;
+}
+.agenda10 {
+  grid-column: 1/-1;
+  border-top: 2px dotted var(--line);
+  padding-top: 14px;
+}
+.agenda10 summary {
+  cursor: pointer;
+  font-size: 14px;
+}
+.excursions {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 12px;
+}
+body .study10 .nlGates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+body .excursions > button {
+  min-height: 146px;
+  background:
+    radial-gradient(ellipse at 90% 100%, #69598c, transparent 69%), #242e50;
+  border: 2px solid #363653;
+  color: #ffe4a1;
+  position: relative;
+  overflow: hidden;
+  justify-content: start;
+  padding: 22px;
+  text-align: left;
+  box-shadow: 0 3px #37314d;
+}
+.excursions > button svg:first-child {
+  width: 120px;
+  height: 120px;
+  position: absolute;
+  right: -14px;
+  bottom: -21px;
+  stroke-width: 0.7;
+  transition: rotate 0.9s;
+}
+.excursions > button:hover svg:first-child {
+  rotate: 80deg;
+}
+.excursions > button span {
+  z-index: 1;
+  font: 700 24px var(--hand);
+  text-shadow: 0 1px 3px #1d1e33;
+}
+body .excursions > button small {
+  display: block;
+  color: #fff1cf;
+  font:
+    700 13px Nunito,
+    sans-serif;
+  margin-top: 6px;
+}
+.lower10 {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 26px;
+  align-items: start;
+}
+body .lower10 [data-slot="card"] {
+  gap: 15px;
+}
+.lower10 p {
+  margin: 0;
+}
+body .route10 {
+  width: 100%;
+  padding: 14px;
+  gap: 13px;
+  background: none;
+  color: inherit;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 2px dotted var(--line);
+}
+.route10 strong {
+  margin-left: auto;
+}
+body .route10:hover {
+  background: var(--paper10);
+}
+body .session10.work4 {
+  --ink: #574022;
+  --soft: #756043;
+  --card: #f8ebcf;
+  --accent: #8e4626;
+  --line: #c1a97e;
+  background: #e7d5ae;
+  color: var(--ink);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+body .session10 .hud5,
+body .session10 .hud5 summary,
+body .session10 .hud5 small,
+body .session10 .actions4,
+body .session10 .handInfo5 {
+  color: #553d21;
+}
+body .session10 .hud5 details section {
+  background: var(--card);
+  color: var(--ink);
+}
+body .session10 :is(.hud5, .actions4, .handInfo5) button {
+  background: #fff0cc;
+  border: 2px solid #c4a36d;
+  box-shadow: 0 2px #b69359;
+  color: #654a29;
+  border-radius: 10px;
+}
+body .session10 :is(.hud5, .actions4, .handInfo5) button:is(.primary, .active) {
+  background: #84924b;
+  color: white;
+  border-color: #646d33;
+  box-shadow: 0 3px #646d33;
+}
+body .session10 .handInfo5,
+body .session10 .actions4 {
+  margin: 14px auto 20px;
+  background: #f9edcd;
+  border: 2px solid #c3a87d;
+  border-radius: 16px;
+  padding: 13px;
+  width: min(100%, 1180px);
+  box-shadow: 0 3px #c3a87d;
+}
+body .session10 .actions4 > .split {
+  background: none;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+body .session10 .actions4 [role="status"] {
+  color: #3a5a2d;
+}
+body .session10.wrong4 .actions4 [role="status"] {
+  color: #9b3922;
+}
+body .session10 .gloss59 {
+  color: #664729;
+}
+body .session10 .botanical,
+body .session10 .choice10 {
+  position: relative;
+  border: 6px double #bda16c;
+  border-radius: 28px;
+  box-shadow:
+    0 3px 0 #876541,
+    inset 0 0 0 9px #39583f,
+    inset 0 0 0 11px #d9be79a6,
+    inset 0 0 70px #26311e80;
+  background:
+    radial-gradient(circle, #ffffff15 1px, transparent 1.5px) 0 0/13px 13px,
+    #4e6946;
+}
+body .session10 .stack5 {
+  display: grid;
+  place-items: center;
+  background: #9f482b;
+  color: #ffe1a0;
+}
+body .botanical .face4 {
+  background: #fff3d5;
+  color: #51371e;
+  box-shadow:
+    inset 0 0 0 5px #fff3d5,
+    inset 0 0 0 7px #d4b780,
+    0 3px #b99455,
+    0 9px 19px #1f270f44;
+}
+body .botanical .back4 {
+  background: #ffedbe;
+}
+body .botanical .face4 b {
+  font-family: var(--hand);
+}
+body .session10 .choice10 {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: clamp(20px, 6vh, 80px);
+  padding: 24px;
+}
+.cue10 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.cue10 strong {
+  font: 700 clamp(27px, 4.5vw, 72px)/1.2 var(--hand);
+  color: #ffefc3;
+  text-align: center;
+  text-shadow: 0 3px #302a1e;
+  overflow-wrap: anywhere;
+}
+.cue10 #soundStatus {
+  color: #ffe6ac;
+}
+.options10 {
+  display: flex;
+  gap: clamp(12px, 2vw, 40px);
+  justify-content: center;
+}
+html body .options10 .handCard {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  position: relative;
+  width: clamp(120px, 15vw, 206px);
+  height: clamp(148px, 30vh, 296px);
+  background: #fff1cf;
+  border: 5px solid #fff1cf;
+  box-shadow:
+    inset 0 0 0 2px #caaf78,
+    0 4px #b6965b,
+    0 12px 20px #10261860;
+  color: #553d25;
+  transition:
+    translate 0.18s,
+    rotate 0.18s;
+  font: 700 clamp(19px, 2vw, 31px) var(--hand);
+  padding: 15px;
+  rotate: -4deg;
+}
+html body .options10 .handCard:nth-child(even) {
+  rotate: 4deg;
+}
+.options10 .handCard em {
+  justify-self: start;
+  font-style: normal;
+}
+.options10 .handCard:nth-child(even) em {
+  color: #ad4626;
+}
+.options10 .handCard i {
+  justify-self: end;
+  font: 700 16px Nunito;
+}
+html body .options10 .handCard:hover:not(:disabled) {
+  translate: 0 -18px;
+  rotate: 0deg;
+}
+html body .options10 .handCard.win4 {
+  opacity: 1;
+  background: #d3ecaf;
+  border-color: #aed688;
+  translate: 0 -12px;
+}
+html body .options10 .handCard.lose4 {
+  opacity: 1;
+  background: #ffb39b;
+  border-color: #dc7354;
+}
+.machine10 {
+  display: contents;
+}
+@media (max-width: 850px) {
+  .front10,
+  .lower10,
+  .excursions {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+  }
+  .rings10 {
+    justify-content: space-evenly;
+    padding: 0;
+  }
+  .ring10 {
+    width: 90px;
+  }
+  .ring10 b {
+    font-size: 22px;
+  }
+  body .excursions > button {
+    min-height: 94px;
+  }
+  body .session10.work4 {
+    overflow: auto;
+    grid-template-rows: auto minmax(365px, 1fr) auto;
+  }
+  body .session10 .choice10 {
+    gap: 17px;
+    padding: 16px;
+  }
+  .options10 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  html body .options10 .handCard:nth-child(n) {
+    height: clamp(95px, 16vh, 164px);
+    width: min(36vw, 145px);
+    padding: 8px;
+    rotate: 0deg;
+    font-size: 18px;
+    gap: 2px;
+  }
+  body .session10 :is(.hud5, .actions4, .handInfo5) button {
+    min-height: 34px;
+    font-size: 12px;
+    padding: 5px 7px;
+  }
+  body .session10 .actions4,
+  body .session10 .handInfo5 {
+    padding: 8px;
+    margin-block: 9px;
+  }
+  body .session10 .hud5 {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  body .session10 .hud5 .row {
+    gap: 4px;
+  }
+}
+@media (max-width: 520px) {
+  body .study10 .nlGates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+html body .work4.session10 > .dealRoom.botanical {
+  background:
+    radial-gradient(circle, #fff8ce19 1px, transparent 1.5px) 0 0/13px 13px,
+    #526d49;
+  box-shadow:
+    inset 0 0 0 9px #39583f,
+    inset 0 0 0 11px #d9be79a6,
+    inset 0 0 110px #243d26;
+}
+html body .work4.session10:not(.finale5) :is(.actions4, .handInfo5) {
+  color: #573e21;
+  background: #faedcf;
+  border: 2px solid #c2a372;
+  box-shadow: 0 3px #b99962;
+}
+html body .work4.session10 .handInfo5 .split > b {
+  color: #604020;
+}
+html body .work4.session10 .actions4 .link {
+  color: #654423;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+html body .work4.session10 .actions4 .link:hover {
+  background: #e7d4aa;
+}
+html body .work4.session10 .actions4 [role="status"] b {
+  color: inherit;
+}
+html body .work4.session10:has(.twMachine) {
+  background:
+    repeating-linear-gradient(90deg, #5839240f 0 2px, transparent 3px 9px),
+    #e2c897;
+}
+body .session10 .hud5 .bar {
+  background: #c3a97e;
+}
+body .session10 .hud5 .bar i {
+  background: #778543;
+}
+body .study10 .excursions {
+  align-items: stretch;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+body .study10 .excursions .nlGate,
+body .study10 .excursions > button {
+  height: clamp(128px, 14vw, 191px);
+  min-height: 0;
+  aspect-ratio: auto;
+}
+body .study10 .excursions .nlGate {
+  grid-column: auto;
+}
+body .study10 .excursions > button {
+  background:
+    radial-gradient(1px 1px at 20px 10px, #ffe3ae, transparent) 0 0/38px 44px,
+    radial-gradient(circle at 80% 90%, #85609b, transparent 67%),
+    #222f52;
+}
+html body .inGame[data-game="pairs"] .tiles {
+  gap: 38%;
+  width: min(870px, 95%);
+}
+html body .inGame[data-game="pairs"] .tiles button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #b1d7ff6b;
+  border-radius: 14px 4px 14px 4px;
+  min-height: 56px;
+  background: #182e52;
+  color: #fff1c9;
+  position: relative;
+  padding: 10px;
+  box-shadow: inset 0 0 16px #85dfff1c;
+}
+html body .inGame[data-game="pairs"] .tiles button:before {
+  position: absolute;
+  right: -9px;
+  text-shadow: 0 0 9px #ffcc76;
+  font-size: 22px;
+}
+html body .inGame[data-game="pairs"] .tiles div + div button:before {
+  right: auto;
+  left: -9px;
+}
+html
+  body
+  .inGame[data-game="pairs"]
+  .tiles
+  button:is([aria-pressed="true"], .match) {
+  background: #ffecb7;
+  color: #37314e;
+  opacity: 1;
+  box-shadow: 0 0 24px #ffe7bc4d;
+}
+html body .inGame[data-game="pairs"] .tiles button.miss {
+  background: #9c454b;
+}
+.inGame[data-game="pairs"] .tiles svg {
+  overflow: visible;
+}
+.draw10 {
+  stroke-dasharray: 1;
+  animation: starpath 0.5s ease-out;
+}
+.mapped10 .apparatus:before {
+  animation: burstMap 0.9s ease-out both;
+}
+.mapped10 .stageTag {
+  color: #ffe587;
+  letter-spacing: 0.16em;
+}
+@keyframes starpath {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes burstMap {
+  from {
+    scale: 0.55;
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    scale: 1.25;
+    opacity: 0.3;
+  }
+}
+.twRuler .feed10 {
+  position: absolute;
+  left: var(--position);
+  top: -0.7cqw;
+  width: 1.5cqw;
+  height: 2.6cqw;
+  clip-path: polygon(50% 0, 100% 45%, 100% 100%, 0 100%, 0 45%);
+  background: #cc4a28;
+  box-shadow: inset 0 0 0 2px #883520;
+  transition: left 0.12s;
+  z-index: 3;
+}
+.twSheet .impact10 {
+  position: absolute;
+  bottom: 1cqw;
+  right: 4cqw;
+  color: #a54228;
+  font: bold 3cqw Georgia;
+  pointer-events: none;
+}
+.twWell .twKey:active {
+  translate: 0 0.28cqw;
+}
+html body .nightLine .nlTag .switch10 {
+  color: #ffe7ab;
+  border: 1px solid #ceaa6b;
+  border-radius: 5px;
+  font: 600 13px Nunito;
+  padding: 6px 13px;
+  background: #26354b;
+}
+html body .nightLine .switch10[aria-pressed="true"] {
+  color: #382717;
+  background: #ffda8e;
+}
+html body .nightLine .nlCar.held10 {
+  outline: 3px dashed #ffe69b;
+  outline-offset: 5px;
+  translate: 0 -6px;
+  filter: brightness(1.36);
+}
+.coupler10 {
+  position: absolute;
+  left: 50%;
+  top: -23px;
+  translate: -50%;
+  font: 700 11px Nunito;
+  background: #172239;
+  color: #ffe3a4;
+  line-height: 16px;
+  min-width: 18px;
+  text-align: center;
+  border-radius: 4px;
+  pointer-events: none;
+}
+.spark10 {
+  position: absolute;
+  bottom: 3px;
+  left: -6px;
+  width: 3px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fff4a5;
+  box-shadow: 0 0 5px orange;
+  pointer-events: none;
+}
+@media (max-width: 850px) {
+  body .study10 .excursions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body .study10 .excursions > button,
+  body .study10 .excursions .nlGate {
+    height: 105px;
+  }
+  html body .inGame[data-game="pairs"] .tiles {
+    gap: 18%;
+  }
+  .coupler10 {
+    display: none;
+  }
+  .nlTag span {
+    max-width: 38%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .draw10,
+  .mapped10 .apparatus:before {
+    animation: none;
+  }
+}

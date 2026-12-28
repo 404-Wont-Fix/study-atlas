@@ -1,7 +1,7 @@
-# 拾页前端
+# 拾页 10.0 · 前端
 
-本目录是可独立部署的静态前端，版本 9.0（静态资源 9000）。
+从项目根目录运行 `npm ci` 和 `npm run build:web`，将 dist 目录内的文件发布到前端 Pages 项目。web 目录只含构建输入，不能单独发布。
 
-- 使用说明、部署和测试见项目根目录 [README.md](../README.md)。
-- 本次变更见 [RELEASE-9.0.md](../RELEASE-9.0.md)。
-- 只更新前端时推送到 `main` 即可；GitHub Actions 会自动把本目录发布到 `pages-web` 分支。不要执行新的 SQL，不要覆盖现有 D1。
+首次启动请连接现有拾页 API。已连接的用户请沿用原域名，以保留浏览器草稿和练习进度。Ctrl / Cmd + K 可搜索页面。学习偏好中可调整主题、答题模式、模型与预算，也可导出记录。
+
+从 8.4 更新无需执行 SQL。详见 [源码](https://github.com/404-Wont-Fix/study-atlas) 内的 README 和 CHECKLIST。

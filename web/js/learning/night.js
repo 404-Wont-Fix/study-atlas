@@ -55,9 +55,7 @@ function renderDay5(){
 function home5(m,r){
  today51=m.newDone||0;const p=rule5(),done=m.newDone||0,old=Math.max(0,m.done-done)
  const fresh=(m.plan?.new?.target??p.goal)>0&&m.fresh>0&&(done<p.goal||m.total===m.fresh),action=fresh?'开始新词学习':m.due?'开始到期复习':m.weak?'开始薄弱强化':'开始巩固练习'
- return {kind:'words',day:studyDay(),done,old,goal:m.plan?.new?.target??p.goal,review:p.review,
- action,explicit:!!p.explicit51,fresh,paused:!!r,folio:!!r?.folio,auto:ls.sayNew!=='no',summary:m,
- gates:'<button type=button data-lab=menu class=islandGate>'+Voyage.scene('letters')+'<span><b>拾光群岛</b>趣味练习　·　六个主场景 · 八条探索路线</span><i>启航 →</i></button><button type=button data-lab=railDirect class=nlGate><span><small>夜行专列　/　08</small><b>星轨列车</b>句子排序　→</span>'+RailArt.engine+'</button>'+TypeDesk.gate}
+ return {kind:'words',day:studyDay(),done,old,goal:m.plan?.new?.target??p.goal,review:p.review,action,custom:p.explicit51,fresh,paused:!!r,folio:!!r?.folio,auto:ls.sayNew!=='no',summary:m,gates:'<button type=button data-lab=railDirect class=nlGate><span><small>夜行专列　/　08</small><b>星轨列车</b>句子排序　→</span>'+RailArt.engine+'</button>'+TypeDesk.gate}
 }
 function library5(data,r,html){
  const lead=html

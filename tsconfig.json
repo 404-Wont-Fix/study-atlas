@@ -1,12 +1,12 @@
 {
   "compilerOptions": {
-    "target": "ES2022",
     "jsx": "react-jsx",
     "module": "ESNext",
+    "target": "ES2022",
     "moduleResolution": "bundler",
     "strict": true,
-    "noEmit": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "noEmit": true
   },
-  "include": ["frontend"]
+  "include": ["ui"]
 }

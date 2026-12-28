@@ -1,15 +1,21 @@
-> **当前版本 9.0**　[前端架构与构建](RELEASE-9.0.md) · [回归清单](CHECKLIST-9.md)
+# 10.0 前端构建
+
+Vite 编译 ui/index.tsx 和主题样式。scripts/site.mjs 按 web/index.html 的顺序组装兼容脚本为 engine.js，并写入带内容指纹的引用。React 管理导航及已迁移页面，原业务层通过 Atlas.present 传入视图数据，兼容页继续传入 HTML。既有学习调度、IndexedDB 和 API 契约保持不变。完整范围见 [CHECKLIST.md](CHECKLIST.md)。
+
+## 以下为 8.4 基线资料
+
+> **当前版本 8.4**　[本次更新](RELEASE-8.4.md)　·　[测试清单](verification/results-8.4.txt)　·　6.x/7.x 资料见 [docs/archive/6.x-7.x](docs/archive/6.x-7.x/)。
 
 # 拾页架构说明
 
-- 版本：9.0（2026-12-28）
+- 版本：8.4（2026-12-28）
 - 说明：本文记录当前已实现的后端构建链、九能力、FSRS、L0–L5、短语/词形、每日计划、AI 服务层、8.x 场景与 8.4 草稿对象/数学键盘；Analytics Engine、真题覆盖、真实考试评估仍属后续。
 
 ## 1. 当前目录与职责
 
 | 路径 | 职责 |
 | --- | --- |
-| `web/` | 静态前端，`index.html` 按顺序加载经典 script 与 Vite 生成的 React 入口。`js/app.js` 管理页面调度与业务动作，`js/boot.js` 是启动壳；`js/learning/` 词汇学习（`night.js` 路线、`folio.js` 回合、`stage.js` 回合界面、`library.js` 词库）；`js/pages/` 独立页面（`calendar.js` 日历、`insights.js` 统计、`studio.js` 教学工具、`refine.js` 语音设置）；`js/practice/` 练习与测验（`practice.js`、`quiz.js`）；`js/scenes/` 场景玩法（`scratch.js` 草稿对象、`mathpad.js` MathLive 数学键盘、`voyage.js`、`atelier.js`、`rail.js`/`rail-art.js`、`typewriter.js`）；`js/core/` 公共能力（`controls.js` 控件增强、`media.js` 录音朗读、`sounds.js` 音素资料、`mathlive.js` 懒加载、`answer-norm.js` 判分镜像）。`css/` 按同一功能域分层；`web/vendor/` 内置 MathLive/KaTeX；`web/audio/` 是音素录音，`web/ai/` 是对外 Agent Skill。 |
+| `web/` | 静态前端，`index.html` 按顺序加载经典 script（无构建）。`js/app.js` 是主应用外壳，`js/boot.js` 是启动壳；`js/learning/` 词汇学习（`night.js` 路线、`folio.js` 回合、`stage.js` 回合界面、`library.js` 词库）；`js/pages/` 独立页面（`calendar.js` 日历、`insights.js` 统计、`studio.js` 教学工具、`refine.js` 语音设置）；`js/practice/` 练习与测验（`practice.js`、`quiz.js`）；`js/scenes/` 场景玩法（`scratch.js` 草稿对象、`mathpad.js` MathLive 数学键盘、`voyage.js`、`atelier.js`、`rail.js`/`rail-art.js`、`typewriter.js`）；`js/core/` 公共能力（`controls.js` 控件增强、`media.js` 录音朗读、`sounds.js` 音素资料、`mathlive.js` 懒加载、`answer-norm.js` 判分镜像）。`css/` 按同一功能域分层；`web/vendor/` 内置 MathLive/KaTeX；`web/audio/` 是音素录音，`web/ai/` 是对外 Agent Skill。 |
 | `api/_worker.js` | Pages Functions 高级模式后端。负责 CORS、Token、AI 密钥、D1 读写、词汇同步、试卷、提交、统计。 |
 | `database/init.sql` | 全新 D1 建库：表、视图、触发器、AI 指引、初始学科。 |
 | `database/upgrade-*.sql` | 历史增量迁移。 |

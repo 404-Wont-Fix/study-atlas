@@ -45,6 +45,9 @@ async function phraseBook(){
  const list=phraseLedger.map((p,i)=>split('<b>'+E(p.text)+'</b><span>'+E(p.meaning)+' · L'+(p.mastery||0)+'</span>'+btn('练习','libPhrase:'+i,'link'))).join('')
  return modal('<h2>短语与固定搭配</h2><p>短语独立记录掌握与复习，不从组成单词继承。</p>'+(list||'<p>还没有短语。可在词库批量管理或教学 API 添加。</p>')+row(btn('关闭','close')))
 }
+function resumeControls(){
+ return '<div class=resumeBox>'+row(btn('继续上次练习 →','libResume','primary')+btn('结束本轮','libEnd'))+'<small>已暂停。编辑或删除本轮词条前请先结束练习。</small></div>'
+}
 function editLesson(w,i){
  const x=lesson(w)
  const fields=[['pos','词性与释义分组'],['ipa','英式音标 · 不含斜线'],['variants','其他读音和对应释义'],['translation','例句翻译'],['syllables','音节与重音说明'],['guide','拼读指导']]

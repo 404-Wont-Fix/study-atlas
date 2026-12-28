@@ -1,19 +1,4 @@
-function scenesTop(r,k){
- const n=r.history.length,total=n+r.newIds.length-r.seen.length+r.queue.length-(r.lock?1:0)
- const title=r.phase==='deal'?'初识':r.queue[0].stage||r.queue[0].kind
- const items=r.history.filter(e=>(e.stage||e.kind)===title).length
- const left=r.phase==='deal'?r.newIds.length-r.seen.length:r.queue.filter(q=>(q.stage||q.kind)===title).length-(r.lock?1:0)
- return '<header class=hud5><details><summary>✦　本关 · '+E(title)+'　'+items+' / '+(items+left)+(r.phase==='deal'?'':r.queue[0].retry?' · 复测':r.queue[0].help?' · 已提示':r.queue[0].study?' · 初识练习':'')+'　⌄</summary><section><b>'+E(r.title)+' · 全程 '+n+' / '+total+'</b><p>待完成　'+E(route5(r))+'</p>已搁置 '+r.history.filter(e=>e.skip).length+'　强化 '+r.queue.filter(q=>q.retry).length+'　用时 '+time(sum(r.history,'seconds'))+(r.minutes?' / 目标 '+r.minutes+' 分钟':'')+'</section></details><div>'+bar(100*n/total)+'</div><small>全轮 '+n+' / '+total+'</small>'+row(btn(ls.chime5==='yes'?'音效开':'音效关','nxMute','link')+btn('暂停','fxPause')+btn('提前结算','fxEnd','link'))+'</header>'
-}
-// Only touch screens need a persistent raised card for reading.
 function pinReadingCard(){return !matchMedia('(hover:hover) and (pointer:fine)').matches}
-function deal4(r){
- const page=r.hand||0,size=8,ids=r.newIds.slice(page*size,page*size+size),w=ids.includes(r.last)&&r.words[r.last],x=w&&lesson(w)
- return '<div class=dealRoom><div class=stack5>✧</div><div class=dealHand>'+ids.map((i,j)=>{
- const t=r.words[i],d=j-(ids.length-1)/2
- return btn('<span class=drift54><span class=cardCore><span class=face4><em>'+serial(j+page*size)+' '+stamps[j%4]+'</em><b>'+E(t.word)+'</b><small>'+E(lesson(t).ipa)+'</small><i>'+(r.seen.includes(i)?'✓ 已看':'翻面')+'</i></span><span class="face4 back4"><em>'+stamps[j%4]+'</em><b>'+E(t.meaning)+'</b><small>'+E(lesson(t).pos)+'</small><i>↶ '+E(t.word)+'</i></span></span></span>','fxFlip:'+i,'dealCard '+(r.flips.includes(i)?'turned ':'')+(r.seen.includes(i)?'seen4 ':'')+(i===r.last&&r.flips.includes(i)&&pinReadingCard()?'lead5':''),'aria-pressed="'+r.flips.includes(i)+'" style="--origin:'+(-d*1)+';--angle:'+d*6+'deg;--lift:'+d*d*8+'px;--wait:'+j*65+'ms"')
- }).join('')+'</div></div><footer class=handInfo5>'+split('<b>第 '+(page+1)+' / '+Math.ceil(r.newIds.length/8)+' 批　已浏览 '+r.seen.length+' / '+r.newIds.length+'</b>'+(page?btn('‹ 上一批','fxHand:'+(page-1)):'')+(w?'<div>'+btn(voice5+' '+E(w.word),'fxSay')+'<span class=gloss59>'+E([x.ipa,x.pos,w.meaning,x.guide,w.example].filter(Boolean).join(' · '))+'</span></div>':'<div><span class=gloss59>逐张翻开卡片，听读并记住释义。</span></div>')+(r.newIds.length>(page+1)*size?btn('下一批 ›','fxHand:'+(page+1)):'')+btn('确认收牌 →','fxCollect','primary',complete51(r)?'':'disabled'))+'</footer>'
-}
 function receipt4(r){
  const rows=r.history.filter(e=>e.kind!=='初识'),weak=weak4(r),words=[...new Set(r.history.map(x=>x.id))].map(id=>r.words.find(w=>w.id===id)),fresh=words.filter(w=>r.history.some(e=>e.id===w.id&&(e.fresh??(e.kind==='初识')))).length
  const incomplete=r.queue.length>(r.lock?1:0)||r.seen.length<r.newIds.length

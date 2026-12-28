@@ -191,14 +191,7 @@ function activate7(q){
  if(pairs){
   const lines=()=>{
    if(!pairs.isConnected)return
-   const rect=pairs.getBoundingClientRect()
-   const point=(a,i)=>{
-    const r=pairs.querySelector('[data-lab="'+a+':'+i+'"]').getBoundingClientRect()
-    return [(a==='left'?r.right:r.left)-rect.left,r.top-rect.top+r.height/2]
-   }
-   const svg=pairs.querySelector('svg')||document.createElementNS('http://www.w3.org/2000/svg','svg')
-   svg.innerHTML=q.used.map(([l,r])=>`<path d="M${point('left',l)} L${point('tile',r)}" stroke="#ffda88" stroke-width="3"/>`).join('')
-   pairs.append(svg)
+   Atlas.constellation(pairs,q.used,!!q.result?.ok)
   }
   requestAnimationFrame(lines)
   const watch=new ResizeObserver(()=>pairs.isConnected?lines():watch.disconnect());watch.observe(pairs)
@@ -282,7 +275,7 @@ function frame(title,content,k='report',kind='panel'){
   NightLine.draw(root,round,q,first)
   if(first)NightLine.bind(root,q,list=>{
    if(choosing||q.result||section!=='inGame'||round.queue[round.index]!==q)return
-   q.used=list;q.tip='';save();draw()
+   q.used=list;q.hold=null;q.tip='';save();draw()
   })
   return
  }
@@ -549,6 +542,16 @@ async function play(a,n,b){
  }
  if(q.result)return
  if(q.g==='sentence'&&['tile','undo','remove'].includes(a))q.tip=''
+ if(a==='switchRail'&&q.g==='sentence'){
+  q.switchRail=!q.switchRail;q.hold=null;save();return draw()
+ }
+ if(a==='remove'&&q.switchRail&&q.g==='sentence'){
+  if(q.hold==null){q.hold=n;save();return draw()}
+  const i=q.hold;q.hold=null
+  if(i!==n&&q.used[i]!=null&&q.used[n]!=null)[q.used[i],q.used[n]]=[q.used[n],q.used[i]]
+  save();return draw()
+ }
+ if(q.g==='sentence')q.hold=null
  if(a==='skip')return finish(q,false)
  if(a==='left'){selected=n;document.querySelectorAll('[data-lab^="left:"]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));return}
  if(a==='tile'&&q.left){
@@ -864,6 +867,11 @@ document.addEventListener('click',async ev=>{
    const saved=JSON.parse(localStorage.getItem(key())||'null')
    if(saved){round=saved;round.dedicatedRail=dedicatedRail;begin=0;draw()}else await start('sentence')
   }
+  else if(a==='starsDirect'){
+   focusWords=null;dedicatedRail=dedicatedType=false
+   if(localStorage.getItem(key()))menu()
+   else await start('pairs')
+  }
   else if(a==='play'){if(dedicatedRail&&v!=='sentence')menu();else await start(v)}
   else await play(a,+v,b)
  }catch(e){const note=document.querySelector('#practiceNote');if(note){note.textContent=(section==='inGame'&&round.queue[round.index]?.result&&!round.queue[round.index].synced?'已保存在本机。联网后点「保存并继续」重试。 ':'')+e.message;note.scrollIntoView({block:'nearest'})}else toast(e.message)}
@@ -931,3 +939,6 @@ document.addEventListener('keydown',e=>{
 
 
 })()
+function radio4(){
+ return '<div class=radio4><div class=radioBrand>ATLAS　<span>SHORTWAVE</span>　● 07</div><div class=dial4><i></i>88　 92　 96　 100　 104　 108</div><div class=receiver><div class=grille></div><div>'+btn('▶','fxListen','knob','aria-label="正常播放"')+btn('慢放','fxSlow','knob')+'</div></div><small id=soundStatus role=status>转动旋钮，接收单词</small></div>'
+}

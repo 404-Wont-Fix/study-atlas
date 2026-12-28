@@ -11,6 +11,10 @@ function streaks(list,today){
  for(const d of list){run=prev&&daysBetween(prev,d)===1?run+1:1;prev=d;best=Math.max(run,best)}
  return {best,current:prev&&daysBetween(prev,today)<=1?run:0}
 }
+function dayButton(){
+ const t=H.today?.[0]||{}
+ return btn('<span>'+ (t.mark?'✓ 今日已签':'○ 今日打卡')+'</span><b>'+E(t.day?when(t.day):'学习日历 ↗')+'</b>','nav:12','miniDate','title="'+E(t.title||'学习日历')+'"')
+}
 function activity(day){
  const by=rows=>rows.filter(x=>x.day===day)
  const {papers,clock,tools,marks,plans}=calendarData
@@ -36,19 +40,15 @@ function monthPage(){
  const start=pickDate(y,m),count=daysBetween(start,pickDate(y,m+1)),offset=(new Date(start).getUTCDay()+6)%7
  const {current,best}=streaks(marks.map(x=>x.day),today)
  const monthly=marks.filter(x=>x.day.startsWith(month)).length
- let grid='<div class=week>'+'一二三四五六日'.split('').map(x=>'<b>'+x+'</b>').join('')+'</div><div class=dates>'+'<i></i>'.repeat(offset)
+ const days=[]
  let amount=0
  for(let i=1;i<=count;i++){
-   const day=month+'-'+dayNo(i),x=activity(day)
-   amount+=x.n
-   const stamp={manual:'签',auto:'学',makeup:'补'}[x.kind]||''
-   grid+=btn('<b>'+i+'</b>'+(stamp?'<em>'+stamp+'</em>':'')+(x.goals.length?'<i>考</i>':'')+(x.n?'<span style="width:'+Math.min(87,12+Math.sqrt(x.n)*8)+'%"></span>':''),
-   'calDay:'+day,'dateCell '+(x.kind||'')+(day>today?' future':'')+(day===today?' isToday':'')+(day===datePick?' picked':''),'aria-pressed="'+(day===datePick)+'" aria-label="'+day+' '+(stamp||'未签')+' '+x.n+' 项练习"')
+  const day=month+'-'+dayNo(i),x=activity(day)
+  amount+=x.n
+  days.push({day,n:x.n,stamp:({manual:'签',auto:'学',makeup:'补'})[x.kind]||'',key:x.kind||'',goal:!!x.goals.length})
  }
- const change=(label,n)=>btn(label,'calMove:'+n,'calArrow')
- const headline=split(row(change('«',-12)+change('‹',-1)+'<h2>'+y+' <i>/</i> '+dayNo(m)+'</h2>'+change('›',1)+change('»',12))+btn('今天','calDay:'+today))
- const stats=[[current,'连续'],[monthly,'本月打卡'],[best,'最长'],[marks.length,'累计']]
- return '<div class=journal><section class=monthPaper>'+headline+'<div class=calStats>'+stats.map(([n,t])=>'<div>'+t+'<strong>'+n+'</strong>天</div>').join('')+'</div>'+grid+'</div><small>签 手动　学 自动　补 补签　考 考试　·　横线表示活跃度，本月 '+amount+' 项</small></section><div class=dayColumn>'+goalTicket(plans,today)+dayPage()+'</div></div>'
+ return {kind:'calendar',today,date:datePick,month,offset,amount,days,stats:[[current,'连续'],[monthly,'本月打卡'],[best,'最长'],[marks.length,'累计']],column:goalTicket(plans,today)+dayPage()}
+
 }
 function goalTicket(plans,today){
  const i=plans.findIndex(p=>p.pinned),p=plans[i]
@@ -109,7 +109,7 @@ async function calAction(a,v){
     stamp=on
   }
   datePick=next
-  if((a==='calDay'||a==='calMove')&&old.slice(0,7)===next.slice(0,7))$('#view').innerHTML=monthPage()
+  if((a==='calDay'||a==='calMove')&&old.slice(0,7)===next.slice(0,7))Atlas.present($('#view'),monthPage())
   else await go(12)
   if(stamp){
    $('.picked em')?.classList.add('seal')

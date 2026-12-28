@@ -1,0 +1,119 @@
+@import "tailwindcss/theme.css";
+@import "tailwindcss/utilities.css" source(none);
+@source "./";
+@import "@fontsource/nunito/latin-700.css";
+@import "@fontsource/pt-serif/latin-700.css";
+@custom-variant dark (&:where(.dark,.dark *));
+@theme inline {
+  --font-weight-light: 700;
+  --font-weight-normal: 700;
+  --font-weight-medium: 700;
+  --font-weight-semibold: 700;
+  --font-sans: Nunito, sans-serif;
+  --font-serif: PT Serif, serif;
+  --shadow-xs: 0 2px 0 0 var(--border);
+  --shadow-sm: 0 2px 0 0 var(--border);
+  --shadow-md: 0 2px 0 0 var(--border);
+  --shadow-lg: 0 2px 0 0 var(--border);
+  --shadow-xl: 0 2px 0 0 var(--border);
+  --shadow-2xl: 0 2px 0 0 var(--border);
+  --shadow-3xl: 0 2px 0 0 var(--border);
+  --color-background: var(--m-background);
+  --color-foreground: var(--m-foreground);
+  --color-card: var(--m-card);
+  --color-card-foreground: var(--m-card-foreground);
+  --color-popover: var(--m-popover);
+  --color-popover-foreground: var(--m-popover-foreground);
+  --color-primary: var(--m-primary);
+  --color-primary-foreground: var(--m-primary-foreground);
+  --color-primary-border: var(--m-primary-border);
+  --color-secondary: var(--m-secondary);
+  --color-secondary-foreground: var(--m-secondary-foreground);
+  --color-muted: var(--m-muted);
+  --color-muted-foreground: var(--m-muted-foreground);
+  --color-accent: var(--m-accent);
+  --color-accent-foreground: var(--m-accent-foreground);
+  --color-destructive: var(--m-destructive);
+  --color-destructive-foreground: var(--m-destructive-foreground);
+  --color-destructive-border: var(--m-destructive-border);
+  --color-border: var(--m-border);
+  --color-input: var(--m-input);
+  --color-ring: var(--m-ring);
+  --color-chart-1: var(--m-chart-1);
+  --color-chart-2: var(--m-chart-2);
+  --color-chart-3: var(--m-chart-3);
+  --color-chart-4: var(--m-chart-4);
+  --color-chart-5: var(--m-chart-5);
+  --color-sidebar-foreground: var(--m-sidebar-foreground);
+  --color-sidebar-background: var(--m-sidebar-background);
+  --color-sidebar-primary: var(--m-sidebar-primary);
+  --color-sidebar-primary-foreground: var(--m-sidebar-primary-foreground);
+  --color-sidebar-accent: var(--m-sidebar-accent);
+  --color-sidebar-accent-foreground: var(--m-sidebar-accent-foreground);
+  --color-sidebar-border: var(--m-sidebar-border);
+  --color-sidebar-ring: var(--m-sidebar-ring);
+  --radius-md: 0.625rem;
+}
+html:root {
+  --m-background: oklch(0.91 0.048 83.6);
+  --m-foreground: oklch(0.41 0.077 78.9);
+  --m-card: oklch(0.92 0.042 83.6);
+  --m-card-foreground: oklch(0.41 0.077 74.3);
+  --m-popover: oklch(0.92 0.042 83.6);
+  --m-popover-foreground: oklch(0.41 0.077 74.3);
+  --m-primary: oklch(0.71 0.097 111.7);
+  --m-primary-foreground: oklch(0.98 0.005 0);
+  --m-primary-border: oklch(0.59 0.096 111.8);
+  --m-secondary: oklch(0.88 0.055 83.6);
+  --m-secondary-foreground: oklch(0.51 0.077 78.9);
+  --m-muted: oklch(0.86 0.064 83.7);
+  --m-muted-foreground: oklch(0.51 0.077 74.3);
+  --m-accent: oklch(0.86 0.055 83.6);
+  --m-accent-foreground: oklch(0.26 0.016 0);
+  --m-destructive: oklch(0.63 0.24 29.2);
+  --m-destructive-foreground: oklch(0.97 0.018 0);
+  --m-destructive-border: oklch(0.43 0.24 29.2);
+  --m-border: oklch(0.74 0.063 80.8);
+  --m-input: oklch(0.74 0.063 80.8);
+  --m-ring: oklch(0.51 0.077 74.3);
+  --m-radius: 0.625rem;
+  --m-chart-1: oklch(0.66 0.19 41.6);
+  --m-chart-2: oklch(0.68 0.16 184.9);
+  --m-chart-3: oklch(0.48 0.09 210.9);
+  --m-chart-4: oklch(0.85 0.19 85.4);
+  --m-chart-5: oklch(0.74 0.19 66.3);
+  --m-sidebar-foreground: oklch(0.41 0.077 78.9);
+  --m-sidebar-background: oklch(0.87 0.059 83.7);
+  --m-sidebar-primary: oklch(0.26 0.016 0);
+  --m-sidebar-primary-foreground: oklch(0.98 0.005 0);
+  --m-sidebar-accent: oklch(0.83 0.058 83.6);
+  --m-sidebar-accent-foreground: oklch(0.26 0.016 0);
+  --m-sidebar-border: oklch(0.91 0.005 0);
+  --m-sidebar-ring: oklch(0.71 0.005 0);
+  --border: var(--m-border);
+  --primary-border: var(--m-primary-border);
+  --destructive-border: var(--m-destructive-border);
+}
+.shadow-primary {
+  box-shadow: 0 2px 0 0 var(--primary-border);
+}
+.shadow-destructive {
+  box-shadow: 0 2px 0 0 var(--destructive);
+}
+.shadow-destructive-border {
+  box-shadow: 0 2px 0 0 var(--destructive-border);
+}
+.texture {
+  background-image: url(./texture.png);
+  background-size: 100% 100%;
+  background-repeat: repeat;
+  opacity: 0.12;
+  mix-blend-mode: multiply;
+  z-index: 100;
+  isolation: isolate;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  pointer-events: none;
+}

@@ -20,7 +20,7 @@ try:
         def route(r):
             u = r.request.url
             if u.startswith('https://study.test/'):
-                path = 'web/' + (u.split('study.test/')[1].split('?')[0] or 'index.html')
+                path = 'dist/' + (u.split('study.test/')[1].split('?')[0] or 'index.html')
                 if path.endswith('.mjs'):
                     r.fulfill(path=path, content_type='text/javascript')
                 else:

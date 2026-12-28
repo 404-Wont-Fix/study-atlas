@@ -29,7 +29,7 @@ async function api(path,data){try{return await request(base,token,path,data)}cat
 function connect(msg=''){
 if(typeof scratchDiscard==='function')scratchDiscard()
 $('dialog').close();stop();H=null;cache={};page=0;epoch++;reset();sub=''
-Shiye.connect(root,base,msg,!!token)
+Atlas.connect(root,base,msg,!!token)
 }
 document.onsubmit=e=>{e.preventDefault();if(e.target.id!=='connect')return;run(async()=>{const b=$('#connect .primary');b.disabled=true;$('#hint').textContent='正在验证…'
 try{let url=normalize($('#source').value),key=$('#pass').value.trim()
@@ -51,11 +51,6 @@ const clipArt='<svg class=clip viewBox="0 0 52 96" fill="none" stroke-linecap="r
 let noteText='';let reqKind='综合复习',reqCount='10',reqSub='',reqNum='1'
 function slip(){
 return '<section class=slip>'+clipArt+'<small class=mono>REQUEST　/　01</small><h2>出卷便笺</h2>'+routePicker()+'<label>学科 '+choose('reqSub',H.subjects.map(x=>[x.s,x.name]),sub||reqSub)+'</label><label>训练方向 '+choose('reqKind',['综合复习','填空练习','混合题型','专项强化','错题复测','阶段测验'].map(x=>[x,x]),reqKind)+'</label><label>数量 '+row(choose('reqNum',[1,2,3,4,5].map(x=>[x,x+' 套']),reqNum)+choose('reqCount',[5,8,10,15,20,30,50,80,100,150,200,300,400].map(x=>[x,x+' 题 / 套']),reqCount))+'</label><textarea id=scope rows=2 maxlength=1200 placeholder="补充范围，例如只考前两课，不加新词">'+E(noteText)+'</textarea>'+btn('复制出卷指令 '+icon(10),'request','primary')+'<small id=slipHelp>'+slipHelp()+'</small></section>'
-}
-function present(view,content){
- if(content?.kind)Shiye.collection(view,content)
- else if(page===0){view.replaceChildren();Shiye.home(view,content)}
- else view.innerHTML=content
 }
 async function go(n){
  document.documentElement.classList.remove('sheetOpen')
@@ -81,7 +76,7 @@ async function go(n){
   const fn=[dashboard,papers,historyView,errors,mastery,stats,teaching,settings,exam,result,wordDesk,studyTools,calendar][n]
   const html=await Promise.race([fn(),new Promise((_,no)=>{timer=setTimeout(()=>no(Error('页面加载时间过长，请重试')),12000)})])
   if(seq!==epoch)return
-  present(view,html)
+  Atlas.present(view,html)
   view.scrollTop=0
   renderRich()
   if(n===8){tick();previewAllBlanks(view);if(D)maybeAutoRead(D.index)}
@@ -105,7 +100,7 @@ function script(path){return new Promise((ok,no)=>{let s=document.createElement(
 function localScript(src){return new Promise((ok,no)=>{let s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)})}
 async function libs(){
 let css=document.createElement('link');css.rel='stylesheet';css.href='/vendor/katex/katex.min.css?v=8400';document.head.append(css)
-await Promise.allSettled([localScript('/vendor/katex/katex.min.js?v=8400'),script('markdown-it@14.1.1/dist/markdown-it.min.js'),script('@highlightjs/cdn-assets@11.11.1/highlight.min.js')])
+await Promise.allSettled([localScript('/vendor/katex/katex.min.js?v=8400'),localScript('/vendor/markdown-it.min.js?v=10000'),localScript('/vendor/highlight.min.js?v=10000')])
 if(!window.markdownit)throw Error('富文本加载失败，已保留原文')
 md=window.markdownit({html:false,breaks:true,linkify:false});md.disable(['image','link','autolink'])
 md.renderer.rules.fence=(ts,i)=>{let {info,content}=ts[i],lang=info.trim().split(/\s/)[0]||'text';if(lang==='mermaid')return '<figure class=mdFigure><div class=mermaidBlock>'+E(content)+'</div></figure>';return '<pre>'+split(E(lang)+btn('复制','copy'))+'<code>'+(window.hljs&&hljs.getLanguage(lang)?hljs.highlight(content,{language:lang,ignoreIllegals:true}).value:E(content))+'</code></pre>'}
@@ -207,10 +202,11 @@ elapsed=D.seconds;tickAt=lastActive=Date.now();await save();await go(8)
 const types={single:'单选题',multi:'多选题',tf:'判断题',fill:'填空题'}
 function question(i){
  const q=P.q[i],r=D.answers[i],disabled=D.pending?'disabled':''
- const header=split(row('<b class=serial6>'+String(i+1).padStart(2,'0')+'</b>'+tag(types[q.t])+'<small>'+q.pts+' 分</small>'+readBtn6(i,'stem','题干',q.stem))+btn(r.flag?'★ 待检查':'☆ 待检查','flag:'+i,r.flag?'active':'',disabled))
- const material=q.g?'<div class=material>'+readBtn6(i,'passage','材料',P.groups[q.g])+rich(P.groups[q.g])+'</div>':''
- const field=q.t==='fill'?fillFields(q,r,i,disabled):Object.entries(q.o||{}).map(([k,v])=>'<div class=choice6><label class=option><input '+disabled+' type='+(q.t==='multi'?'checkbox':'radio')+' name="opt'+i+'" data-i="'+i+'" value="'+E(k)+'" '+(r.x.includes(k)?'checked':'')+'><b>'+E(k)+'</b>'+rich(v)+'</label>'+readBtn6(i,k,k,v)+'</div>').join('')
- return '<section class="card question" id="q'+i+'"'+(i===D.index?' data-now':'')+'>'+header+material+'<div class=stem6>'+rich(q.stem)+'</div>'+field+'<footer>'+row(btn('这道题我不会','unknown:'+i,r.c==='unknown'?'active':'',disabled)+btn('有印象，是猜的','guessed:'+i,r.c==='guessed'?'active':'',disabled)+btn('清空','clear:'+i,'link',disabled))+'</footer>'+uncertain(q,r,i,disabled)+'</section>'
+ const canRead=raw=>P.s===english()?.s&&/[a-z]{2}/i.test(String(raw))
+ return {i,active:i===D.index,flag:r.flag,disabled:!!disabled,type:types[q.t],multi:q.t==='multi',pts:q.pts,material:q.g?P.groups[q.g]:null,stem:q.stem,
+ fields:q.t==='fill'?fillFields(q,r,i,disabled):null,read:canRead(q.stem),passage:q.g&&canRead(P.groups[q.g]),status:r.c,uncertain:uncertain(q,r,i,disabled),
+ options:Object.entries(q.o||{}).map(([key,value])=>({key,value,checked:r.x.includes(key),voice:canRead(value)}))}
+
 }
 function numbers(){return D.answers.map(numberButton).join('')}
 function numberButton(r,i){
@@ -234,7 +230,7 @@ function repaint(i,anchor){
   else if(anchor.dataset.a)mark='a:'+anchor.dataset.a+(anchor.dataset.key?'|'+anchor.dataset.key:'')
   top=anchor.getBoundingClientRect().top
  }
- if(i!=null){D.index=i;if(q)q.outerHTML=question(i)}
+ if(i!=null){D.index=i;if(q)Atlas.replaceItem(question(i))}
  const nq=i!=null?$('#q'+i):null
  if(view&&nq){
   const find=()=>{
@@ -389,7 +385,7 @@ if(!D.pending){D.seconds=seconds();let {id,p,v,schema,seconds:duration,answers}=
 await save();let r=await api('attempt',D.pending);if(r.id!==D.id)throw Error('未收到有效回执')
 try{const st=focusStats(),m=JSON.parse(ls.getItem('focusStats')||'{}');m[r.id]=st;ls.setItem('focusStats',JSON.stringify(m))}catch{}
 await local('delete','d:'+D.p+':'+D.v+':'+D.id);if(typeof scratchDiscard==='function')scratchDiscard();$('dialog').close();stop();reset();currentId=r.id;page=9;cache={};await home()
-}catch(e){$('dialog').close();if(page===8&&H){$('#view').innerHTML=exam();renderRich()}toast(e.message+' · '+(page===8?'草稿已保留':'请刷新记录'))}finally{busy=false}}
+}catch(e){$('dialog').close();if(page===8&&H){Atlas.present($('#view'),exam());renderRich()}toast(e.message+' · '+(page===8?'草稿已保留':'请刷新记录'))}finally{busy=false}}
 function answerStatus(r){return r.c==='unknown'?'主动不会':r.c==='guessed'?(r.earned?'猜对':'猜错'):r.chosen==='[]'?'漏答':r.earned?'正常答对':'正常答错'}
 // 答题状态的中文显示名：界面上只说「正确 / 错误」，筛选值仍沿用后端约定的旧字符串
 const statusLabel={正常答对:'正确',正常答错:'错误'}
@@ -400,10 +396,6 @@ function task(t){return '<div class=line>'+split(E(t.k)+'<small>'+E(t.due)+' · 
 
 const prefIcon=(d,size=19)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>'
 const copyShape=prefIcon('M9 8h11v13H9zM5 16H3V3h11v2',16)
-const swatch=(id,label)=>{
-let layer='<span class="p-mini"><i></i><i></i><i></i><strong>Aa</strong><b></b><b></b><em></em></span>'
-return btn('<span class="p-preview '+id+'">'+layer+(id==='auto'?layer:'')+'</span><span class=p-pick><i></i>'+label+'</span>','skin:'+id,'p-choice','aria-pressed="'+((ls.theme||'auto')===id)+'" aria-label="'+label+'"')}
-const layoutOption=(id,label,subtext)=>btn('<span class="p-sheets '+id+'"><i></i>'+(id==='all'?'<i></i>':'')+'</span><span><b>'+label+'</b><small>'+subtext+'</small></span><i class=p-dot></i>','layout:'+id,'p-layout','aria-pressed="'+((ls.mode||'one')===id)+'" aria-label="'+label+'"')
 function reflectPrefs(){
 for(let [k,v] of [['skin',ls.theme||'auto'],['layout',ls.mode||'one']])document.querySelectorAll('[data-a^="'+k+':"]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.a===k+':'+v)))
 }
@@ -417,7 +409,8 @@ return '<div class=p-local>'+row(icon(1)+'<span>已缓存试卷</span><strong>'+
 }
 async function settings(){
 let cached=(await local('getAll','p:')).length
-return '<div class=prefs><div class=examDoors><button data-lab=prefs7>学习计划与场景</button><button data-lab=ledger7>AI 用量与诊断</button><button data-lab=handoff7>GPT 教学衔接</button></div><button class="islandGate aiGate" data-lab=ai>'+Voyage.scene('ai')+'<span><b>发条工坊</b>智能学习 · 模型与预算</span><i>管理 ↗</i></button><section class="p-panel p-preferences"><div class=p-title><h2>学习偏好</h2><small>'+icon(11)+' 自动保存到本机</small></div><h3>界面主题</h3><div class=p-swatches>'+swatch('light','浅色')+swatch('dark','深色')+swatch('auto','跟随系统')+'</div><h3>默认答题方式</h3><div class=p-layouts>'+layoutOption('one','逐题模式','每次专注一道题')+layoutOption('all','整卷模式','每页 10 题，随时切换')+'</div><small>新试卷使用此设置，已有草稿保留上次的答题方式。</small></section>'+source()+audioPanel6()+aiPanel()+'<section class="p-panel p-storage"><div class=p-title><h2>本机与备份</h2>'+btn(prefIcon('M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',16)+'导出学习记录','backup','p-export')+'</div><div id=vault>'+vaultRows(cached)+'</div><small>清除试卷缓存会保留草稿。请勿在交卷前清除浏览器站点数据。</small></section><section class="p-panel p-links"><h2>使用手册</h2>'+btn(icon(6)+'如何让 AI 出卷 <span>→</span>','guide')+'<a target="_blank" rel=noopener href="/ai/">'+icon(4)+'AI 使用目录 <span>↗</span></a><a target="_blank" rel=noopener href="/README.md">'+icon(1)+'操作与部署文档 <span>↗</span></a><a href="/LICENSE" target="_blank" rel=noopener>原作者 404-Wont-Fix · MIT <span>↗</span></a></section></div>'
+return {kind:'preferences',theme:ls.theme||'auto',layout:ls.mode||'one',connection:source(),audio:audioPanel6(),ai:aiPanel(),vault:vaultRows(cached)}
+
 }
 
 function download(obj){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}));a.download='study-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
@@ -476,7 +469,7 @@ function items(){
   const pos=$('#query')?.selectionStart,focused=document.activeElement?.id==='query'
   const html=await ({1:papers,2:historyView,3:errors,4:mastery,9:result})[page](true)
   if(seq!==renderId)return
-  present(view,html);view.scrollTop=0;renderRich()
+  Atlas.present(view,html);view.scrollTop=0;renderRich()
   if(focused&&$('#query')&&document.activeElement!==$('#query')){$('#query').focus();$('#query').setSelectionRange(pos,pos)}
  }),180)
 }
@@ -845,17 +838,9 @@ async function resumeDesk(){
 let leaf=0,searchTimer,renderId=0
 const serial=i=>String(i+1).padStart(2,'0')
 const stampLabel=t=>'<small class=edition>'+E(t)+'</small>'
-function subjectModels(){
- const totals=new Map(H.subjects.map(s=>[s.s,{s:s.s,name:s.name,pending:0,total:0}]))
- for(const p of H.papers){
-  const m=totals.get(p.s)
-  if(m){m.total++;if(!count(p)||ds(p))m.pending++}
- }
- return [...totals.values()]
-}
 function shell(){
  const mini=ls.getItem('desk.nav')==='mini'||(!ls.getItem('desk.nav')&&innerWidth<=1160)
- Shiye.shell(root,{page,mini,sub,subjects:H.subjects,papers:H.papers,marked:!!H.today?.[0]?.mark})
+ Atlas.shell(root,{page,mini,subjects:H.subjects,papers:H.papers,sub,day:H.today?.[0]?.mark?'今日已签':'今日打卡'})
 }
 function pages(total,more=false,action='leaf',at=leaf){
  if(!$('#turn'))return
@@ -872,9 +857,8 @@ function deck(html,cls=''){return '<div class="deck '+cls+'">'+html+'</div>'}
 function dashboard(){
  const todo=H.papers.filter(p=>!count(p)||ds(p)).sort((a,b)=>(ds(b)?.updated||0)-(ds(a)?.updated||0))
  const p=todo[0],d=p&&ds(p)
- const subjects=sliceRows(subjectModels(),4)
- return {p,name:p?subject(p.s):'',done:d?progress(d):undefined,drafts:drafts.length,english:!!english(),subjects,offset:leaf*4,
-  slip:H.subjects.length?slip():'',history:H.history.slice(0,3).map(record).join('')||'<p>交卷后，可从这里打开答题结果。</p>'}
+ const subjects=sliceRows(H.subjects,4).map(x=>({...x,index:H.subjects.indexOf(x),pending:todo.filter(p=>p.s===x.s).length}))
+ return {kind:'desk',next:p,done:d?progress(d):undefined,subject:p?subject(p.s):'',drafts:drafts.length,english:!!english(),subjects,slip:H.subjects.length?slip():'',history:H.history.slice(0,3).map(record).join('')||'<p>交卷后可从这里回看每题解析。</p>'}
 }
 function papers(reuse=false){
  if(!reuse)$('#tools').innerHTML=row(search('搜索标题或编号')+choose('filter',[['','全部状态'],['todo','待完成'],['draft','有草稿'],['done','已提交']],filter)+choose('kind',[['','全部类型'],...[...new Set(H.papers.map(x=>x.type))].map(t=>[t,t])],kind))
@@ -882,9 +866,9 @@ function papers(reuse=false){
 }
 function paperItems(){
  const all=selected(H.papers).filter(p=>(p.p+p.title).toLowerCase().includes(query.toLowerCase())&&(!kind||p.type===kind)&&(!filter||({todo:!count(p)||ds(p),draft:ds(p),done:count(p)})[filter]))
- return {kind:'papers',total:all.length,drafts:all.filter(ds).length,rows:sliceRows(all,6).map(p=>{
-  const d=ds(p)
-  return {id:p.p,index:H.papers.indexOf(p),title:p.title,course:subject(p.s),version:p.v,category:p.type,stamp:date(p.created),total:p.n,points:p.total,note:p.note,attempts:count(p)?.times||0,done:d?progress(d):undefined,pending:!!d?.pending}
+ return {kind:'shelf',total:all.length,rows:sliceRows(all,6).map(p=>{
+ const d=ds(p)
+ return {...p,subject:subject(p.s),index:H.papers.indexOf(p),times:count(p)?.times||0,score:p.total,stamp:date(p.created),done:d?progress(d):undefined,pending:!!d?.pending}
  })}
 }
 const remoteSize={errors:5,history:7,mastery:6,tasks:3}
@@ -899,9 +883,7 @@ async function shelf(section){
 }
 async function historyView(reuse=false){
  if(!reuse)$('#tools').innerHTML=row(search('试卷编号或标题')+'<input aria-label="日期" id=day type=date value="'+E(day)+'">')
- return {kind:'records',rows:(await shelf('history')).map(a=>({
-  id:a.id,title:a.title,code:a.p+' · v'+a.v,when:date(a.created),elapsed:time(a.seconds),total:a.total,score:a.score
- }))}
+ return {kind:'log',rows:(await shelf('history')).map(a=>({id:a.id,title:a.title,note:a.p+' v'+a.v+' · '+date(a.created)+' · '+time(a.seconds),grade:a.score+' / '+a.total}))}
 }
 async function directory(){
  const n=page,seq=renderId
@@ -911,18 +893,19 @@ async function directory(){
  const info=n===3?'先打开一门学科，查看答错、猜测、不会和漏答的题目。':n===4?'先选学科，再按章节或自定分组浏览知识点。':'在这里定义每门课的学习范围、进度和复习目标。AI 出卷时可以读取这些信息。'
  $('#tools').innerHTML='<small>'+info+'</small>'
  return {kind:'directory',mode:n,rows:sliceRows(H.subjects,6).map(x=>{
-  const num=rows.filter(r=>r.s===x.s).reduce((a,b)=>a+b.n,0)
-  return {id:x.s,name:x.name,index:H.subjects.indexOf(x),caption:n===6?x.progress||'设置学习进度':num+(n===3?' 条待巩固记录':' 个知识点')}
+ const num=rows.filter(r=>r.s===x.s).reduce((a,b)=>a+b.n,0)
+ return {name:x.name,index:H.subjects.indexOf(x),caption:n===6?x.progress||'设置学习进度':num+(n===3?' 条待巩固记录':' 个知识点')}
  })}
 }
 async function errors(reuse=false){
  if(!sub)return directory()
  if(!reuse)$('#tools').innerHTML=row(search('题干或知识点')+choose('filter',[['','全部待巩固'],...['正常答错','猜错','猜对','主动不会','漏答'].map(t=>[t,statusLabel[t]||t])],filter))
  const rows=await shelf('errors')
- return (rows.length?'<button class="islandGate repairGate" type=button data-lab=drill>'+Voyage.scene('parts')+'<span><b>错题修复站</b>先重答，再看解析</span><i>本页 '+rows.length+' 题 →</i></button>':'')+'<div class=bindList>'+rows.map(r=>{
- const q=JSON.parse(r.question)
- return '<details class=miss><summary>'+stampLabel('Q '+serial(r.i))+'<span>'+E(q.stem)+'</span>'+answerTag(r)+'</summary><div class=inside>'+split('<small>'+E(r.p)+' · '+date(r.created)+'</small>'+btn('原卷详情 ↗','result:'+r.id,'link'))+rich(r.material)+detail(q,r,r.i)+'</div></details>'
- }).join('')+'</div>'+(rows.length?'':empty('没有符合条件的题目',3))
+ return {kind:'mistakes',rows:rows.map(r=>{
+  const q=JSON.parse(r.question)
+  return {num:serial(r.i),id:r.id,date:date(r.created),p:r.p,tag:answerTag(r),stem:q.stem,detail:rich(r.material)+detail(q,r,r.i)}
+ })}
+
 }
 async function mastery(reuse=false){
  if(!sub)return directory()
@@ -931,24 +914,14 @@ async function mastery(reuse=false){
  if(seq!==renderId)return ''
  if(!reuse)$('#tools').innerHTML=row(search('搜索知识点')+choose('filter',[['','所有分类'],...cats.map(c=>[c.category,c.category+' · '+c.n])],filter))
  const rows=await shelf('mastery')
- return deck(rows.map((x,i)=>card(split(stampLabel(x.category||'未分类')+btn('归类','classify:'+i,'link'))+'<h3>'+E(x.k)+'</h3>'+bar(x.n?100*x.good/x.n:0)+'<p>正确 '+x.good+' / '+x.n+'　猜测 '+x.guesses+'　不会 '+x.unknowns+'</p>'+split('<small>连续通过 '+x.streak+' / '+x.goal+'</small>'+btn('关联作答 ↗','point:'+i,'link')+(x.good<x.n||x.guesses?'<button data-lab="weakTopic:'+i+'">定向重练</button>':'')),'indexCard')).join('')||empty('暂无匹配知识点',4))
+ return {kind:'mastery',rows}
 }
 async function teaching(){
  if(!sub)return directory()
  const x=H.subjects.find(t=>t.s===sub),tasks=await shelf('tasks')
- return '<div class=archive><section class=daySheet>'+split(stampLabel('SYLLABUS  /  '+x.s)+row(btn('编辑档案','editSubject','primary')+btn(trash+'删除学科','removeSubject:'+H.subjects.indexOf(x),'deleteCourse')))+'<h2>'+E(x.name)+'</h2><h3>出卷范围与规则</h3>'+rich(x.rules||'还没有填写。可以写教材、章节、题型和不考的内容。')+'<h3>当前进度</h3>'+rich(x.progress||'填写最近学到的内容，让新对话也能接上进度。')+'</section><div>'+card(stampLabel('复习目标')+'<h2>连续通过 '+x.goal+' 轮</h2><p>只有已确认的有效作答才计入，不把猜对视为掌握。</p>'+btn('查看知识点 →','nav:4','link'),'targetSheet')+card('<h3>复习安排</h3>'+(tasks.map(task).join('')||'目前没有待办。'))+'</div></div>'
+ return {kind:'course',course:x,index:H.subjects.indexOf(x),tasks:tasks.map(task).join('')}
 }
 async function stats(){return insights()}
-async function oldStats(){
- const report=await(cache['stats/'+sub]??=api('report?s='+encodeURIComponent(sub)))
- const {totals:t,trend,weak}=report
- if(!t.runs)return card(empty('交卷后，这里会展示答题趋势、用时与薄弱项。',5)+btn('打开试卷夹','nav:1','primary'))
- const ratio=Math.round(100*t.good/t.n),bars=trend.map((a,i)=>{
-  const y=Math.round(100*a.score/a.total)
-  return '<div title="'+E(a.title)+' · '+E(date(a.created))+'"><b>'+y+'%</b><i style="height:'+Math.max(1,y*.74)+'%"></i><small>'+serial(i)+'</small></div>'
- }).join('')
- return '<div class=observatory><section class=statBand>'+[[t.runs,'交卷次数'],[t.n,'作答题次'],[Math.round(t.seconds/60),'练习分钟'],[pct(t.score,t.total),'累计得分率']].map(([v,k])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('')+'</section><section class=plot>'+split('<h3>得分轨迹</h3>'+stampLabel('最近 '+trend.length+' 次 · 旧 → 新'))+'<div class=bars>'+bars+'</div></section><section class=ratio><div class=orbit style="--sweep:'+ratio+'%"><strong>'+ratio+'%</strong></div><b>答题正确率</b><small>含猜对 · '+t.good+' / '+t.n+'</small></section><section class=reviewMap>'+split('<h3>优先复习</h3>'+btn('知识点 ↗','nav:4','link'))+(weak.map(w=>'<div title="'+E(w.k)+'"><span>'+E(subject(w.s))+' / '+E(w.k)+'</span><b>错 '+w.lost+'　猜 '+w.guesses+'</b></div>').join('')||'暂无薄弱项')+'</section><section class=flags>'+stampLabel('作答标记 · 题次')+[['猜测',t.guesses],['不会',t.unknowns],['漏答',t.missed]].map(([label,n])=>'<div>'+label+bar(100*n/t.n)+'<b>'+n+'</b></div>').join('')+'</section></div>'
-}
 function exam(){
  endExamSound6()
  const i=D.index,one=D.mode==='one',offset=one?i:Math.floor(i/10)*10
@@ -962,12 +935,11 @@ function exam(){
  const turns=$('#turn').innerHTML.replaceAll('上一页',one?'上一题':'上一页').replaceAll('下一页',one?'下一题':'下一页')
  const mobilePager='<div class=mExamPager>'+btn(one?'‹ 上一题':'‹ 上一页','turnExam:'+(pageAt-1),'mPagePrev',pageAt?'':'disabled')+btn('<span>答题卡</span><small id=mCardCount>'+progress(D)+'/'+P.q.length+'</small>','answerSheet','mCardBtn')+btn(one?'下一题 ›':'下一页 ›','turnExam:'+(pageAt+1),'mPageNext',pageAt+1<pageTotal?'':'disabled')+'</div>'
  $('#turn').innerHTML=mobilePager
- const html=one?question(i):P.q.slice(offset,offset+10).map((_,j)=>question(offset+j)).join('')
- return '<div class=exam><div class=examHead><div class=turn6>'+turns+'</div>'+(P.note?'<details><summary>试卷说明</summary>'+rich(P.note)+'</details>':'')+'</div><div class=stack>'+html+'</div>'+card(clipArt+btn('收起答题卡','answerClose','sheetClose')+split('<b id=progress>已答 '+progress(D)+' / '+P.q.length+'</b><b id=clock>'+time(D.seconds)+'</b>')+'<div id=bar>'+bar(progress(D)*100/P.q.length)+'</div><small id=saved>✓ 已存本机</small><div class=numbers>'+numbers()+'</div><small>✓ 已答　… 未填完　? 猜测　× 不会　★ 检查　• 偏慢</small>'+btn('下一道未答','nextTodo','link')+'<div class=readCtl>'+readCtlHTML()+'</div><small class=keyHint>A–D 选项 · ↑↓ 翻题 · M 标记 · F 草稿 · T 朗读</small>'+btn('草稿纸','scratch','scratchOpen',D.pending?'disabled':'')+btn(D.pending?'重试交卷':'提交试卷','submit','primary')+(D.pending?'<p>已保留原提交，重试时不会重复计分。</p>':''),'side')+'<div class=sheetBack data-a="answerClose" aria-hidden="true"></div></div>'
+ return {kind:'exam',questions:one?[question(i)]:P.q.slice(offset,offset+10).map((_,j)=>question(offset+j)),note:P.note,pager:turns,side:clipArt+btn('收起答题卡','answerClose','sheetClose')+split('<b id=progress>已答 '+progress(D)+' / '+P.q.length+'</b><b id=clock>'+time(D.seconds)+'</b>')+'<div id=bar>'+bar(progress(D)*100/P.q.length)+'</div><small id=saved>✓ 已存本机</small><div class=numbers>'+numbers()+'</div><small>✓ 已答　… 未填完　? 猜测　× 不会　★ 检查　• 偏慢</small>'+btn('下一道未答','nextTodo','link')+'<div class=readCtl>'+readCtlHTML()+'</div><small class=keyHint>A–D 选项 · ↑↓ 翻题 · M 标记 · F 草稿 · T 朗读</small>'+btn('草稿纸','scratch','scratchOpen',D.pending?'disabled':'')+btn(D.pending?'重试交卷':'提交试卷','submit','primary')+(D.pending?'<p>已保留原提交，重试时不会重复计分。</p>':'')}
 }
 function redrawExam(jump=false){
  document.documentElement.classList.remove('sheetOpen')
- $('#view').innerHTML=exam();$('#view').scrollTop=0;renderRich();previewAllBlanks($('#view'));maybeAutoRead(D.index)
+ Atlas.present($('#view'),exam());$('#view').scrollTop=0;renderRich();previewAllBlanks($('#view'));maybeAutoRead(D.index)
  if(jump)$('#q'+D.index)?.scrollIntoView({block:'nearest'})
  return save()
 }
@@ -980,8 +952,10 @@ async function result(){
  $('#tools').innerHTML=split('<strong class=shortTitle>'+E(a.title)+' · v'+a.v+'</strong>'+row(choose('filter',[['','全部题目'],...labels.map(t=>[t,(statusLabel[t]||t)+' '+n(t)])],filter)+btn('返回记录','nav:2')))
  const items=rows.filter(r=>!filter||answerStatus(r)===filter)
  const detailRows=sliceRows(items,4)
- const summary=card(stampLabel('SCORE SHEET  /  成绩单')+'<div class=totalInk>'+a.score+'<small> / '+a.total+'</small></div>'+bar(a.score/a.total*100)+split('<b>得分率 '+pct(a.score,a.total)+'</b><small>'+time(a.seconds)+'</small>')+'<div class=tally>'+labels.map(t=>'<div>'+(statusLabel[t]||t)+'<b>'+n(t)+'</b></div>').join('')+'</div><div class=numbers>'+items.map((r,i)=>btn(r.i+1,'locate:'+i,(r.c==='guessed'?'guess':r.earned?'good':answerStatus(r)==='漏答'?'miss':'bad')+(Math.floor(i/4)===leaf?' currentSet':''),'title="'+(statusLabel[answerStatus(r)]||answerStatus(r))+'"')).join('')+'</div>'+changes.map(x=>'<p>重判 v'+x.revision+' · '+E(x.reason)+' · 原分 '+sum(rows,'original')+'</p>').join('')+btn('再做一次','start:'+a.p,'link')+'<div class=examDoors>'+(rows.some(r=>!r.earned||r.c==='guessed')?'<button data-s="'+E(a.s||doc.s)+'" data-lab="fix7:'+E(id)+'">本卷错题复练</button>':'')+'<button data-lab=exam>做题分析</button><button data-lab=handoff7 data-attempt="'+E(id)+'" data-s="'+E(a.s||doc.s)+'">请 GPT 复盘</button></div>','receipt')
- return '<div class=scoreLayout>'+summary+'<div class=stack>'+focusCard(id)+(detailRows.map(r=>'<section class=resultitem id="r'+r.i+'">'+detail(doc.q[r.i],r,r.i,doc.groups)+'</section>').join('')||empty('没有此类题目'))+'</div></div>'
+ return {kind:'result',score:a.score,total:a.total,ratio:pct(a.score,a.total),time:time(a.seconds),tallies:labels.map(t=>[statusLabel[t]||t,n(t)]),
+ entries:items.map((r,i)=>({num:r.i+1,state:(r.c==='guessed'?'guess':r.earned?'good':answerStatus(r)==='漏答'?'miss':'bad')+(Math.floor(i/4)===leaf?' currentSet':''),title:statusLabel[answerStatus(r)]||answerStatus(r)})),
+ changes:changes.map(x=>'重判 v'+x.revision+' · '+x.reason+' · 原分 '+sum(rows,'original')),paper:a.p,subject:a.s||doc.s,id,errors:rows.some(r=>!r.earned||r.c==='guessed'),focus:focusCard(id),details:detailRows.map(r=>({i:r.i,html:detail(doc.q[r.i],r,r.i,doc.groups)}))}
+
 }
 function subjectForm(x){
  modal('<h2>'+(x?'编辑学科档案':'新建学科')+'</h2><div class=editSheet><label>学科名称<input id=subjectName maxlength=40 placeholder="例如 摄影、法语、网络基础" value="'+E(x?.name)+'"></label><label>出卷范围与规则<textarea id=rules maxlength=3000 placeholder="教材、题型、难度和不考的内容">'+E(x?.rules)+'</textarea></label><label>当前学习进度<textarea id=progressNote maxlength=3000>'+E(x?.progress)+'</textarea></label><label>目标连续通过轮数<input id=goal type=number min=1 max=99 value="'+(x?.goal||2)+'"></label></div>'+split(btn('取消','close')+btn('保存学科','saveSubject:'+(x?'edit':'new'),'primary')))

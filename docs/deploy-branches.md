@@ -4,16 +4,16 @@
 
 | 分支 | 内容 | 对应 Pages 项目 |
 | --- | --- | --- |
-| `pages-web` | `web/` 的全部文件，位于仓库根目录 | 前端静态站点 |
+| `pages-web` | `dist/` 的全部文件，位于仓库根目录 | 前端静态站点 |
 | `pages-api` | 编译后的 `api/_worker.js` + `api/index.html` | 后端 Functions 站点 |
 
 工作流：`.github/workflows/publish-deploy-branches.yml`。它不修改 `main`，也不需要手工维护部署分支。
 
 ## 日常流程
 
-1. 改 `web/`、`backend/`、`api/` 或构建脚本。
+1. 改 `ui/`、`web/`、`backend/`、`api/` 或构建脚本。
 2. 提交并推送到 `main`。
-3. Actions 自动执行：`npm ci` → `npm run build:api` → 重建两个孤儿快照分支 → 强制推送。
+3. Actions 自动执行：`npm ci` → `npm run build` → 重建两个孤儿快照分支 → 强制推送。
 4. Cloudflare Pages 检测到 `pages-web` / `pages-api` 更新，自动部署。
 
 只改文档、测试（`docs/`、`tests/`、`verification/`）不会触发部署。
@@ -44,7 +44,7 @@ API 项目继续使用 Pages Functions 高级模式：仓库根目录的 `_worke
 - 若给 `pages-*` 开了分支保护，请允许 GitHub Actions 强制推送，或把这两个分支排除在保护规则外。
 - 分支快照是“当前工作树内容”，不保留 `web/` 的历史；需要追溯请查看 `main`。
 - 需要手工重发时，运行 `workflow_dispatch` 即可，不需要空提交。
-- 本地验证工作流逻辑可执行 `npm run build:api` 后按工作流中的 `git read-tree` 步骤生成临时分支；正常使用不需要。
+- 本地验证工作流逻辑可执行 `npm run build` 后按工作流中的 `git read-tree` 步骤生成临时分支；正常使用不需要。
 
 ## Release 自动化
 

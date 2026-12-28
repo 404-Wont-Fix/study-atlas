@@ -1,0 +1,7 @@
+Matsu theme: https://matsu-theme.vercel.app/
+Registry variables and React components (Button, Input, Badge, Card) adapted from
+https://matsu-theme.vercel.app/r/matsu-theme.json
+https://matsu-theme.vercel.app/r/matsu-theme-components.json
+Paper texture from https://matsu-theme.vercel.app/texture.jpg
+Component conventions: https://ui.shadcn.com/
+Source adaptations in ui/kit and ui/matsu.css. Study Atlas retains its own MIT license.

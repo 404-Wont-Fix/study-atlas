@@ -1,5 +1,5 @@
 // 离线壳：缓存同源静态资源，断网时仍可打开页面；/api/ 请求始终走网络，不进缓存
-const CACHE = 'atlas-shell-v9000'
+const CACHE = 'atlas-shell-v8400'
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', e => e.waitUntil(
     caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())

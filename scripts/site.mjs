@@ -1,0 +1,57 @@
+import { normalize } from "node:path";
+import { cpSync, readFileSync, writeFileSync } from "node:fs";
+import { transformSync } from "esbuild";
+import { createHash } from "node:crypto";
+cpSync("web", "dist", { recursive: true, filter: (p) => normalize(p) !== normalize("web/js") });
+const read = (p) => readFileSync(p, "utf8");
+let html = read("web/index.html");
+let runtime = "";
+html = html.replace(
+  /<script[^>]*src="(\/js\/[^?]+)\?v=\d+"[^>]*><\/script>/g,
+  (_, path) => {
+    const code = read("web" + path);
+    if (path === "/js/boot.js")
+      return '<script src="/boot.js?v=10000"></script>';
+    runtime += "\n;\n" + code;
+    return "";
+  },
+);
+const emit = (name, src) =>
+  writeFileSync(
+    "dist/" + name,
+    transformSync(src, {
+      target: "es2022",
+      minifyWhitespace: true,
+      minifySyntax: true,
+      legalComments: "inline",
+    }).code,
+  );
+emit("boot.js", read("web/js/boot.js").replaceAll("8400", "10000"));
+emit("assets/engine.js", "'use strict';\n" + runtime);
+const tag = (p) =>
+  "/assets/" +
+  p +
+  "?v=" +
+  createHash("sha256")
+    .update(read("dist/assets/" + p))
+    .digest("hex")
+    .slice(0, 12);
+writeFileSync(
+  "dist/index.html",
+  html
+    .replaceAll("8400", "10000")
+    .replace(
+      "</head>",
+      `<link rel="stylesheet" href="${tag("matsu.css")}"><script defer src="${tag("studio.js")}"></script><script defer id="atlas-app" src="${tag("engine.js")}"></script></head>`,
+    ),
+);
+writeFileSync("dist/sw.js", read("web/sw.js").replaceAll("8400", "10000"));
+cpSync("web/js/core/sounds.js", "dist/js/core/sounds.js");
+cpSync(
+  "node_modules/markdown-it/dist/markdown-it.min.js",
+  "dist/vendor/markdown-it.min.js",
+);
+cpSync(
+  "node_modules/@highlightjs/cdn-assets/highlight.min.js",
+  "dist/vendor/highlight.min.js",
+);

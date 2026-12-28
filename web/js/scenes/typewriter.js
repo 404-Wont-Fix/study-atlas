@@ -18,10 +18,10 @@ const TypeDesk=(()=>{
   return `<div class="twStage">${desk}<div class="twMachine" style="--feed:${count}">
    <div class="twPlaten"><i></i><i></i></div>
    <div class="twSheet">${sheet}${locked?'<strong class="twSeal '+(locked.ok?'pass':'')+'">'+(locked.ok?'校样通过':'待订正')+'</strong>':''}</div>
-   <div class="twRuler"><button type="button" class="twLever" aria-label="扳动回车杆交卷" title="扳动回车杆交卷" ${locked||blocked||!ready?'disabled':''}><span>↵</span></button><i></i><i></i><b></b></div>
+   <div class="twRuler"><span class="feed10" style="--position:${Math.min(97,3+count*5)}%"></span><button type="button" class="twLever" aria-label="扳动回车杆交卷" title="扳动回车杆交卷" ${locked||blocked||!ready?'disabled':''}><span>↵</span></button><i></i><i></i><b></b></div>
    <div class="twCase">
     <div class="twCover">${spool}${basket}${spool}<div class="twRibbon"></div><div class="twHammer"></div><div class="twFork"></div>
-    <span class="twMark">拾 页　<i>Scriptor</i>　Nº 08</span></div>
+    <span class="twMark">拾 页　<i>Scriptor</i>　Nº 10</span></div>
     <div class="twWell">${['qwertyuiop','asdfghjkl','zxcvbnm'].map(row=>'<div>'+[...row].map(c=>key(c)).join('')+'</div>').join('')}
      <div>${key('back','⌫　退格','twWide')}${game?'<span class="twSpace">✦</span>':key(' ','空 格','twSpace')+key("'",'’')+key('-')}${key('enter','回车 ↵','twReturn twWide')}</div>
     </div>
@@ -85,6 +85,7 @@ const TypeDesk=(()=>{
   clickSound(c==='enter')
   m.style.setProperty('--feed',count)
   if(matchMedia('(prefers-reduced-motion: reduce)').matches||m.closest('.still7'))return
+  Atlas.carriage(m,c,count)
   const move=(el,frames,ms=170)=>el?.animate(frames,{duration:ms,easing:'ease-out'})
   move([...m.querySelectorAll('.twKey')].find(b=>b.dataset.cap===c.toLowerCase()),[{transform:'translateY(5px)',filter:'brightness(.68)'},{transform:'translateY(0)'}])
   move(m.querySelector('.twHammer'),[{transform:'rotate(42deg) scaleY(.2)'},{transform:'rotate(0deg) scaleY(1)'},{transform:'rotate(42deg) scaleY(.2)'}])
