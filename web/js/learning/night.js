@@ -57,16 +57,13 @@ function home5(m,r){
  const fresh=(m.plan?.new?.target??p.goal)>0&&m.fresh>0&&(done<p.goal||m.total===m.fresh),action=fresh?'开始新词学习':m.due?'开始到期复习':m.weak?'开始薄弱强化':'开始巩固练习'
  return {kind:'words',day:studyDay(),done,old,goal:m.plan?.new?.target??p.goal,review:p.review,action,custom:p.explicit51,fresh,paused:!!r,folio:!!r?.folio,auto:ls.sayNew!=='no',summary:m,gates:'<button type=button data-lab=railDirect class=nlGate><span><small>夜行专列　/　08</small><b>星轨列车</b>句子排序　→</span>'+RailArt.engine+'</button>'+TypeDesk.gate}
 }
-function library5(data,r,html){
- const lead=html
- // 记住最近一次自选词单，方便对同一批词反复练习
- const lastPicked=JSON.parse(ls.getItem(folioKey()+'picked')||'[]')
- if(!data.rows.length)return '<div class=shelf4>'+row(btn('← 学习空间','fxHome')+btn('手动加词','wcAdd')+btn('复制加词指令','wcPrompt'))+lead+'<p>暂时没有匹配的单词</p></div></div>'
- const starredIds=stars5()
- return '<div class=shelf4>'+split(btn('← 学习空间','fxHome')+row('<button type=button class=inkLaunch data-lab=menu>✦ 趣味练习</button>'+btn('手动加词','wcAdd')+btn('复制加词指令','wcPrompt')+btn(select5?'退出多选':'多选','nxSelect')+(select5?btn('练习所选 · '+picks5.size,'nxPicked','primary',r?'disabled':''):'')+(!select5&&lastPicked.length?btn('练习上次所选 · '+lastPicked.length,'nxPickLast','',r?'disabled':''):'')))+lead+'<section class=lex5>'+data.rows.map((w,i)=>{
+function library5(data,r){
+ const stars=stars5()
+ return {kind:'ledger',total:data.summary.total,page:wordPage,next:!!data.next,term:wordTerm,sort:wordSort,filter:wordFilter,selected:picks5.size,picking:select5,last:JSON.parse(ls.getItem(folioKey()+'picked')||'[]').length,paused:!!r,
+ rows:data.rows.map(w=>{
  const x=lesson(w),s=ready5(w).state
- return '<div class="entry5">'+(select5?'<input type=checkbox aria-label="选择 '+E(w.word)+'" data-pick="'+i+'" '+(picks5.has(w.id)?'checked':'')+'>':'')+btn(voice5,'wcRead:'+i,'play5','aria-label="朗读 '+E(w.word)+'"')+'<details><summary><span><b>'+E(w.word)+'</b> <small>'+E(x.ipa?'/'+x.ipa+'/':'')+'</small></span><span>'+E([x.pos,w.meaning].filter(Boolean).join(' · '))+'</span>'+tag('L'+(w.mastery||0)+' · '+(w.tries?stages[w.level]:w.seen?'已初识':'未学'))+'</summary><p>'+E(w.example)+'</p>'+skills4.map(k=>'<small>'+k+' · '+(s[k]?'独立连对 '+s[k].streak+' / 错 '+s[k].errors:'未测')+'</small>').join('　')+'<p>初识 '+date4(w.met)+'　最近 '+date4(w.last)+'　下次 '+date4(w.due)+'</p>'+row(['拼读','资料','进度','编辑','删除'].map((t,j)=>btn(t,['libSound','libTeach','libResults','wcEdit','wcRemove'][j]+':'+i,j===4?'danger':'')).join(''))+'</details>'+btn(starredIds.has(w.id)?'★ 已收藏':'☆ 收藏','nxStar:'+i,'link')+btn('练习','nxSingle:'+i,'link',r?'disabled':'')+'</div>'
- }).join('')+'</section></div></div>'
+ return {id:w.id,word:w.word,meaning:w.meaning,example:w.example,pron:x.ipa?'/'+x.ipa+'/':'',pos:x.pos,rank:'L'+(w.mastery||0)+' · '+(w.tries?stages[w.level]:w.seen?'已初识':'未学'),pick:picks5.has(w.id),star:stars.has(w.id),skills:skills4.map(k=>k+' · '+(s[k]?'独立连对 '+s[k].streak+' / 错 '+s[k].errors:'未测')),dates:'初识 '+date4(w.met)+'　最近 '+date4(w.last)+'　下次 '+date4(w.due)}
+ })}
 }
 document.addEventListener('change',e=>{
  if(!e.target.matches('[data-pick]'))return

@@ -1,3 +1,7 @@
+# 10.1 核心页面
+
+参见 [本次迁移边界](CHECKLIST-10.1.md)。统计主页面改用 report 模型。旧版图表仅在查看明细时挂载。交卷解析与错题共用 Review 组件。个人词库与结算分别传入 ledger 和 receipt 模型。正文中提到的 10.0 结构为历史参考。
+
 # 10.0 前端构建
 
 Vite 编译 ui/index.tsx 和主题样式。scripts/site.mjs 按 web/index.html 的顺序组装兼容脚本为 engine.js，并写入带内容指纹的引用。React 管理导航及已迁移页面，原业务层通过 Atlas.present 传入视图数据，兼容页继续传入 HTML。既有学习调度、IndexedDB 和 API 契约保持不变。完整范围见 [CHECKLIST.md](CHECKLIST.md)。

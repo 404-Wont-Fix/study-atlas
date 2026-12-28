@@ -1,6 +1,6 @@
 # 部署分支（pages-web / pages-api）
 
-`main` 只保存源码。GitHub Actions 会在每次推送到 `main` 后自动生成两个**只读的部署快照分支**，Cloudflare Pages 分别绑定它们：
+`main` 只保存源码。GitHub Actions 目前只在手动运行发布工作流后生成两个**只读的部署快照分支**，Cloudflare Pages 分别绑定它们：
 
 | 分支 | 内容 | 对应 Pages 项目 |
 | --- | --- | --- |
@@ -13,7 +13,7 @@
 
 1. 改 `ui/`、`web/`、`backend/`、`api/` 或构建脚本。
 2. 提交并推送到 `main`。
-3. Actions 自动执行：`npm ci` → `npm run build` → 重建两个孤儿快照分支 → 强制推送。
+3. 在 Actions 中手动选择发布工作流并运行，依次执行：`npm ci` → `npm run build` → 重建两个孤儿快照分支 → 强制推送。
 4. Cloudflare Pages 检测到 `pages-web` / `pages-api` 更新，自动部署。
 
 只改文档、测试（`docs/`、`tests/`、`verification/`）不会触发部署。

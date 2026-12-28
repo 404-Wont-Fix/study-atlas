@@ -98,7 +98,7 @@ function scene(r){
   const yes=q.labels?x===parts[q.part][1]:q.opts[j].id===w.id
   return {text:x==='-'?'静音':x,state:lock?yes?'win4':lock.pick===j?'lose4':'':''}
  })
- return {...base,audio,blocked:audio&&!q.heard,choices,prompt:q.context?q.sentence:parts?w.word+' · '+parts[q.part][0]:q.reverse?clean5(w.meaning):w.word,machine:choices?'':TypeDesk.formal(r,q,w),guess:q.guess,ok:lock?.ok,feedback:lock&&(lock.ok?'✓ '+(lock.reason||'正确'):'重新核对 · '+lock.error),extra:w.word+'　'+w.meaning,tools:lock?.diff||'',canFix:lock&&!lock.ok&&!q.retry&&r.history.length+r.queue.length<240,next:r.queue.length===1?'查看结算':r.queue[1].stage!==q.stage?'下一阶段':'下一题'}
+ return {...base,audio,blocked:audio&&!q.heard,choices,prompt:q.context?q.sentence:parts?w.word+' · '+parts[q.part][0]:q.reverse?clean5(w.meaning):w.word,machine:choices?null:{word:w.word,meaning:w.meaning,listen:q.kind==='听写',blocked:q.kind==='听写'&&!q.heard,locked:!!lock,ok:!!lock?.ok,mask:q.mask,bad:lock?.bad||[],typed:{...r.typed},text:r.text||''},guess:q.guess,ok:lock?.ok,feedback:lock&&(lock.ok?'✓ '+(lock.reason||'正确'):'重新核对 · '+lock.error),extra:w.word+'　'+w.meaning,tools:lock?.diff||'',canFix:lock&&!lock.ok&&!q.retry&&r.history.length+r.queue.length<240,next:r.queue.length===1?'查看结算':r.queue[1].stage!==q.stage?'下一阶段':'下一题'}
 }
 function diff4(a,b){
  a=a.toLowerCase();b=b.toLowerCase()

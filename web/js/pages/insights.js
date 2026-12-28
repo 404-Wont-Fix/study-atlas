@@ -8,13 +8,16 @@ const ixNum=n=>Number(n||0).toLocaleString('zh-CN')
 const ixEmpty=(s='本期暂无记录')=>'<div class=obEmpty>✧　'+s+'</div>'
 const ixLab=(k,t)=>'<button type=button data-lab="'+k+':'+timeSpan+'">'+t+' ↗</button>'
 const ixTabs=(values,active,action)=>values.map(([k,t])=>btn(t,action+':'+k,'','aria-pressed="'+(active===k)+'"')).join('')
+function reportPage(d){
+ return {kind:'report',chapter,span:timeSpan,scope:sub,subjects:H.subjects.map(({s,name})=>({s,name})),data:d,model:ixBuild(d),cloud:ixAE(),labels:spanLabel}
+}
 async function insights(){
  const gen=++ixGeneration
  const data=await api('insights?days='+timeSpan+'&s='+encodeURIComponent(sub))
  if(gen!==ixGeneration||page!==5)return ''
  insightData=data;ixCloud=null
  hydrateAE(gen)
- return atlas4(data)
+ return reportPage(data)
 }
 async function hydrateAE(gen){
  let r
@@ -25,6 +28,7 @@ async function hydrateAE(gen){
  if(el)el.innerHTML=ixAE()
 }
 function insightAction(a,v){
+ if(a==='ixDetail'){Atlas.presentLegacy($('#view'),atlas4(insightData), 'detail');$('#view').scrollTop=0;return}
  if(a==='ixTime'){timeSpan=+v;ixDay='';return go(5)}
  if(a==='ixOpen'){datePick=v;return go(12)}
  if(a==='ixBook'){browsing=true;return go(10)}
@@ -33,7 +37,7 @@ function insightAction(a,v){
  if(a==='ixPoint'){$('#obCluster').innerHTML=ixCluster(insightData.points,+v);return}
  if(a==='ixSeries'){ixSeries=+v;$('#obGraph').innerHTML=ixPlot();return}
  if(a==='ixStep'){ixSelect(Math.max(0,Math.min(ixModel.days.length-1,ixModel.at+(+v))));return}
- if(a==='ixChapter'){chapter=+v;$('#view').innerHTML=atlas4(insightData);$('#view').scrollTop=0}
+ if(a==='ixChapter'){chapter=+v;Atlas.present($('#view'),reportPage(insightData));$('#view').scrollTop=0}
 }
 document.addEventListener('change',e=>{
  if(e.target.id==='obScope'){sub=e.target.value;reqSub=sub;reset();go(5)}

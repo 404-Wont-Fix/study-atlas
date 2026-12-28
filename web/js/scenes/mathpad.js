@@ -247,12 +247,11 @@
       if (blank) {
         activeBlank.i = +blank.dataset.blank
         activeBlank.j = +blank.dataset.slot
-        if (mpOpen && mpMode === 'answer' && mpTarget && mpTarget.q !== activeBlank.i) {
+        if (mpOpen && mpMode === 'answer' && mpTarget && (mpTarget.q !== activeBlank.i || mpTarget.slot !== activeBlank.j)) {
           stashCurrent()
           mpTarget = {q: activeBlank.i, slot: activeBlank.j}
-          mpStashMap.delete(stashKeyFor('answer', '', mpTarget))
-          mpStash = ''
-          applyValue('')
+          mpStash = mpStashMap.get(stashKeyFor('answer', '', mpTarget)) || ''
+    applyValue(mpStash)
           updateTargetLabel()
         }
       }
@@ -493,7 +492,7 @@
   function stashKeyFor(mode, objectId, target) {
     if (mode === 'insert') return 'insert'
     if (mode === 'edit') return 'edit|' + (objectId || '')
-    return 'answer|' + (target ? target.q + ':' + target.slot : 'free')
+    return 'answer|' + (typeof D!=='undefined' && D?.id || 'local') + '|' + (target ? target.q + ':' + target.slot : 'free')
   }
 
   function stashCurrent() {
@@ -523,7 +522,7 @@
       mpStash = saved != null ? saved : (opts.latex || '')
     } else {
       const next = opts && opts.q != null ? {q: opts.q, slot: opts.slot != null ? opts.slot : null} : null
-      if (!mpTarget || !next || mpTarget.q !== next.q) mpStashMap.delete(stashKeyFor('answer', '', next))
+
       mpTarget = next
       mpObjectId = ''
       mpOnSave = null
@@ -786,9 +785,8 @@
     if (mpTarget.q === index) return
     stashCurrent()
     mpTarget = {q: index, slot: activeBlank.i === index ? activeBlank.j : null}
-    mpStashMap.delete(stashKeyFor('answer', '', mpTarget))
-    mpStash = ''
-    applyValue('')
+    mpStash = mpStashMap.get(stashKeyFor('answer', '', mpTarget)) || ''
+    applyValue(mpStash)
     updateTargetLabel()
     mpNote('')
   }

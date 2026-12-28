@@ -1,12 +1,12 @@
-> **网页端 10.0**　[本次清单](CHECKLIST.md) · [浏览器截图](verification/shots-10.0/) · [测试记录](verification/results-10.0.txt)
+> **网页端 10.1**　[本次清单](CHECKLIST-10.1.md) · [浏览器截图](verification/shots-10.1/) · [测试记录](verification/results-10.1.txt)
 >
-> 从 8.4 更新仅需替换前端。保留现有 API 和 D1，无需 SQL。源码包内 dist 是已构建的静态站点，直接部署其内容即可。若连接源码仓库构建，使用 Node 24、构建命令 `npm run build:web`、输出目录 `dist`。
+> 从 10.0 更新仅需替换前端。保留现有 API 和 D1，无需 SQL。源码包内 dist 是已构建的静态站点，直接部署其内容即可。若连接源码仓库构建，使用 Node 24、构建命令 `npm run build:web`、输出目录 `dist`。
 
 # 拾页 · Study Atlas
 
 原作者 **404-Wont-Fix** · [MIT License](LICENSE)
 
-拾页是一个单用户、可自行部署的英语学习空间：D1 保存词库、作答和复习状态，网页负责学习、练习和场景玩法，AI 只做可降级的辅助内容，不参与判分、掌握或 FSRS 调度。
+拾页是一个单用户、可自行部署的多学科学习空间：D1 保存词库、作答和复习状态，网页负责学习、练习和场景玩法，AI 只做可降级的辅助内容，不参与判分、掌握或 FSRS 调度。
 
 ## 当前能力
 
@@ -32,7 +32,7 @@ node --check api/_worker.js
 - 已有 6.x/7.x 环境按旧迁移链升级后再使用 8.x 前端；8.4 升至 10.0 只替换 `dist/` 静态资源，不运行新的 SQL。
 - 迁移前先导出 D1，并在隔离库演练；不要对已有库重新执行 `init.sql`。
 
-部署沿用现有 Cloudflare Pages 项目，但不再手工上传目录：推送到 `main` 后，GitHub Actions 自动把 `dist/` 发布为 `pages-web` 分支、把编译后的 `api/_worker.js` 发布为 `pages-api` 分支，两个 Pages 项目分别绑定这两个分支即可；同一工作流还会自动打包前后端 zip 并发布 GitHub Release（说明聚合上次发版以来的全部提交）。详见 [docs/deploy-branches.md](docs/deploy-branches.md)。`wrangler.toml.example` 只给出 QA 示例，不要提交真实账户 ID、Token 或密钥。
+部署沿用现有 Cloudflare Pages 项目，但不再手工上传目录：仓库已暂停推送触发。手动运行发布工作流后，GitHub Actions 把 `dist/` 发布为 `pages-web` 分支、把编译后的 `api/_worker.js` 发布为 `pages-api` 分支，两个 Pages 项目分别绑定这两个分支即可；同一工作流还会自动打包前后端 zip 并发布 GitHub Release（说明聚合上次发版以来的全部提交）。详见 [docs/deploy-branches.md](docs/deploy-branches.md)。`wrangler.toml.example` 只给出 QA 示例，不要提交真实账户 ID、Token 或密钥。
 
 ## 测试
 

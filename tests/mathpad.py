@@ -82,6 +82,10 @@ try:
         move(4)   # 退出结构
         latex = t.evaluate("()=>MathPad.value()")
         assert '\\frac' in latex, latex
+        t.evaluate("MathPad.onQuestionChange(1)")
+        assert not t.evaluate("MathPad.value()").strip()
+        t.evaluate("MathPad.open({q:0,slot:0})")
+        assert t.evaluate("MathPad.value()")==latex
         # 切换空位不丢未确认内容
         l('#q0 .blankMath').nth(1).click()
         t.wait_for_timeout(300)

@@ -27,14 +27,6 @@ const TypeDesk=(()=>{
     </div>
    </div></div></div>`
  }
- function formal(r,q,w){
-  const listen=q.kind==='听写',blocked=listen&&!q.heard
-  const attrs=' inputmode="none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" '+(r.lock||blocked?'disabled':'')
-  const field=q.mask?'<div class="twGaps">'+[...w.word].map((c,j)=>q.mask.includes(j)?'<input class="gapLetter '+(r.lock?.bad.includes(j)?'miss4':'')+'" aria-label="第 '+(j+1)+' 个字母" data-pos="'+j+'" maxlength=1 value="'+E(r.typed[j])+'" '+attrs+'>':'<span>'+E(c)+'</span>').join('')+'</div>':
-   '<input id="transcript" maxlength="64" placeholder="写下英文单词" aria-label="英文答案" value="'+E(r.text||'')+'" '+attrs+'>'
-  const cue=listen?btn('▶　听单词','fxListen')+btn('慢放','fxSlow')+'<small id="soundStatus" role="status"></small>':E(w.meaning)
-  return machine(`${r.lock?'':'<button type="button" class="twNative">系统键盘</button>'}<div class="twSlug">拾页通信社　/　${listen?'听写':q.mask?'补全缺字':'独立默写'}</div><div class="twCue">${cue}</div>${field}`,{locked:r.lock,blocked,count:q.mask?Object.values(r.typed).filter(Boolean).length:(r.text||'').length})
- }
  function game(q,round,button,feedback){
   const left=q.tiles.filter((_,i)=>!q.used.includes(i))
   const done=q.result
@@ -124,5 +116,5 @@ const TypeDesk=(()=>{
  ${[35,125].map(x=>`<circle cx="${x}" cy="52" r="11" fill="#142321" stroke="#e2b266" stroke-width="4"/><circle cx="${x}" cy="52" r="3" fill="#e2b266"/>`).join('')}
  ${range(3,j=>range(10-j,i=>`<circle cx="${21.5+j*6.5+i*13}" cy="${70+j*11}" r="4.6" fill="#ffe0a8"/>`))}
  <path stroke="#e9bb76" stroke-width="6" d="M48 104h64"/></svg></button>`
- return {formal,game,key,strike,gate}
+ return {game,key,strike,gate}
 })()

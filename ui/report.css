@@ -1,0 +1,186 @@
+.studio .journalReport {
+  color: var(--ink);
+  padding: 10px 2px 95px;
+  max-width: 1350px;
+  margin: auto;
+}
+.journalReport header,
+.journalReport header > div + div,
+.indexTabs,
+.inkTrack > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+}
+.journalReport header {
+  padding: 0 0 18px;
+  margin: 0;
+  max-width: none;
+}
+.journalReport h1,
+.journalReport h2,
+.journalReport h3 {
+  font-family: var(--hand);
+  margin: 6px 0 14px;
+}
+.journalReport h1 {
+  font-size: 32px;
+}
+.journalReport h2 {
+  font-size: 19px;
+}
+.journalReport :is(button, select, input:not([type="range"])) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 8px 12px;
+  background: var(--paper10);
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  color: var(--ink);
+}
+.journalReport button[aria-pressed="true"],
+.journalReport button:hover {
+  color: #fff8e5;
+  background: #536037;
+}
+.indexTabs {
+  justify-content: start;
+  border-bottom: 2px solid var(--line);
+  gap: 4px;
+}
+.indexTabs button {
+  border-radius: 9px 9px 0 0;
+  box-shadow: none;
+  flex: 1;
+}
+.inkMetrics,
+.inkSpread {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.inkMetrics section,
+.inkSpread section {
+  position: relative;
+  background: var(--paper10);
+  border: 1.5px solid var(--line);
+  box-shadow: var(--shadow);
+  padding: clamp(12px, 1.6vw, 24px);
+  border-radius: 12px;
+  min-width: 0;
+}
+.inkMetrics svg {
+  float: right;
+}
+.inkMetrics strong {
+  font: 700 clamp(21px, 2.1vw, 34px) var(--hand);
+  display: block;
+  padding: 10px 0;
+}
+.inkMetrics section:first-child {
+  background: #394d43;
+  color: #fff4cf;
+}
+.inkMetrics section:first-child small {
+  color: inherit;
+}
+.inkSpread {
+  grid-template-columns: 1.5fr 1fr;
+  align-items: start;
+}
+.inkSpread section {
+  max-height: 540px;
+  overflow: auto;
+}
+.inkSpread p,
+.inkSpread hr {
+  margin: 16px 0;
+}
+.inkSpread hr {
+  border: none;
+  border-top: 1px dashed var(--line);
+}
+.inkPlot {
+  height: 160px;
+  margin-top: 15px;
+  display: flex;
+  background: repeating-linear-gradient(
+    to top,
+    #9e845b44 0 1px,
+    transparent 1px 40px
+  );
+}
+.journalReport .inkPlot button {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  align-items: end;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.inkPlot i {
+  width: 80%;
+  background: #75875a;
+  border-radius: 4px 4px 0 0;
+  transition: height 0.24s;
+}
+.inkPlot button[aria-pressed="true"] i {
+  background: #c56035;
+}
+.journalReport input[type="range"],
+.inkDay,
+.inkTrack progress {
+  width: 100%;
+  accent-color: #a9552a;
+}
+.inkTrack {
+  margin-bottom: 14px;
+}
+.inkTrack progress {
+  height: 10px;
+  accent-color: #73804b;
+}
+.inkTrack small {
+  display: block;
+}
+.journalReport #aePanel {
+  margin: 10px 0 20px;
+}
+@media (max-width: 900px) {
+  .inkMetrics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .inkSpread {
+    grid-template-columns: 100%;
+  }
+  .inkMetrics,
+  .inkSpread {
+    gap: 10px;
+  }
+  .indexTabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .indexTabs button {
+    border-radius: 8px;
+  }
+  .journalReport header > div + div {
+    justify-content: start;
+  }
+  .journalReport header select {
+    width: 100%;
+  }
+  .journalReport .inkDay {
+    font-size: 12px;
+    padding: 9px 3px;
+  }
+}

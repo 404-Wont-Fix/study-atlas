@@ -29,12 +29,20 @@ try:
         snap('route'+str(n))
         for w in [390,320,768,1024]:
             t.set_viewport_size({'width':w,'height':844})
-            if w==390 and n in (0,10):snap('mobile'+str(n))
+            if w==390 and n in (0,5,10):snap('mobile'+str(n))
             overflow=t.evaluate("""()=>['.workspace','.deskHead','#view'].filter(k=>{
                 const e=document.querySelector(k);return e.scrollWidth-e.clientWidth>4
             })""")
-            if overflow:print('overflow',w,n,overflow,flush=True)
+            assert not overflow,(w,n,overflow)
         t.set_viewport_size({'width':1366,'height':830})
+    assert '[object Promise]' not in t.locator('#view').inner_text()
+    assert t.locator('#sub').count()==0
+    for chapter in (1,2,3,0):
+        click(t,'ixChapter:'+str(chapter))
+        t.locator('.indexTabs [aria-pressed=true][data-a="ixChapter:'+str(chapter)+'"]').wait_for()
+    click(t,'ixTime:7')
+    t.locator('.inkPlot button').first.wait_for()
+    assert t.locator('.inkPlot button').count()==7
     t.evaluate('go(10)')
     seed_seen_words(t)
     lab(t,'starsDirect')

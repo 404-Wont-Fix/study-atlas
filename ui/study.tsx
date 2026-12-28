@@ -1,3 +1,4 @@
+import { Review, type ReviewItem } from "./exam";
 import { Button } from "./kit/button";
 import { Card } from "./kit/card";
 import { Badge } from "./kit/badge";
@@ -47,9 +48,9 @@ export type Study =
         id: string;
         date: string;
         p: string;
-        tag: string;
+
         stem: string;
-        detail: string;
+        detail: ReviewItem;
       }[];
     }
   | { kind: "mastery"; rows: Point[] }
@@ -63,7 +64,7 @@ export type Study =
         rules: string;
         progress: string;
       };
-      tasks: string;
+      tasks: { k: string; due: string; p: string; advice: string }[];
     };
 export function StudyView(m: Study) {
   if (m.kind === "calendar")
@@ -188,9 +189,19 @@ export function StudyView(m: Study) {
             </Button>
           </Card>
           <h3>复习安排</h3>
-          <div
-            dangerouslySetInnerHTML={{ __html: m.tasks || "目前没有待办。" }}
-          />
+          {m.tasks.length
+            ? m.tasks.map((t, i) => (
+                <div key={i} className="line">
+                  <div className="split">
+                    <b>{t.k}</b>
+                    <small>
+                      {t.due} · {t.p}
+                    </small>
+                  </div>
+                  <Rich value={t.advice} />
+                </div>
+              ))
+            : "目前没有待办。"}
         </div>
       </div>
     );
@@ -247,7 +258,7 @@ export function StudyView(m: Study) {
           <summary>
             <b>#{r.num}</b>
             <span>{r.stem}</span>
-            <span dangerouslySetInnerHTML={{ __html: r.tag }} />
+            <span>{r.detail.state}</span>
           </summary>
           <div className="inside">
             <div className="split">
@@ -258,7 +269,7 @@ export function StudyView(m: Study) {
                 原卷详情
               </Button>
             </div>
-            <div dangerouslySetInnerHTML={{ __html: r.detail }} />
+            <Review data={r.detail} />
           </div>
         </details>
       ))}

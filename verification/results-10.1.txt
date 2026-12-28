@@ -1,4 +1,5 @@
-全新目录 npm ci --offline、npm run build、npm test 通过。
+10.1.0 | GitHub 3f7f88c | 本地测试，按套件分批执行
+构建通过。CSS 检查未新增冲突，保留 71 个登记项。
 PASS scripts/build-api.mjs
 PASS --check api/_worker.js
 PASS tests/ai-providers.mjs
@@ -25,9 +26,9 @@ PASS tests/smart-learning.mjs
 PASS tests/solo-reasons.mjs
 PASS tests/studio.mjs
 PASS tests/tutor7.mjs
-
-Chromium 本地演示数据，开发期间分批回归，列出每项最后一次结果。最终构建复验 routes10、design10。未在真实手机或线上环境验证。
+Chromium · 本地测试数据
 PASS tests/atelier.py
+PASS tests/core101-ui.py
 PASS tests/design10.py
 PASS tests/journey.py
 PASS tests/mathpad.py
@@ -47,3 +48,4 @@ PASS tests/routes10.py
 PASS tests/scratch.py
 PASS tests/smoke-ui.py
 PASS tests/typewriter.py
+数学板用例控制台出现脚本获取告警，公式编辑与切题断言通过。未在正式服务或真实手机执行。

@@ -1,3 +1,4 @@
+import { Machine, type Typing } from "./machine";
 import {
   ArrowRight,
   BookOpen,
@@ -284,7 +285,7 @@ export type Round = {
   guess: boolean;
   canFix: boolean;
   next: string;
-  machine: string;
+  machine: Typing | null;
   info: string;
 };
 const suits = ["♠", "♥", "♣", "♦"];
@@ -443,10 +444,19 @@ export function Practice(m: Round) {
               </div>
             </div>
           ) : (
-            <div
-              className="machine10"
-              dangerouslySetInnerHTML={{ __html: m.machine }}
-            />
+            m.machine && (
+              <Machine
+                key={[
+                  m.round,
+                  m.index,
+                  m.machine.word,
+                  m.stage,
+                  m.machine.locked,
+                  m.machine.mask?.join("."),
+                ].join(":")}
+                m={m.machine}
+              />
+            )
           )}
           <div className="actions4">
             {m.feedback ? (

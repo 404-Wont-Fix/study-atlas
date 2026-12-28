@@ -1,3 +1,6 @@
+import { Paperclip } from "lucide-react";
+import { Ledger, Receipt, type LedgerPage, type ReceiptPage } from "./ledger";
+import { Report, type ReportPage } from "./report";
 import {
   Preferences,
   Tools,
@@ -280,7 +283,7 @@ function Shell(m: ShellData) {
             <span>切换主题</span>
           </button>
         </aside>
-        <div className="workspace">
+        <div className="workspace" key={workspaceVersion}>
           <header className="deskHead">
             <h1>{routes[p]}</h1>
             <div className="row">
@@ -289,7 +292,7 @@ function Shell(m: ShellData) {
                   学科目录
                 </Button>
               )}
-              {(scoped || [1, 2, 5].includes(p)) && (
+              {(scoped || [1, 2].includes(p)) && (
                 <select aria-label="切换学科" id="sub" defaultValue={m.sub}>
                   <option value="">全部学科</option>
                   {m.subjects.map((s) => (
@@ -347,11 +350,9 @@ function Shell(m: ShellData) {
                     variant="ghost"
                     key={c}
                     onClick={() =>
-                      document
-                        .querySelector(".prefs ." + c)
-                        ?.scrollIntoView({
-                          behavior: quiet ? "instant" : "smooth",
-                        })
+                      document.querySelector(".prefs ." + c)?.scrollIntoView({
+                        behavior: quiet ? "instant" : "smooth",
+                      })
                     }
                   >
                     {s}
@@ -397,7 +398,9 @@ function display(el: HTMLElement, content: React.ReactNode) {
     ),
   );
 }
+let workspaceVersion = 0;
 export function shell(el: HTMLElement, m: ShellData) {
+  workspaceVersion++;
   display(el, <Shell {...m} />);
 }
 export function connect(
@@ -467,8 +470,8 @@ type Desk = {
   english: boolean;
   drafts: number;
   subjects: (Subject & { pending: number; index: number })[];
-  slip: string;
-  history: string;
+  slip: Slip | null;
+  history: { id: string; title: string; note: string; score: string }[];
 };
 type Shelf = {
   kind: "shelf";
@@ -620,13 +623,32 @@ function Dashboard(m: Desk) {
             </Button>
           </div>
         </div>
-        <div
-          className="records10"
-          dangerouslySetInnerHTML={{ __html: m.history }}
-        />
+        <div className="records10">
+          {m.history.length ? (
+            m.history.map((x) => (
+              <div key={x.id} className="split line">
+                <div>
+                  <b>{x.title}</b>
+                  <br />
+                  <small>{x.note}</small>
+                </div>
+                <div className="row">
+                  <b>{x.score}</b>
+                  <Button variant="outline" data-a={"result:" + x.id}>
+                    查看结果
+                  </Button>
+                </div>
+              </div>
+            ))
+          ) : (
+            <p>交卷后可从这里回看每题解析。</p>
+          )}
+        </div>
       </section>
       {m.slip && (
-        <div className="slip10" dangerouslySetInnerHTML={{ __html: m.slip }} />
+        <div className="slip10">
+          <Note {...m.slip} />
+        </div>
       )}
     </div>
   );
@@ -763,6 +785,9 @@ type Page =
   | Study
   | SettingsPage
   | ToolsPage
+  | LedgerPage
+  | ReceiptPage
+  | ReportPage
   | Legacy;
 function Frame({ children }: { children: React.ReactNode }) {
   const quiet = usePrefs((s) => s.quiet);
@@ -823,7 +848,13 @@ export function present(el: HTMLElement, m: Page) {
   }
   examStore.set(m.kind === "exam" ? m : undefined);
   const node =
-    m.kind === "exam" ? (
+    m.kind === "ledger" ? (
+      <Ledger {...m} />
+    ) : m.kind === "receipt" ? (
+      <Receipt {...m} />
+    ) : m.kind === "report" ? (
+      <Report key={m.chapter + ":" + m.scope + ":" + m.span} {...m} />
+    ) : m.kind === "exam" ? (
       <ExamHost />
     ) : m.kind === "preferences" ? (
       <Preferences {...m} />
@@ -847,12 +878,91 @@ export function present(el: HTMLElement, m: Page) {
     ) : (
       <Entries {...m} />
     );
-  flushSync(() =>
-    pageRoot!.render(
-      <Frame>
-        {node}
-      </Frame>,
-    ),
-  );
+  flushSync(() => pageRoot!.render(<Frame>{node}</Frame>));
 }
 export { carriage, coupling, constellation } from "./scenes";
+
+type Slip = {
+  subjects: { name: string; s: string }[];
+  sub: string;
+  kind: string;
+  num: string;
+  count: string;
+  text: string;
+  http: boolean;
+  help: string;
+};
+function Note(m: Slip) {
+  return (
+    <section className="slip">
+      <Paperclip className="clip" color="#b04320" />
+      <small className="mono">REQUEST　/　01</small>
+      <h2>出卷便笺</h2>
+      <div className="routePick" role="group" aria-label="AI 连接方式">
+        <button data-a="route:plugin" aria-pressed={!m.http}>
+          Cloudflare 插件
+        </button>
+        <button data-a="route:http" aria-pressed={m.http}>
+          API 直连
+        </button>
+      </div>
+      <label>
+        学科{" "}
+        <select id="reqSub" defaultValue={m.sub}>
+          {m.subjects.map((x) => (
+            <option key={x.s} value={x.s}>
+              {x.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        训练方向{" "}
+        <select id="reqKind" defaultValue={m.kind}>
+          {[
+            "综合复习",
+            "填空练习",
+            "混合题型",
+            "专项强化",
+            "错题复测",
+            "阶段测验",
+          ].map((x) => (
+            <option key={x}>{x}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        数量{" "}
+        <span className="row">
+          <select id="reqNum" aria-label="套数" defaultValue={m.num}>
+            {[1, 2, 3, 4, 5].map((x) => (
+              <option key={x} value={x}>
+                {x} 套
+              </option>
+            ))}
+          </select>
+          <select id="reqCount" aria-label="每套题量" defaultValue={m.count}>
+            {[5, 8, 10, 15, 20, 30, 50, 80, 100, 150, 200, 300, 400].map(
+              (x) => (
+                <option key={x} value={x}>
+                  {x} 题 / 套
+                </option>
+              ),
+            )}
+          </select>
+        </span>
+      </label>
+      <textarea
+        id="scope"
+        rows={2}
+        maxLength={1200}
+        placeholder="补充范围，例如只考前两课，不加新词"
+        defaultValue={m.text}
+      />
+      <Button data-a="request" className="primary">
+        复制出卷指令
+      </Button>
+      <small id="slipHelp">{m.help}</small>
+    </section>
+  );
+}
