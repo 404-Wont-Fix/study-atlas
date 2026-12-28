@@ -100,10 +100,8 @@ jobs:
           set -euo pipefail
           VERSION=$(node -p "require('./package.json').version")
           mkdir -p dist
-          git archive --format=zip --prefix=study-atlas-web/ \
-            --output="dist/study-atlas-${VERSION}-web.zip" pages-web
-          git archive --format=zip --prefix=study-atlas-api/ \
-            --output="dist/study-atlas-${VERSION}-api.zip" pages-api
+          git archive --format=zip --output="dist/study-atlas-${VERSION}-web.zip" pages-web
+          git archive --format=zip --output="dist/study-atlas-${VERSION}-api.zip" pages-api
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "TAG=v$VERSION" >> "$GITHUB_ENV"
 
