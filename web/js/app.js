@@ -94,52 +94,7 @@ async function go(n){
 function metric(t,n,i,b){return card(row('<div class=tile style="background:var(--'+b+')">'+icon(i)+'</div><div><small>'+t+'</small><strong>'+n+'</strong></div>'),'metric')}
 function record(a){return '<div class="split line"><div><b>'+E(a.title)+'</b><br><small>'+E(a.p)+' · v'+a.v+' · '+date(a.created)+' · '+time(a.seconds)+'</small></div>'+row('<b>'+a.score+' / '+a.total+'</b>'+btn('查看结果','result:'+a.id))+'</div>'}
 function search(hint){return '<input id=query placeholder="'+hint+'" value="'+E(query)+'">'}
-let md,loading,katexLoading
-const rich=s=>s?'<div class=rich data-md="'+E(s)+'">'+E(s)+'</div>':''
-function script(path){return new Promise((ok,no)=>{let s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/'+path;s.onload=ok;s.onerror=no;document.head.append(s)})}
-function localScript(src){return new Promise((ok,no)=>{let s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)})}
-async function libs(){
-let css=document.createElement('link');css.rel='stylesheet';css.href='/vendor/katex/katex.min.css?v=8400';document.head.append(css)
-await Promise.allSettled([localScript('/vendor/katex/katex.min.js?v=8400'),localScript('/vendor/markdown-it.min.js?v=10000'),localScript('/vendor/highlight.min.js?v=10000')])
-if(!window.markdownit)throw Error('富文本加载失败，已保留原文')
-md=window.markdownit({html:false,breaks:true,linkify:false});md.disable(['image','link','autolink'])
-md.renderer.rules.fence=(ts,i)=>{let {info,content}=ts[i],lang=info.trim().split(/\s/)[0]||'text';if(lang==='mermaid')return '<figure class=mdFigure><div class=mermaidBlock>'+E(content)+'</div></figure>';return '<pre>'+split(E(lang)+btn('复制','copy'))+'<code>'+(window.hljs&&hljs.getLanguage(lang)?hljs.highlight(content,{language:lang,ignoreIllegals:true}).value:E(content))+'</code></pre>'}
-md.inline.ruler.before('escape','formula',(s,silent)=>{
-let start=s.pos;if(s.src[start]!=='$')return false
-let block=s.src[start+1]==='$',del=block?'$$':'$',i=start+del.length,end=s.src.indexOf(del,i)
-while(end>0&&s.src[end-1]==='\\')end=s.src.indexOf(del,end+del.length)
-if(end<=i||(!block&&(/\s/.test(s.src[i])||/\s/.test(s.src[end-1])||/\d/.test(s.src[end+1]||''))))return false
-if(!silent){let token=s.push('math','',0);token.content=s.src.slice(i,end);token.block=block}
-s.pos=end+del.length;return true})
-md.renderer.rules.math=(ts,i)=>{try{return katex.renderToString(ts[i].content,{displayMode:ts[i].block,trust:false,maxExpand:200,maxSize:12,throwOnError:true})}catch{return '<code>'+E(ts[i].content)+'</code>'}}
-}
-async function renderRich(scope=document){if(scope===document){setupSlip();if(!$('.numberPane'))setupNumberScroll()}if(scope.querySelector('[data-md]')){try{await(loading??=libs());scope.querySelectorAll('[data-md]').forEach(el=>{el.innerHTML=md.render(el.dataset.md);el.removeAttribute('data-md')})}catch(e){toast(e.message)}}const graphs=scope.querySelectorAll('.mermaidBlock:not([data-done])');if(graphs.length){try{await renderMermaid(graphs)}catch(e){toast(e.message)}}}
-let mermaidLib,mermaidSeq=0,mermaidChain=Promise.resolve()
-function renderMermaid(nodes){
- return mermaidChain=mermaidChain.then(()=>renderMermaidNow(nodes)).catch(()=>{})
-}
-async function renderMermaidNow(nodes){
- if(!mermaidLib){
-  await script('mermaid@11.4.1/dist/mermaid.min.js')
-  if(!window.mermaid)throw Error('图表库加载失败，已保留原文')
-  mermaidLib=window.mermaid
-  mermaidLib.initialize({startOnLoad:false,securityLevel:'strict',suppressErrorRendering:true,theme:document.documentElement.classList.contains('dark')?'dark':'default',fontFamily:'inherit',flowchart:{htmlLabels:false,curve:'basis'},sequence:{useMaxWidth:true},gantt:{useMaxWidth:true}})
- }
- for(const el of nodes){
-  if(el.dataset.done||!el.isConnected)continue
-  el.dataset.done='1'
-  const src=(el.textContent||'').trim()
-  if(!src)continue
-  try{
-   const {svg}=await mermaidLib.render('mmd-'+(++mermaidSeq),src)
-   el.innerHTML=svg
-   el.classList.add('mdRendered')
-  }catch(err){
-   el.classList.add('mdFailed')
-   el.innerHTML='<div class=mdError>图表渲染失败，已保留原始描述</div><pre class=mdRaw><code>'+E(src)+'</code></pre>'
-  }
- }
-}
+const legacy=(html,pageNo)=>({kind:'legacy',html,page:pageNo})
 let startAt,elapsed
 function stop(){clearInterval(timer);if(release){release();release=null}}
 function seconds(){meter();return elapsed}
@@ -230,7 +185,7 @@ function repaint(i,anchor){
   else if(anchor.dataset.a)mark='a:'+anchor.dataset.a+(anchor.dataset.key?'|'+anchor.dataset.key:'')
   top=anchor.getBoundingClientRect().top
  }
- if(i!=null){D.index=i;if(q)Atlas.replaceItem(question(i))}
+ if(i!=null){D.index=i;if(q){Atlas.replaceItem(question(i));renderRich($('#view'))}}
  const nq=i!=null?$('#q'+i):null
  if(view&&nq){
   const find=()=>{
@@ -331,8 +286,8 @@ function readCtlHTML(){return btn('朗读 '+(ls.getItem('readRate')||'1')+'x','r
 async function ensureKatex(){
  if(window.katex)return
  if(!katexLoading){
-  let css=document.createElement('link');css.rel='stylesheet';css.href='/vendor/katex/katex.min.css?v=8400';document.head.append(css)
-  katexLoading=localScript('/vendor/katex/katex.min.js?v=8400').catch(()=>{})
+  let css=document.createElement('link');css.rel='stylesheet';css.href='/vendor/katex/katex.min.css?v=__VERSION__';document.head.append(css)
+  katexLoading=localScript('/vendor/katex/katex.min.js?v=__VERSION__').catch(()=>{})
  }
  await katexLoading
 }
@@ -400,65 +355,6 @@ function reflectPrefs(){
 for(let [k,v] of [['skin',ls.theme||'auto'],['layout',ls.mode||'one']])document.querySelectorAll('[data-a^="'+k+':"]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.a===k+':'+v)))
 }
 const plugGraphic='<svg class=p-plug width="84" height="59" viewBox="0 0 84 59" fill="none" aria-hidden="true"><g transform="rotate(-16 43 28)" stroke="#254885" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M0 22h13q8 0 8 8m41 0q0 8 8 8h14"/><path d="M15 22h9v16h-9zM61 22h8v16h-8z" fill="#89aaf3"/><rect x="20" y="17" width="18" height="26" rx="5" fill="#fffbef"/><rect x="48" y="17" width="15" height="26" rx="5" fill="#fffbef"/><path d="M38 25h6m-6 10h6M26 24v12m30-12v12M42 12l3-7m-9 7-3-4m10 40-2 6" /></g></svg>'
-function source(){
-return '<section class="p-panel p-ticket"><div class=p-ticket-top><div><small>STUDY ATLAS　/　API</small><h2>数据连接</h2></div>'+plugGraphic+'</div><div class=p-body><div class=p-field><label>API 地址</label>'+btn(copyShape+'复制','copyURL','p-text','aria-label="复制 API 地址"')+'<code>'+E(base)+'</code></div><div class=p-field><label>应用 Token</label>'+btn(copyShape+'复制','copyToken','p-text','aria-label="复制 Token"')+'<code>sy1_ •••• •••• •••• ••••</code></div><div class=p-live><span id=checkState role=status>'+(navigator.onLine?'已连接 · D1 '+E(H.meta[0].version):'当前离线')+'</span>'+btn(icon(9)+'测试连接','test','p-text')+'</div></div><div class=p-stub>'+btn('更换数据源','switch')+btn('管理连接 '+prefIcon('M6 9l6 6 6-6',15),'manage')+'</div></section>'
-}
-function vaultRows(total){
-let open=drafts.filter(d=>!d.pending).length,pending=drafts.length-open
-return '<div class=p-local>'+row(icon(1)+'<span>已缓存试卷</span><strong>'+total+' 份</strong>')+btn('清除缓存','clean','p-text',total?'':'disabled')+'</div><div class=p-local>'+row(icon(2)+'<span>作答草稿</span><strong>'+open+' 份</strong>')+'<small>待提交 '+pending+' 份</small></div>'+drafts.map(d=>{let p=H.papers.find(x=>x.p===d.p&&x.v===d.v);return '<div class=p-draft><span>'+E(p?.title||d.p)+' <small>v'+d.v+(d.pending?' · 待提交':' · '+progress(d)+' / '+d.answers.length+' 题')+'</small></span>'+(p?btn('继续作答 →','start:'+d.p,'p-text'):btn('导出旧稿','draft:'+d.id,'p-text'))+'</div>'}).join('')
-}
-async function settings(){
-let cached=(await local('getAll','p:')).length
-return {kind:'preferences',theme:ls.theme||'auto',layout:ls.mode||'one',connection:source(),audio:audioPanel6(),ai:aiPanel(),vault:vaultRows(cached)}
-
-}
-
-function download(obj){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}));a.download='study-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-async function backup(){
- const {tables,version,data}=await api('backup-manifest')
- const out={backup_version:2,schema_version:'6.2',application_version:version,created_at:new Date().toISOString(),counts:{},data:{}}
- for(const t of tables){
-  const a=out.data[t]=data[t];if(a.length<16){out.counts[t]=a.length;continue}
-  while(true){
-    let r
-    try{r=await api('export?table='+t+'&offset='+a.length)}
-    catch(e){if(e.status!==429)throw e;await new Promise(resolve=>setTimeout(resolve,61000));r=await api('export?table='+t+'&offset='+a.length)}
-    a.push(...r);if(r.length<100)break
-  }
-  out.counts[t]=a.length
- }
- const payload=JSON.stringify(out.data)
- out.sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload))),x=>x.toString(16).padStart(2,'0')).join('')
- download(out)
-}
-const routeKey='atlas.ai.route'
-const usesHTTP=()=>ls.getItem(routeKey)==='http'
-function routePicker(){
- return '<div class=routePick role=group aria-label="AI 连接方式">'+['Cloudflare 插件','API 直连'].map((name,i)=>btn(name,'route:'+(i?'http':'plugin'),'','aria-pressed="'+(usesHTTP()===!!i)+'"')).join('')+'</div>'
-}
-function aiPanel(){
- return '<section class="p-panel aiBox">'+split('<h2>AI 接入方式</h2>'+stampLabel('CONNECT / 02'))+routePicker()+'<p id=routeHelp>'+routeText()+'</p>'+row(btn('管理 AI 密钥','keys')+'<a href="/ai/study-atlas/references/api.md" target="_blank" rel=noopener>API 文档 ↗</a>')+'</section>'
-}
-function routeText(){
- return usesHTTP()?'让支持 HTTPS 工具的 AI 使用独立密钥访问 '+E(base)+'/api/ai。请把密钥存入客户端的凭证管理器。':'使用已授权的 Cloudflare 应用访问 D1。无需生成 AI 密钥。'
-}
-function slipHelp(){return usesHTTP()?'发给已配置拾页密钥的 HTTP 客户端。':'发给已连接 Cloudflare 的 AI。'}
-function guide(){
- modal('<h2>让 AI 发卷</h2><p>'+routeText()+'</p><p>在学习桌的出卷便笺中选择接入方式，填写要求，复制指令到已授权的对话。收到核验回执后刷新试卷夹。</p>'+row(btn('知道了','close')+'<a href="/ai/study-atlas/SKILL.md" target="_blank" rel=noopener>使用说明 ↗</a>'))
-}
-async function keyDialog(){
- const state=await api('ai-key')
- modal('<h2>AI 直连凭证</h2><p>接口根地址</p><pre>'+E(base)+'/api/ai</pre><p>'+(state.created?'已启用 · '+date(state.created):'尚未启用')+'</p><p>允许查看所有学科、试卷和作答，发布和修订试卷，维护档案、分类并重判。无法删除试卷、交卷或管理密钥。只有一把有效密钥，切换接入方式不会自动撤销。</p>'+row(btn('关闭','close')+btn(state.created?'重新生成':'生成 AI 密钥',state.created?'keyConfirm:generate':'keyDo:generate','primary')+(state.created?btn('撤销','keyConfirm:revoke','danger'):'')))
-}
-async function keyAction(action,b){
- b.disabled=true
- try{
-  const r=await api('ai-key',{action})
-  if(action==='revoke')return modal('<h2>已撤销</h2><p>旧密钥已失效，网页连接不受影响。</p>'+btn('关闭','close'))
-  modal('<h2>仅显示一次</h2><p>复制到受信任客户端的密钥配置。不要发到聊天、链接或 GitHub。</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id=aiSecret>'+E(r.key)+'</pre>'+row(btn('复制密钥','copyAI','primary')+btn('已保存，关闭','close')))
- }catch(e){b.disabled=false;toast(e.message)}
-}
-document.querySelector('dialog').addEventListener('close',()=>{const k=$('#aiSecret');if(k)k.textContent=''})
 function reset(){leaf=0;filter=kind=query=day=''}
 document.oninput=e=>{if(e.target.hasAttribute('data-blank'))return editBlank(e.target);if(e.target.id==='scope')noteText=e.target.value;if(e.target.id==='query'){query=e.target.value;items()}}
 function items(){
@@ -478,6 +374,9 @@ if(el.dataset.i!=null){let i=+el.dataset.i,r=D.answers[i];if(D.pending)return;r.
 if(id==='wordRange'||id==='wordOrder'){if(id==='wordRange')wordFilter=v;else wordSort=v;wordPage=0;return go(10)}if(id==='reqKind')reqKind=v;if(id==='reqCount')reqCount=v;if(id==='reqNum')reqNum=v;if(id==='reqSub')reqSub=v;if(id==='sub'){sub=v;reqSub=v;reset();await go(page===9?2:page)}
 if(id==='filter'){filter=v;leaf=0;await go(page)}if(id==='kind'){kind=v;items()}if(id==='day'){day=v;items()}
 if(id==='theme'){ls.theme=v;theme()}if(id==='mode')ls.mode=v})
+// Only these actions belong to the exam page beyond the shared dispatcher.
+const examActions=new Set(['jump','mode','nextTodo','readRate','autoRead','flag','unknown','guessed','clear','doubt'])
+function reportUnhandled(a){console.warn('[atlas] unhandled action: '+a)}
 document.onclick=e=>{let b=e.target.closest('[data-a]');if(!b||busy)return;if(b.dataset.a==='copy')e.preventDefault()
 run(async()=>{let [a,v]=b.dataset.a.split(':'),i=+v
 if(a.startsWith('vx'))return voiceAction6(a,i,b)
@@ -567,7 +466,7 @@ if(a==='more'){
 }
 if(a==='answerSheet'){if(typeof scratchClose==='function')scratchClose();const ex=$('.exam');if(!ex)return;ex.classList.toggle('sheetOn');document.documentElement.classList.toggle('sheetOpen',ex.classList.contains('sheetOn'));return}
 if(a==='answerClose'){$('.exam')?.classList.remove('sheetOn');document.documentElement.classList.remove('sheetOpen');return}
-if(page!==8)return
+if(page!==8)return reportUnhandled(a)
 if(a==='risk'){$('dialog').close();return examGo(i)}
 
 if(a==='jump'||a==='mode'){endExamSound6()
@@ -586,6 +485,7 @@ if(D.pending)return
 if(a==='nextTodo'){const n=nextUnanswered();if(n<0)return toast('所有题目都已作答');return examGo(n)}
 if(a==='readRate'){const rates=['0.8','1','1.2','1.5'],cur=String(readRate()),nx=rates[(rates.indexOf(cur)+1)%rates.length]||'1';ls.setItem('readRate',nx);b.textContent='朗读 '+nx+'x';return}
 if(a==='autoRead'){const on=ls.getItem('autoRead')==='1';ls.setItem('autoRead',on?'':'1');b.textContent=on?'自动朗读：关':'自动朗读：开';if(on)stopSound();else{autoReadIdx=null;readCurrent()}return}
+if(!examActions.has(a))return reportUnhandled(a)
 let r=D.answers[i];if(a==='flag')r.flag=!r.flag
 if(a==='unknown'||a==='guessed'){r.c=r.c===a?'unmarked':a;if(r.c==='unknown'&&r.x.length){r.x=[];toast('已清空所选答案')}}
 if(a==='clear'){r.c='unmarked';r.x=[]}
@@ -888,7 +788,7 @@ async function historyView(reuse=false){
 async function directory(){
  const n=page,seq=renderId
  let rows=n===6?[]:await(cache['dir'+n]??=api(n===3?'mistakes':'catalog').catch(e=>{delete cache['dir'+n];throw e}))
- if(seq!==renderId)return ''
+ if(seq!==renderId)return legacy('',2)
  if(n===4)cache.dir4=rows
  const info=n===3?'先打开一门学科，查看答错、猜测、不会和漏答的题目。':n===4?'先选学科，再按章节或自定分组浏览知识点。':'在这里定义每门课的学习范围、进度和复习目标。AI 出卷时可以读取这些信息。'
  $('#tools').innerHTML='<small>'+info+'</small>'
@@ -911,7 +811,7 @@ async function mastery(reuse=false){
  if(!sub)return directory()
  const seq=renderId
  const catalog=await(cache.dir4??=api('catalog'));cache.dir4=catalog;const cats=catalog.filter(x=>x.s===sub)
- if(seq!==renderId)return ''
+ if(seq!==renderId)return legacy('',4)
  if(!reuse)$('#tools').innerHTML=row(search('搜索知识点')+choose('filter',[['','所有分类'],...cats.map(c=>[c.category,c.category+' · '+c.n])],filter))
  const rows=await shelf('mastery')
  return {kind:'mastery',rows}
@@ -921,7 +821,7 @@ async function teaching(){
  const x=H.subjects.find(t=>t.s===sub),tasks=await shelf('tasks')
  return {kind:'course',course:x,index:H.subjects.indexOf(x),tasks:tasks.map(task).join('')}
 }
-async function stats(){return insights()}
+async function stats(){return legacy(insights(),5)}
 function exam(){
  endExamSound6()
  const i=D.index,one=D.mode==='one',offset=one?i:Math.floor(i/10)*10
@@ -946,7 +846,7 @@ function redrawExam(jump=false){
 async function result(){
  const id=currentId,seq=renderId
  const {a,doc,rows,changes}=await(cache['result/'+id]??=api('result?id='+id).catch(e=>{delete cache['result/'+id];throw e}))
- if(seq!==renderId)return ''
+ if(seq!==renderId)return legacy('',9)
  cache['result/'+id]={a,doc,rows,changes};const n=t=>rows.filter(r=>answerStatus(r)===t).length
  const labels=['正常答对','正常答错','猜对','猜错','主动不会','漏答']
  $('#tools').innerHTML=split('<strong class=shortTitle>'+E(a.title)+' · v'+a.v+'</strong>'+row(choose('filter',[['','全部题目'],...labels.map(t=>[t,(statusLabel[t]||t)+' '+n(t)])],filter)+btn('返回记录','nav:2')))

@@ -1,6 +1,7 @@
 import { Button } from "./kit/button";
 import { Card } from "./kit/card";
 import { Badge } from "./kit/badge";
+import { Rich } from "./rich";
 import {
   ChevronLeft,
   ChevronRight,
@@ -172,9 +173,7 @@ export function StudyView(m: Study) {
           ].map(([value, label]) => (
             <section key={label}>
               <h3>{label}</h3>
-              <div className="rich" data-md={value || "尚未填写"}>
-                {value || "尚未填写"}
-              </div>
+              <Rich value={value || "尚未填写"} />
             </section>
           ))}
         </Card>

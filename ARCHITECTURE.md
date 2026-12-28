@@ -2,6 +2,16 @@
 
 Vite 编译 ui/index.tsx 和主题样式。scripts/site.mjs 按 web/index.html 的顺序组装兼容脚本为 engine.js，并写入带内容指纹的引用。React 管理导航及已迁移页面，原业务层通过 Atlas.present 传入视图数据，兼容页继续传入 HTML。既有学习调度、IndexedDB 和 API 契约保持不变。完整范围见 [CHECKLIST.md](CHECKLIST.md)。
 
+## 前端边界（10.0 起）
+
+- **唯一入口**：`Atlas.present(el, page)` 只接受对象，`page.kind` 是唯一判别式。未迁移页面用 `{kind:'legacy', html, page}` 显式声明；`Atlas.presentLegacy` 与 `Atlas.legacyPageNames()` 用于审计，`window.__atlasLegacy` 记录已出现的 legacy 页面。
+- **富文本**：`ui/rich.tsx` 先渲染原文，再通过 `window.atlasRich` 复用 `web/js/core/rich.js` 的 Markdown/KaTeX/Mermaid 管线。React 不再让老 JS 直接改写它渲染的 DOM。
+- **考试状态**：模型存在 `ui/exam-store.ts`，`ExamView` 通过 `useSyncExternalStore` 订阅；`Atlas.replaceItem` 只做 patch，不再由模块级可变变量 + `key` 强制重挂载。
+- **外壳**：`display()` 复用同一个 React root，切换页面不再卸载重建导航。
+- **版本号**：源码统一写 `__VERSION__`，由 `scripts/site.mjs` 从 `package.json` 注入；禁止再做 `replaceAll("8400")` 这类字符串替换。
+- **样式归属**：`web/css/**` 属 legacy 页面，`ui/*.css` 属 React UI，加载顺序固定为 legacy 在前。共享类名登记在 `scripts/css-collisions.json`，`npm run check:css`（已并入 `build:web`）拒绝新增冲突。
+- **模块拆分**：`web/js/core/rich.js`（富文本/图表）、`web/js/pages/settings.js`（设置与 AI 面板）已从 `web/js/app.js` 拆出；仍为 classic script，由 `web/index.html` 顺序加载。
+
 ## 以下为 8.4 基线资料
 
 > **当前版本 8.4**　[本次更新](RELEASE-8.4.md)　·　[测试清单](verification/results-8.4.txt)　·　6.x/7.x 资料见 [docs/archive/6.x-7.x](docs/archive/6.x-7.x/)。

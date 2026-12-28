@@ -4,10 +4,12 @@ import { transformSync } from "esbuild";
 import { createHash } from "node:crypto";
 cpSync("web", "dist", { recursive: true, filter: (p) => normalize(p) !== normalize("web/js") });
 const read = (p) => readFileSync(p, "utf8");
+const VERSION = JSON.parse(read("package.json")).version.replace(/\D/g, "") || "0";
+const stamp = (src) => src.replaceAll("__VERSION__", VERSION);
 let html = read("web/index.html");
 let runtime = "";
 html = html.replace(
-  /<script[^>]*src="(\/js\/[^?]+)\?v=\d+"[^>]*><\/script>/g,
+  /<script[^>]*src="(\/js\/[^?]+)\?v=[^"]+"[^>]*><\/script>/g,
   (_, path) => {
     const code = read("web" + path);
     if (path === "/js/boot.js")
@@ -26,8 +28,8 @@ const emit = (name, src) =>
       legalComments: "inline",
     }).code,
   );
-emit("boot.js", read("web/js/boot.js").replaceAll("8400", "10000"));
-emit("assets/engine.js", "'use strict';\n" + runtime);
+emit("boot.js", stamp(read("web/js/boot.js")));
+emit("assets/engine.js", "'use strict';\n" + stamp(runtime));
 const tag = (p) =>
   "/assets/" +
   p +
@@ -38,14 +40,12 @@ const tag = (p) =>
     .slice(0, 12);
 writeFileSync(
   "dist/index.html",
-  html
-    .replaceAll("8400", "10000")
-    .replace(
-      "</head>",
-      `<link rel="stylesheet" href="${tag("matsu.css")}"><script defer src="${tag("studio.js")}"></script><script defer id="atlas-app" src="${tag("engine.js")}"></script></head>`,
-    ),
+  stamp(html).replace(
+    "</head>",
+    `<link rel="stylesheet" href="${tag("matsu.css")}"><script defer src="${tag("studio.js")}"></script><script defer id="atlas-app" src="${tag("engine.js")}"></script></head>`,
+  ),
 );
-writeFileSync("dist/sw.js", read("web/sw.js").replaceAll("8400", "10000"));
+writeFileSync("dist/sw.js", stamp(read("web/sw.js")));
 cpSync("web/js/core/sounds.js", "dist/js/core/sounds.js");
 cpSync(
   "node_modules/markdown-it/dist/markdown-it.min.js",

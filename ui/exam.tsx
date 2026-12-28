@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { Rich } from "./rich";
 import { Button } from "./kit/button";
 import { Badge } from "./kit/badge";
 import { Bookmark, Volume2 } from "lucide-react";
@@ -42,13 +43,6 @@ export type Result = {
   focus: string;
   details: { i: number; html: string }[];
 };
-function Rich({ value }: { value: string }) {
-  return (
-    <div className="rich" data-md={value}>
-      {value}
-    </div>
-  );
-}
 function Voice({ i, id, title }: { i: number; id: string; title: string }) {
   return (
     <button

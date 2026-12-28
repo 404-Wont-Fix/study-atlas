@@ -1,3 +1,4 @@
+/* 新版 UI 样式（外壳与工作区），归属 ui/studio.css。冲突清单见 scripts/css-collisions.json */
 html:root.dark {
   --m-background: #29251e;
   --m-card: #383329;

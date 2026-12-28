@@ -4,24 +4,26 @@ name: 发布部署分支与 Release
 # - pages-web：dist/ 的全部文件
 # - pages-api：编译后的 api/_worker.js + api/index.html
 # - Release：前端/后端两个 zip，说明聚合上次发布以来的全部提交
+# 自动化已手动暂停：push 到 main 不会再触发部署或 Release。
+# 恢复步骤：取消下面 push 段落的注释即可（无需改其他文件）。
 on:
-  push:
-    branches: [main]
-    paths:
-      - "web/**"
-      - "ui/**"
-      - "vite.config.ts"
-      - "tsconfig.json"
-      - "scripts/site.mjs"
-      - "api/**"
-      - "backend/**"
-      - "scripts/build-api.mjs"
-      - "scripts/release-notes.mjs"
-      - "package.json"
-      - "package-lock.json"
-      - "RELEASE-*.md"
-      - "verification/**"
-      - ".github/workflows/publish-deploy-branches.yml"
+  # push:
+  #   branches: [main]
+  #   paths:
+  #     - "web/**"
+  #     - "ui/**"
+  #     - "vite.config.ts"
+  #     - "tsconfig.json"
+  #     - "scripts/site.mjs"
+  #     - "api/**"
+  #     - "backend/**"
+  #     - "scripts/build-api.mjs"
+  #     - "scripts/release-notes.mjs"
+  #     - "package.json"
+  #     - "package-lock.json"
+  #     - "RELEASE-*.md"
+  #     - "verification/**"
+  #     - ".github/workflows/publish-deploy-branches.yml"
   workflow_dispatch:
 
 permissions:

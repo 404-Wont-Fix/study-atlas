@@ -1,3 +1,6 @@
+/* 新版 UI 样式入口（React 外壳与已迁移页面）。归属：ui/ 下的组件。
+   加载顺序固定在本文件之后于 web/css/style.css；刻意复用旧类名，
+   清单见 scripts/css-collisions.json，新增冲突会被构建拒绝。 */
 @import "tailwindcss/theme.css";
 @import "tailwindcss/utilities.css" source(none);
 @source "./";

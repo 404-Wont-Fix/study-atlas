@@ -1265,7 +1265,7 @@ function scratchUnbindKeys(){
 async function scratchFormulaCss(){
  if(scratchKatexCssCache!==null)return scratchKatexCssCache
  try{
-  const res=await fetch('/vendor/katex/katex.min.css?v=8400')
+  const res=await fetch('/vendor/katex/katex.min.css?v=__VERSION__')
   if(!res.ok)throw Error('css')
   let css=await res.text()
   css=css.replace(/url\((['"]?)fonts\//g,'url($1/vendor/katex/fonts/')

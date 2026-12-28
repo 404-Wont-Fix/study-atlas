@@ -45,6 +45,7 @@ import { Button } from "./kit/button";
 import { Input } from "./kit/input";
 import { Badge } from "./kit/badge";
 import { Card } from "./kit/card";
+import { Rich } from "./rich";
 import "./matsu.css";
 import "./studio.css";
 
@@ -373,12 +374,20 @@ function Shell(m: ShellData) {
     </>
   );
 }
-let shellRoot: Root | undefined, pageRoot: Root | undefined;
+let shellRoot: Root | undefined,
+  pageRoot: Root | undefined,
+  shellHost: HTMLElement | undefined;
 function display(el: HTMLElement, content: React.ReactNode) {
   pageRoot?.unmount();
   pageRoot = undefined;
-  shellRoot?.unmount();
-  shellRoot = createRoot(el);
+  if (shellRoot && shellHost !== el) {
+    shellRoot.unmount();
+    shellRoot = undefined;
+  }
+  if (!shellRoot) {
+    shellHost = el;
+    shellRoot = createRoot(el);
+  }
   flushSync(() =>
     shellRoot!.render(
       <>
@@ -649,7 +658,7 @@ function Papers(m: Shelf) {
           {p.note && (
             <details>
               <summary>试卷说明</summary>
-              <div data-md={p.note}>{p.note}</div>
+              <Rich value={p.note} />
             </details>
           )}
           {p.done != null && <progress max={p.n} value={p.done} />}
@@ -739,36 +748,70 @@ function Entries(m: Directory | HistoryList) {
   );
 }
 import { ExamView, Score, type Exam, type Question, type Result } from "./exam";
-let exam: Exam | undefined,
-  version = 0;
-export function replaceItem(q: Question) {
-  if (!exam || !pageRoot) return;
-  exam = {
-    ...exam,
-    questions: exam.questions.map((old) => (old.i === q.i ? q : old)),
-  };
-  flushSync(() => pageRoot!.render(<ExamView key={version} model={exam!} />));
+import { examStore } from "./exam-store";
+import { useSyncExternalStore } from "react";
+type Legacy = { kind: "legacy"; html: string; page?: number | string };
+type Page =
+  | Desk
+  | Shelf
+  | Directory
+  | HistoryList
+  | Plan
+  | Round
+  | Exam
+  | Result
+  | Study
+  | SettingsPage
+  | ToolsPage
+  | Legacy;
+function Frame({ children }: { children: React.ReactNode }) {
+  const quiet = usePrefs((s) => s.quiet);
+  return (
+    <MotionConfig reducedMotion={quiet ? "always" : "user"}>
+      {children}
+    </MotionConfig>
+  );
 }
-export function present(
+function ExamHost() {
+  const model = useSyncExternalStore(
+    examStore.subscribe,
+    examStore.get,
+    examStore.get,
+  );
+  return model ? <ExamView model={model} /> : null;
+}
+const legacyPages = new Set<string>();
+export function legacyPageNames(): string[] {
+  return [...legacyPages];
+}
+export function replaceItem(q: Question) {
+  examStore.patch(q);
+  if (pageRoot) {
+    flushSync(() =>
+      pageRoot!.render(
+        <Frame>
+          <ExamHost />
+        </Frame>,
+      ),
+    );
+  }
+}
+export function presentLegacy(
   el: HTMLElement,
-  m:
-    | Desk
-    | Shelf
-    | Directory
-    | HistoryList
-    | Plan
-    | Round
-    | Exam
-    | Result
-    | Study
-    | SettingsPage
-    | ToolsPage
-    | string,
+  html: string,
+  page?: number | string,
 ) {
-  if (typeof m === "string") {
-    pageRoot?.unmount();
-    pageRoot = undefined;
-    el.innerHTML = m;
+  legacyPages.add(String(page ?? "unknown"));
+  (window as Window & { __atlasLegacy?: string[] }).__atlasLegacy = [
+    ...legacyPages,
+  ];
+  pageRoot?.unmount();
+  pageRoot = undefined;
+  el.innerHTML = html;
+}
+export function present(el: HTMLElement, m: Page) {
+  if (m.kind === "legacy") {
+    presentLegacy(el, m.html, m.page);
     return;
   }
   if (!pageRoot || !el.querySelector(":scope > .mount10")) {
@@ -778,15 +821,11 @@ export function present(
     el.replaceChildren(host);
     pageRoot = createRoot(host);
   }
-  if (m.kind === "exam") {
-    exam = m;
-    version++;
-    flushSync(() => pageRoot!.render(<ExamView key={version} model={m} />));
-    return;
-  }
-  exam = undefined;
+  examStore.set(m.kind === "exam" ? m : undefined);
   const node =
-    m.kind === "preferences" ? (
+    m.kind === "exam" ? (
+      <ExamHost />
+    ) : m.kind === "preferences" ? (
       <Preferences {...m} />
     ) : m.kind === "tools" ? (
       <Tools {...m} />
@@ -810,11 +849,9 @@ export function present(
     );
   flushSync(() =>
     pageRoot!.render(
-      <MotionConfig
-        reducedMotion={usePrefs.getState().quiet ? "always" : "user"}
-      >
+      <Frame>
         {node}
-      </MotionConfig>,
+      </Frame>,
     ),
   );
 }
