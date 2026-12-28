@@ -53,8 +53,8 @@ API 项目继续使用 Pages Functions 高级模式：仓库根目录的 `_worke
 1. 读取 `package.json` 的 `version`，标签为 `v<version>`。
 2. 用 `git archive` 从两个部署快照生成 `study-atlas-<version>-web.zip` 与 `study-atlas-<version>-api.zip`。
 3. `scripts/release-notes.mjs` 聚合**上一个版本标签**到当前提交之间的全部提交说明（标题 + 正文），并附带资源包、部署与数据说明。
-4. 标签不存在时创建 Release；标签已存在且指向当前提交时只更新说明与资源（覆盖同名文件）；版本没变且标签停在旧提交时跳过，并给出提示。
+4. 标签不存在时创建 Release；标签已存在且（a）指向当前提交，或（b）自标签以来没有 `web/`、`api/`、`backend/`、`package*.json`、构建脚本的改动时，刷新说明与资源（覆盖同名 zip）；如果部署内容变了但版本没提升，则跳过并在 Actions 里提示提升版本。
 
 因此发版的唯一动作是：修改 `package.json` 的 `version`（可选地补 `RELEASE-<version>.md` 与 `verification/results-<version>.txt`），然后推送 `main`。需要重发时运行 `workflow_dispatch`。
 
-版本标签示例：`v8.3.0` 对应上一版（静态资源 8304），`v8.4.0` 对应本次数学交互升级。不要手工移动已发布的标签。
+版本标签示例：`v8.3.0` 对应上一版（静态资源 8304），`v8.4.0` 对应本次数学交互升级。标签标记该版本的**部署提交**；之后只改 CI/文档的提交可以刷新 Release 说明与资源，但不会移动标签；有部署改动时必须提升 `version` 才会产生新标签。不要手工移动已发布的标签。

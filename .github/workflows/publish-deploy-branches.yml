@@ -67,7 +67,12 @@ jobs:
           commit=$(git commit-tree "$tree" -m "deploy(web): ${GITHUB_SHA::7}")
           git update-ref refs/heads/pages-web "$commit"
           rm -f "$GIT_INDEX_FILE"
-          git push --force origin refs/heads/pages-web
+          if git rev-parse -q --verify refs/remotes/origin/pages-web >/dev/null \
+             && [ "$(git rev-parse refs/remotes/origin/pages-web^{tree})" = "$tree" ]; then
+            echo "pages-web 内容未变化，跳过推送"
+          else
+            git push --force origin refs/heads/pages-web
+          fi
 
       - name: 发布 pages-api（编译后的 Worker）
         env:
@@ -83,7 +88,12 @@ jobs:
           commit=$(git commit-tree "$tree" -m "deploy(api): ${GITHUB_SHA::7}")
           git update-ref refs/heads/pages-api "$commit"
           rm -f "$GIT_INDEX_FILE"
-          git push --force origin refs/heads/pages-api
+          if git rev-parse -q --verify refs/remotes/origin/pages-api >/dev/null \
+             && [ "$(git rev-parse refs/remotes/origin/pages-api^{tree})" = "$tree" ]; then
+            echo "pages-api 内容未变化，跳过推送"
+          else
+            git push --force origin refs/heads/pages-api
+          fi
 
       - name: 打包前端与后端资源
         run: |
