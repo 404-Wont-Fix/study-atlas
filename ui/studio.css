@@ -764,7 +764,7 @@ body .journal .monthPaper .dateCell.picked {
   color: #242d14;
   border-color: var(--primary-border);
 }
-body:has(.work4, .observatory, dialog[open], .scratchPad) .texture {
+body:has(.work4, .observatory, dialog[open]) .texture {
   display: none;
 }
 @media (max-width: 540px) {

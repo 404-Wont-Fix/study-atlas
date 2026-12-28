@@ -404,7 +404,13 @@ if(a==='locate'){
  const top=$('.receipt .numbers')?.scrollTop||0
  leaf=Math.floor(i/4);await go(9)
  if($('.receipt .numbers'))$('.receipt .numbers').scrollTop=top
- $('#r'+r.i)?.scrollIntoView({block:'start'});return
+ const view=$('#view'),target=$('#r'+r.i)
+ if(view&&target){
+  const studio=$('.studio');if(studio)studio.scrollTop=0
+  const y=view.scrollTop+target.getBoundingClientRect().top-view.getBoundingClientRect().top-10
+  view.scrollTop=Math.max(0,Math.min(y,view.scrollHeight-view.clientHeight))
+ }
+ return
 }
 if(a==='draftlist'){if(selected(drafts).some(d=>!H.papers.some(p=>p.p===d.p&&p.v===d.v)))return go(7);reset();filter='draft';return go(1)}
 
@@ -469,18 +475,19 @@ if(a==='answerClose'){$('.exam')?.classList.remove('sheetOn');document.documentE
 if(page!==8)return reportUnhandled(a)
 if(a==='risk'){$('dialog').close();return examGo(i)}
 
-if(a==='jump'||a==='mode'){endExamSound6()
- if(a==='jump')D.index=i
- else{
-  if(D.mode==='all'){
-   const top=$('#view').getBoundingClientRect().top
-   const visible=[...document.querySelectorAll('.question')].find(x=>x.getBoundingClientRect().bottom>top+40)
-   if(visible)D.index=+visible.id.slice(1)
+ if(a==='jump'||a==='mode'){endExamSound6()
+  if(a==='jump')D.index=i
+  else{
+   if(D.mode==='all'){
+    const top=$('#view').getBoundingClientRect().top
+    const visible=[...document.querySelectorAll('.question')].find(x=>x.getBoundingClientRect().bottom>top+40)
+    if(visible)D.index=+visible.id.slice(1)
+   }
+   D.mode=D.mode==='one'?'all':'one'
   }
-  D.mode=D.mode==='one'?'all':'one'
+  if(window.MathPad)MathPad.onQuestionChange(D.index)
+  return redrawExam(D.mode==='all')
  }
- return redrawExam(D.mode==='all')
-}
 if(D.pending)return
 if(a==='nextTodo'){const n=nextUnanswered();if(n<0)return toast('所有题目都已作答');return examGo(n)}
 if(a==='readRate'){const rates=['0.8','1','1.2','1.5'],cur=String(readRate()),nx=rates[(rates.indexOf(cur)+1)%rates.length]||'1';ls.setItem('readRate',nx);b.textContent='朗读 '+nx+'x';return}
@@ -865,7 +872,7 @@ async function editAction(a,v,i,b){
  if(a==='catalog'){sub='';reset();return go(page)}
  if(a==='openSubject'){reset();sub=H.subjects[i].s;return go(page)}
  if(a==='newSubject'||a==='editSubject')return subjectForm(a==='newSubject'?null:H.subjects.find(x=>x.s===sub))
- if(a==='turnExam'){endExamSound6();D.index=i*(D.mode==='one'?1:10);return redrawExam()}
+ if(a==='turnExam'){endExamSound6();D.index=i*(D.mode==='one'?1:10);if(window.MathPad)MathPad.onQuestionChange(D.index);return redrawExam()}
  if(a==='classify'){
   const x=cache.mastery[i]
   return modal('<h2>知识点归类</h2><p>'+E(x.k)+'</p><input id=category maxlength=48 list=cats placeholder="选择或输入章节，留空取消归类" value="'+E(x.category)+'"><datalist id=cats>'+cache.dir4.filter(r=>r.s===x.s).map(r=>'<option value="'+E(r.category)+'">').join('')+'</datalist>'+split(btn('取消','close')+btn('保存分类','setCategory:'+i,'primary')))

@@ -104,7 +104,7 @@ article,.card,dialog{border-radius:12px}.paper{border-top:9px solid var(--folder
 @media(forced-colors:active){.numberRail i{background:ButtonText}.exam .side .numbers button.now{outline:2px solid Highlight;outline-offset:-3px}}
 
 /* Chapter index and paper well */
-.studio{display:grid;grid-template-columns:190px minmax(0,1fr);height:100dvh;overflow:hidden;--wash:color-mix(in srgb,var(--ink) 5%,var(--card));--edge:clamp(16px,2.5vw,54px);line-height:1.5}
+.studio{display:grid;grid-template-columns:190px minmax(0,1fr);height:100dvh;overflow:clip;--wash:color-mix(in srgb,var(--ink) 5%,var(--card));--edge:clamp(16px,2.5vw,54px);line-height:1.5}
 html:has(.studio) body,html:has(.studio){height:100%;overflow:hidden;overscroll-behavior:none}
 .studio * ,dialog{scrollbar-color:color-mix(in srgb,var(--accent) 45%,transparent) transparent;scrollbar-width:thin}
 .studio :is(.numbers,nav){scrollbar-width:none}

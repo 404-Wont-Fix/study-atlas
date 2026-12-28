@@ -247,6 +247,13 @@
       if (blank) {
         activeBlank.i = +blank.dataset.blank
         activeBlank.j = +blank.dataset.slot
+        if (mpOpen && mpMode === 'answer' && mpTarget && mpTarget.q !== activeBlank.i) {
+          stashCurrent()
+          mpTarget = {q: activeBlank.i, slot: activeBlank.j}
+          mpStash = mpStashMap.get(stashKeyFor('answer', '', mpTarget)) || ''
+          applyValue(mpStash)
+          updateTargetLabel()
+        }
       }
     })
     document.addEventListener('click', ev => {
