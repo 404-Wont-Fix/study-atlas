@@ -1,0 +1,106 @@
+/* Desk almanac */
+.studio .miniDate{display:flex;align-items:center;border:1px dashed var(--soft);gap:10px;padding:5px 12px;border-radius:6px;font-size:13px}
+.miniDate span{color:var(--accent)}
+.studio .indexRail nav button:nth-child(n){margin-top:0;min-height:36px;padding-block:8px}
+.journal,.toolShelf{max-width:1300px;margin:0 auto;animation:unfold .22s both}
+.journal{display:grid;grid-template-columns:minmax(420px,1fr) minmax(310px,32%);gap:clamp(14px,2vw,28px);align-items:start}
+.monthPaper,.dayNote,.goalTicket,.toolCard{border:1px solid var(--line);background:var(--card);border-radius:12px;box-shadow:0 3px 0 var(--line)}
+.monthPaper{padding:clamp(12px,1.6vw,25px);border-top:5px solid var(--hot);background-image:linear-gradient(90deg,transparent 49.9%,var(--rule) 50%,transparent 50.15%)}
+.monthPaper h2{font:700 clamp(22px,2.5vw,37px) Georgia;margin:0 6px;font-variant-numeric:tabular-nums}
+.monthPaper h2 i{color:var(--accent);font-weight:400}
+.monthPaper .calArrow{background:none;border:0;padding:6px;font:22px Georgia}
+.calStats,.week,.dates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.calStats{grid-template-columns:repeat(4,1fr);margin:14px 0;padding:10px 0;border-block:1px dashed var(--line);font-size:12px;color:var(--soft)}
+.calStats strong{font:700 24px Georgia;color:var(--ink);margin:0 5px}
+.week{text-align:center;margin:7px 0;color:var(--soft);font:12px monospace}
+.monthPaper .dateCell{position:relative;display:block;min-width:0;height:clamp(47px,calc((100dvh - 380px)/6),99px);padding:0;border:1px solid var(--line);border-radius:7px;background:transparent;text-align:left}
+.dateCell b{position:absolute;top:5px;left:8px;font:600 clamp(15px,1.3vw,22px) Georgia}
+.dateCell em{position:absolute;bottom:6px;right:7px;color:var(--accent);border:1.6px solid currentColor;transform:rotate(-10deg);font:700 14px/1.25 serif;border-radius:50%;padding:2px 4px}
+.dateCell.makeup em{border-radius:3px;color:var(--soft)}
+.dateCell i{position:absolute;right:3px;top:1px;font:700 11px/1.6 sans-serif;background:var(--slip);padding-inline:2px;color:var(--ink)}
+.dateCell span{position:absolute;left:5%;bottom:2px;height:3px;border-radius:2px;background:var(--hot)}
+.monthPaper .dateCell.isToday b{color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+.monthPaper .dateCell.future{color:var(--soft);border-style:dashed}
+.monthPaper .dateCell.picked,.typeGrid .picked{box-shadow:inset 0 0 0 2px var(--accent);background:var(--tint)}
+.monthPaper>small{display:block;margin-top:12px;color:var(--soft)}
+.journal .dayColumn{display:grid;gap:18px;min-width:0}
+.goalTicket,.dayNote{padding:clamp(14px,1.65vw,26px)}
+.goalTicket{position:relative;background:var(--slip);transform:rotate(.65deg);border-bottom:2px dashed var(--soft)}
+.goalTicket strong{display:block;font:700 clamp(24px,2.2vw,42px)/1.6 Georgia,serif;margin:3px 0 8px}
+.dayNote{background-image:repeating-linear-gradient(transparent 0 31px,var(--rule) 31px 32px);max-height:calc(100dvh - 390px);min-height:220px;overflow:auto}
+.dayNote h3{font:600 30px Georgia;margin:12px 0;color:var(--accent)}
+.dayNote>.split{line-height:2;font-size:14px}
+.dayNote>small{display:block;margin:14px 0}
+.planList>.split{padding-block:10px;border-bottom:1px dotted var(--line)}
+.planList>.split>span{max-width:55%}
+/* Tool drawer */
+.bin{display:grid;grid-template-columns:98px repeat(3,minmax(0,1fr));gap:16px;margin-block:18px}
+.bin h3{border-top:2px solid var(--ink);margin:0;padding-top:10px;font-size:15px}
+.bin:last-of-type{grid-template-columns:98px repeat(2,minmax(0,1fr))}
+.toolShelf .toolCard{position:relative;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;align-items:start;padding:20px;min-height:clamp(135px,21vh,215px);overflow:hidden;isolation:isolate;transition:transform .2s,box-shadow .2s}
+.toolCard b{font-size:clamp(18px,1.7vw,25px);letter-spacing:.02em}
+.toolCard small{align-self:stretch;font:12px ui-monospace,monospace;align-content:start;flex:1}
+.toolCard span{font-size:13px;white-space:normal}
+.toolCard i{position:absolute;top:10%;right:8%;font:italic 700 clamp(32px,4vw,64px) Georgia;transform:rotate(-8deg);z-index:-1;color:var(--accent);transition:transform .3s}
+.toolShelf .toolCard:hover{transform:translateY(-3px);box-shadow:0 6px var(--line)}
+.toolCard:hover i{transform:rotate(0) scale(1.08)}
+.toolShelf .kit0{background:var(--slip);border-radius:4px;transform:rotate(-.6deg)}
+.toolShelf .kit1{background:#273d35;color:#fff8dc;border-radius:16px 16px 16px 3px}
+.toolShelf .kit1 i{color:#ffc37f}
+.toolShelf .kit2,.toolShelf .kit7{background:repeating-linear-gradient(transparent 0 26px,var(--rule) 26px 27px),var(--card);border-left:5px double var(--hot)}
+.toolShelf .kit3 i{font-size:32px;letter-spacing:3px;transform:scaleY(1.5);top:18%}
+.toolShelf .kit4{background:var(--tint);border:2px dotted var(--accent)}
+.toolShelf .kit5{border-radius:3px 36px 3px 3px}
+.toolShelf .kit6 i{background:repeating-linear-gradient(120deg,#363934 0 5px,#45493e 5px 10px);color:transparent;height:35px;width:35%;transform:rotate(-4deg)}
+.toolShelf .kit7 i{top:25%}
+dialog:has(.toolRoom){width:min(960px,96vw);max-height:94dvh;padding:0;animation:unfold .22s both}
+.toolRoom{padding:0 24px 12px}
+.toolRoom>.split:first-child{position:sticky;top:0;background:var(--card);z-index:3;padding:15px 0;border-bottom:1px dashed var(--line);font-size:20px}
+.toolRoom .row,.wordControls,.quick,.voiceLine{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-block:10px}
+.toolRoom #bench{padding-top:12px}
+.toolRoom #soundStatus{position:sticky;bottom:0;background:var(--card);min-height:1.5em;color:var(--accent);font-size:14px}
+.board{display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:22px}
+.typeGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(65px,1fr));gap:5px;margin:5px 0}
+.typeGrid .typeTile,.segments .segment{display:flex;flex-direction:column;align-items:center;padding:5px;gap:1px}
+.typeTile b,.segment b{font:700 22px Georgia,serif}
+.typeTile small,.segment small{font-size:12px;color:var(--soft)}
+#soundDetail{background:var(--slip);padding:20px;border-radius:4px;align-self:start;position:sticky;top:65px}
+#soundDetail h2,#lesson h2{font:700 34px Georgia;overflow-wrap:anywhere}
+#soundDetail .link{font-size:20px;color:var(--accent)}
+.toolRoom .playing,.toolRoom .tracking{background:var(--tint);box-shadow:inset 0 -4px var(--hot);color:var(--ink);animation:pulseInk .7s alternate infinite}
+.segments{display:flex;gap:8px;flex-wrap:wrap;padding:22px 0}
+.segments .segment{min-width:55px;padding:14px}
+.segment b{font-size:32px}.segment small{font-size:17px}
+.toolRoom textarea,#voices{width:100%;max-width:100%;margin-block:12px;padding:10px}
+#pronWord{flex:1;min-width:120px}
+.testRoom{max-width:610px;margin:18px auto;padding:15px 0;text-align:center}
+.testRoom h2{font-size:clamp(24px,3vw,36px)}
+.testRoom .row{justify-content:center}
+.quizOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-block:18px}
+.quizOptions button{min-height:58px;font-size:18px;white-space:normal}
+.quizOptions input{min-width:0}
+#answerNote,.wordBody{animation:unfold .22s both}
+#historySkills .split{border-bottom:1px dashed var(--line);padding:8px}
+.ledgerItem{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:9px}
+.ledgerItem details{min-width:0}
+.wordControls select,.wordControls button,.quick button{font-size:13px;padding:5px 8px}
+.wordControls select{min-width:0;max-width:38%}
+.wordTicket .quick{justify-content:center;border-top:1px dashed var(--line);margin:0;padding-top:8px}
+.wordTicket .wordBody{min-height:clamp(270px,calc(100dvh - 445px),455px)}
+.wordTicket:has(.gapLetter){border-top-color:var(--accent)}
+.wordBody .row{justify-content:center}
+.seal{animation:stampIn .42s both}
+@keyframes stampIn{from{transform:rotate(-30deg) scale(2);opacity:0}70%{transform:rotate(-8deg) scale(.92)}}
+@keyframes unfold{from{transform:translateY(5px);opacity:.45}to{transform:translateY(0);opacity:1}}
+@keyframes pulseInk{to{box-shadow:inset 0 -2px var(--hot),0 0 0 3px var(--tint)}}
+@media(max-height:740px){.studio .indexRail nav button:nth-child(n){padding-block:5px;min-height:32px}.calStats{margin:5px 0}.monthPaper{padding:12px}.toolCard i{font-size:32px}.toolShelf .toolCard{padding:12px}.bin{margin-block:12px}}
+@media(max-width:1050px){.journal{grid-template-columns:minmax(0,1fr) 280px;gap:12px}.bin,.bin:last-of-type{grid-template-columns:repeat(3,minmax(0,1fr))}.bin h3{grid-column:1/-1}.toolCard i{font-size:31px}}
+@media(max-width:800px){
+ .journal,.board{grid-template-columns:1fr}.monthPaper{padding:10px}.monthPaper .row{gap:2px}.monthPaper h2{font-size:19px}.week,.dates{gap:2px}
+ .dateCell b{top:3px;left:4px}.dateCell em{font-size:11px;right:2px;bottom:4px}.calStats strong{display:block;margin:0;font-size:20px}.dayNote{max-height:none}
+ .bin,.bin:last-of-type{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.bin h3{grid-column:1/-1}.toolShelf .toolCard{min-height:155px;padding:12px}
+ .toolCard i,.toolShelf .kit3 i{top:22%;font-size:28px}.toolRoom{padding:0 14px 12px}.toolRoom>.split:first-child{font-size:17px}.board{gap:8px}
+ #soundDetail{position:static;grid-row:1;padding:12px}#soundDetail h2{font-size:22px;margin:8px 0}#soundDetail p{margin:5px 0}.miniDate b{display:none}
+ .studio .miniDate{padding:3px 6px}.screen0 .deskHead .addSubject{font-size:12px;padding:4px}.toolRoom .segment{padding:8px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
