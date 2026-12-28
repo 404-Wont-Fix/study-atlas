@@ -11,7 +11,7 @@ let ok=await test(process.execPath,['--check','api/_worker.js'])
 const files=readdirSync('tests')
 for(const f of files.filter(x=>x.endsWith('.mjs')&&x!=='fixture.mjs'))if(!await test(process.execPath,['tests/'+f]))ok=false
 if(!process.argv.includes('--node')){
- const browser=files.filter(x=>/^(phase.*-ui|atelier|rail|rail-touch|typewriter|journey|smoke-ui|phase8-.*|practice-ui)\.py$/.test(x))
+ const browser=files.filter(x=>/^(layout9|desktop9|mathpad|scratch|phase.*-ui|atelier|rail|rail-touch|typewriter|journey|smoke-ui|phase8-.*|practice-ui)\.py$/.test(x))
  for(const x of browser)if(!await test(process.env.PYTHON||'python',['tests/'+x]))ok=false
 }
 if(!ok)process.exitCode=1

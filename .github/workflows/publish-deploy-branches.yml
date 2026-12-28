@@ -9,6 +9,9 @@ on:
     branches: [main]
     paths:
       - "web/**"
+      - "frontend/**"
+      - "vite.config.ts"
+      - "tsconfig.json"
       - "api/**"
       - "backend/**"
       - "scripts/build-api.mjs"
@@ -45,8 +48,8 @@ jobs:
       - name: 安装依赖
         run: npm ci
 
-      - name: 构建 API Worker
-        run: npm run build:api
+      - name: 构建网页与 API Worker
+        run: npm run build
 
       - name: 配置提交身份
         run: |

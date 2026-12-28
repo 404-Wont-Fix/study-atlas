@@ -29,7 +29,7 @@ async function api(path,data){try{return await request(base,token,path,data)}cat
 function connect(msg=''){
 if(typeof scratchDiscard==='function')scratchDiscard()
 $('dialog').close();stop();H=null;cache={};page=0;epoch++;reset();sub=''
-root.innerHTML='<div class=auth><section class="card box"><div class="cover f1">'+spine+brand+'<div class=coverart>'+motif('ds',1)+motif('math',2)+'</div><div><small class=mono>PERSONAL EDITION　/　01</small><h1>个人学习手册</h1></div></div><form id=connect><h2>连接学习数据</h2><p class=muted>验证后保存在本机，下次自动连接。</p><label>API URL<input id=source required type=url value="'+E(base)+'" autocomplete=off></label><label>应用 Token<input id=pass required type=password autocomplete=off placeholder="sy1_ 开头的拾页 Token"></label><p id=hint>'+E(msg)+'</p><button class=primary>验证并保存 '+icon(10)+'</button><p><small>仅限自己的设备。请勿填写 Cloudflare API Token。</small></p>'+ (token?btn('返回已保存的连接','retry')+btn('清除本机连接','logout'):'')+'<a href="/ai/" target="_blank" rel=noopener>AI 使用目录 ↗</a></form></section></div>'
+Shiye.connect(root,base,msg,!!token)
 }
 document.onsubmit=e=>{e.preventDefault();if(e.target.id!=='connect')return;run(async()=>{const b=$('#connect .primary');b.disabled=true;$('#hint').textContent='正在验证…'
 try{let url=normalize($('#source').value),key=$('#pass').value.trim()
@@ -47,33 +47,16 @@ while(H.papers.length>100&&H.papers.length%100===1){H.papers.pop();let next=awai
 flushStudy();stamp=Date.now();if(resume&&await resumeDesk())return;await go(page===8?1:page)
 }
 const selected=a=>a.filter(x=>!sub||x.s===sub),subject=s=>H.subjects.find(x=>x.s===s)?.name||s,ds=p=>drafts.find(x=>x.p===p.p&&x.v===p.v),count=p=>H.counts.find(x=>x.p===p.p&&x.v===p.v),complete=r=>(r.x.length&&r.x.every(v=>v.trim()))||r.c==='unknown',progress=d=>d.answers.filter(complete).length
-const mark='<svg width="43" height="44" viewBox="0 0 44 44" aria-hidden="true"><path fill="#fc542e" d="M3 11 29 2v31L3 42z"/><path fill="#ff9678" d="m9 8 30 4v29L9 37z"/><path fill="#ff542e" d="M9 8h22l10 10v19H9z"/><path fill="#972e1e" d="M31 8v10h10z"/><path stroke="#fff8dd" stroke-width="2.6" d="M15 19h10m-10 6h19m-19 6h12"/></svg>'
-const brand='<div class=brand>'+mark+'拾页<span>STUDY<br>ATLAS</span></div>'
-
-const dateNow=new Date(),folio=()=>'<div class=folio><b>'+String(dateNow.getMonth()+1).padStart(2,'0')+' / '+String(dateNow.getDate()).padStart(2,'0')+'</b>　星期'+'日一二三四五六'[dateNow.getDay()]+'</div>'
-const motif=(s,i)=>{
-let k=({en:0,ds:1,math:2,cs:3})[s]??4
-let paths=[
-'<text x="8" y="76" font-family="Georgia,serif" font-size="83" font-style="italic" fill="currentColor">Aa</text><path d="M9 83Q52 74 104 85" stroke-width="3" fill="none" stroke="currentColor"/><path d="m91 17 6 7 13-19" stroke="currentColor" stroke-width="4" fill="none"/>',
-'<g stroke="currentColor" stroke-width="3" fill="none"><path d="M54 15 23 49 9 82M23 49l21 32m10-66 34 34 20 31M88 49 74 80"/><circle cx="54" cy="15" r="11" fill="currentColor"/><circle cx="23" cy="49" r="10" fill="var(--folder)"/><circle cx="88" cy="49" r="10" fill="currentColor"/><circle cx="9" cy="82" r="7" fill="currentColor"/><circle cx="44" cy="82" r="8" fill="var(--folder)"/><circle cx="74" cy="82" r="8" fill="var(--folder)"/><circle cx="108" cy="82" r="7" fill="currentColor"/></g>',
-'<g fill="none" stroke="currentColor"><path d="M4 54H114l-7-5m7 5-7 5M32 94V7l-5 6m5-6 5 6" stroke-width="2"/><path d="M2 77Q19 93 38 52T78 42 115 23" stroke-width="4"/><path d="M48 34v19m8-28v29m8-30v30m8-22v22m8-10v10" stroke-width="3" opacity=".6"/></g><circle cx="61" cy="23" r="5" fill="currentColor"/>',
-'<g transform="rotate(-8 60 52)" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><rect x="9" y="10" width="98" height="66" rx="9" fill="currentColor"/><rect x="9" y="5" width="98" height="65" rx="9" fill="var(--folder)"/><path d="M9 21h97M26 32l13 11-13 10m21 0h22M57 76v12m-24 0h49" fill="none"/><circle cx="20" cy="13" r="1.5"/><circle cx="28" cy="13" r="1.5"/></g>'
-]
-return '<svg class=motif viewBox="0 0 120 100" aria-hidden="true">'+(k===4?'<g stroke="currentColor" fill="none" stroke-width="3"><path d="M15 22Q38 12 58 26Q80 12 103 22V82Q81 72 58 87Q36 72 15 82Z M58 26V87 M75 18V52L82 45L89 51V18"/></g>':paths[k])+'</svg>'}
 const clipArt='<svg class=clip viewBox="0 0 52 96" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M38 35V20C38-2 9-2 9 20v52c0 25 35 25 35 0V32c0-17-23-17-23 0v36c0 8 11 8 11 0V40" stroke="#24201e36" stroke-width="6" transform="translate(1 2)"/><path d="M38 35V20C38-2 9-2 9 20v52c0 25 35 25 35 0V32c0-17-23-17-23 0v36c0 8 11 8 11 0V40" stroke="#ec4c2c" stroke-width="4"/></svg>'
-const spine='<div class=spine></div>'
-function folder(s,i){
-let ps=H.papers.filter(x=>x.s===s.s),n=ps.filter(x=>!count(x)||ds(x)).length
-return btn('<small>NO. '+String(i+1).padStart(2,'0')+'</small><b>'+E(s.name)+'</b><span>'+(n?n+' 套待完成':ps.length?'已完成 '+ps.length+' 套':'尚未发卷')+'</span>'+motif(s.s,i),'subject:'+i,'folder f'+i%4+(sub===s.s?' picked':''),'aria-pressed="'+(sub===s.s)+'"')
-}
 let noteText='';let reqKind='综合复习',reqCount='10',reqSub='',reqNum='1'
 function slip(){
 return '<section class=slip>'+clipArt+'<small class=mono>REQUEST　/　01</small><h2>出卷便笺</h2>'+routePicker()+'<label>学科 '+choose('reqSub',H.subjects.map(x=>[x.s,x.name]),sub||reqSub)+'</label><label>训练方向 '+choose('reqKind',['综合复习','填空练习','混合题型','专项强化','错题复测','阶段测验'].map(x=>[x,x]),reqKind)+'</label><label>数量 '+row(choose('reqNum',[1,2,3,4,5].map(x=>[x,x+' 套']),reqNum)+choose('reqCount',[5,8,10,15,20,30,50,80,100,150,200,300,400].map(x=>[x,x+' 题 / 套']),reqCount))+'</label><textarea id=scope rows=2 maxlength=1200 placeholder="补充范围，例如只考前两课，不加新词">'+E(noteText)+'</textarea>'+btn('复制出卷指令 '+icon(10),'request','primary')+'<small id=slipHelp>'+slipHelp()+'</small></section>'
 }
-function paperCard(p){
-let d=ds(p),c=count(p),i=H.subjects.findIndex(x=>x.s===p.s)
-return '<article class="paper f'+i%4+'">'+split('<b>'+E(subject(p.s))+'</b><small>'+E(p.p)+'　v'+p.v+'</small>')+'<h3>'+E(p.title)+'</h3><small>'+E(p.type)+'　/　'+p.n+' 题　/　'+p.total+' 分<br>'+date(p.created)+'</small>'+rich(p.note)+(d?bar(progress(d)*100/p.n):'')+'<div class=tear>'+split('<small>'+(d?(d.pending?'等待重试':'已答 '+progress(d)+' / '+p.n):c?'已完成 · '+c.times+' 次':'待完成')+'</small>'+row(btn(trash+'删除','remove:'+H.papers.indexOf(p),'removePaper')+(c?btn('历史','past:'+p.p,'link'):'')+btn(d?'继续答题':c?'再做一次':'开始答题','start:'+p.p,'primary')))+'</div></article>'}
-
+function present(view,content){
+ if(content?.kind)Shiye.collection(view,content)
+ else if(page===0){view.replaceChildren();Shiye.home(view,content)}
+ else view.innerHTML=content
+}
 async function go(n){
  document.documentElement.classList.remove('sheetOpen')
  if(n!==8&&window.MathPad)MathPad.close({silent:true})
@@ -98,7 +81,7 @@ async function go(n){
   const fn=[dashboard,papers,historyView,errors,mastery,stats,teaching,settings,exam,result,wordDesk,studyTools,calendar][n]
   const html=await Promise.race([fn(),new Promise((_,no)=>{timer=setTimeout(()=>no(Error('页面加载时间过长，请重试')),12000)})])
   if(seq!==epoch)return
-  view.innerHTML=html
+  present(view,html)
   view.scrollTop=0
   renderRich()
   if(n===8){tick();previewAllBlanks(view);if(D)maybeAutoRead(D.index)}
@@ -493,7 +476,7 @@ function items(){
   const pos=$('#query')?.selectionStart,focused=document.activeElement?.id==='query'
   const html=await ({1:papers,2:historyView,3:errors,4:mastery,9:result})[page](true)
   if(seq!==renderId)return
-  view.innerHTML=html;view.scrollTop=0;renderRich()
+  present(view,html);view.scrollTop=0;renderRich()
   if(focused&&$('#query')&&document.activeElement!==$('#query')){$('#query').focus();$('#query').setSelectionRange(pos,pos)}
  }),180)
 }
@@ -520,7 +503,7 @@ if(a==='copyProof'||a==='confirmRemoval')return
 if(a==='fold'){
  const mini=$('.studio').classList.toggle('mini')
  ls.setItem('desk.nav',mini?'mini':'full')
- b.title=mini?'展开目录':'收起目录';b.setAttribute('aria-label',b.title);b.setAttribute('aria-expanded',String(!mini));b.textContent=mini?'»':'‹　收起目录'
+ b.title=mini?'展开目录':'收起目录';b.setAttribute('aria-label',b.title);b.setAttribute('aria-expanded',String(!mini))
  return
 }
 if(a==='subject'){noteText='';reset();sub=H.subjects[i].s;return go(1)}
@@ -862,14 +845,17 @@ async function resumeDesk(){
 let leaf=0,searchTimer,renderId=0
 const serial=i=>String(i+1).padStart(2,'0')
 const stampLabel=t=>'<small class=edition>'+E(t)+'</small>'
+function subjectModels(){
+ const totals=new Map(H.subjects.map(s=>[s.s,{s:s.s,name:s.name,pending:0,total:0}]))
+ for(const p of H.papers){
+  const m=totals.get(p.s)
+  if(m){m.total++;if(!count(p)||ds(p))m.pending++}
+ }
+ return [...totals.values()]
+}
 function shell(){
- const labels=['学习桌','试卷夹','答题记录','错题本','知识点','学习统计','学科档案','系统设置','','','记单词','学习工具','学习日历']
- const active=page===8?1:page===9?2:page
- const selector=[1,2,5].includes(page)||([3,4,6].includes(page)&&sub)
  const mini=ls.getItem('desk.nav')==='mini'||(!ls.getItem('desk.nav')&&innerWidth<=1160)
- const nav=[0,12,1,2,3,4,10,11,5,6,7].map((i,j)=>btn(icon(i>=10?i+2:i)+'<span>'+labels[i]+'</span><i>'+serial(j)+'</i>','nav:'+i,(i===active?'here ':'')+(i===10&&!english()?'mutedWord':''),'aria-label="'+labels[i]+'" title="'+labels[i]+'"')).join('')
- const mobileTabs='<nav class=mobileTabs aria-label=主导航>'+[[0,'学习桌'],[1,'试卷夹'],[10,'记单词'],[5,'学习统计']].map(([i,label])=>btn(icon(i>=10?i+2:i)+'<span>'+label+'</span>','nav:'+i,(i===active?'here':''),'aria-label="'+label+'"')).join('')+btn('<span class=mobileMore>⋯</span><span>更多</span>','more',([0,1,10,5].includes(active)?'':'here'),'aria-label="更多"')+'</nav>'
- root.innerHTML='<div class="studio screen'+page+(mini?' mini':'')+'"><aside class=indexRail>'+brand+btn(mini?'»':'‹　收起目录','fold','fold','aria-expanded="'+!mini+'" aria-label="'+(mini?'展开目录':'收起目录')+'" title="'+(mini?'展开目录':'收起目录')+'"')+'<nav>'+nav+'</nav>'+btn(icon(8)+'<span>切换主题</span>','theme','shade','aria-label="切换主题"')+'</aside><div class=workspace><header class=deskHead>'+row(stampLabel('VOL. '+serial([0,12,1,2,3,4,10,11,5,6,7].indexOf(active)))+'<h1>'+E(labels[page]||names[page])+'</h1>'+window.atlasStamp(page))+row(([3,4,6].includes(page)&&sub?btn('← 学科目录','catalog','link'):'')+(selector?choose('sub',[['','全部学科'],...H.subjects.map(x=>[x.s,x.name])],sub):'')+([0,6].includes(page)?btn('＋ 新建学科','newSubject','addSubject'):'')+(page===0?dayButton():'')+(page!==7?btn(icon(9),'refresh','round','aria-label="刷新"'):''))+'</header><div id=tools></div><div id=view></div><div id=turn></div></div></div>'+mobileTabs
+ Shiye.shell(root,{page,mini,sub,subjects:H.subjects,papers:H.papers,marked:!!H.today?.[0]?.mark})
 }
 function pages(total,more=false,action='leaf',at=leaf){
  if(!$('#turn'))return
@@ -886,9 +872,9 @@ function deck(html,cls=''){return '<div class="deck '+cls+'">'+html+'</div>'}
 function dashboard(){
  const todo=H.papers.filter(p=>!count(p)||ds(p)).sort((a,b)=>(ds(b)?.updated||0)-(ds(a)?.updated||0))
  const p=todo[0],d=p&&ds(p)
- const shelf=sliceRows(H.subjects,4).map(x=>folder(x,H.subjects.indexOf(x))).join('')
- const next='<div class=daySheet>'+spine+split(stampLabel(d?'RESUME  /  续写':'UP NEXT  /  下一份练习')+btn('试卷夹 ↗','nav:1','link'))+'<h2>'+E(p?.title||'给自己出一份新练习')+'</h2><p>'+(p?E(subject(p.s))+'　·　'+p.n+' 题　·　'+(d?'已完成 '+progress(d)+' 题':'尚未开始'):'在出卷便笺里写下范围，将指令交给 AI。')+'</p>'+split(btn(p?(d?'继续答题 →':'开始答题 →'):'查收新试卷',p?'start:'+p.p:'refresh','primary')+(english()?'<button type=button class=warmup data-lab=menu>✦ '+(localStorage.getItem(prefix+'practice-v1')?'继续闯关':'单词热身')+'</button>':'')+btn('本机草稿 · '+drafts.length,'draftlist','link'))+'</div>'
- return '<div class=homeGrid><div class=homeLeft>'+next+'<section class=lastSheet>'+split('<h3>最近交卷</h3>'+btn('全部记录 ↗','nav:2','link'))+(H.history.slice(0,2).map(record).join('')||'<p>交卷后，可从这里打开答题结果。</p>')+'</section></div>'+(H.subjects.length?slip():btn('创建第一门学科','newSubject'))+'</div>'+split('<h3>我的学科</h3>'+btn('管理档案 ↗','nav:6','link'))+'<div class=subjectRow>'+shelf+'</div>'
+ const subjects=sliceRows(subjectModels(),4)
+ return {p,name:p?subject(p.s):'',done:d?progress(d):undefined,drafts:drafts.length,english:!!english(),subjects,offset:leaf*4,
+  slip:H.subjects.length?slip():'',history:H.history.slice(0,3).map(record).join('')||'<p>交卷后，可从这里打开答题结果。</p>'}
 }
 function papers(reuse=false){
  if(!reuse)$('#tools').innerHTML=row(search('搜索标题或编号')+choose('filter',[['','全部状态'],['todo','待完成'],['draft','有草稿'],['done','已提交']],filter)+choose('kind',[['','全部类型'],...[...new Set(H.papers.map(x=>x.type))].map(t=>[t,t])],kind))
@@ -896,7 +882,10 @@ function papers(reuse=false){
 }
 function paperItems(){
  const all=selected(H.papers).filter(p=>(p.p+p.title).toLowerCase().includes(query.toLowerCase())&&(!kind||p.type===kind)&&(!filter||({todo:!count(p)||ds(p),draft:ds(p),done:count(p)})[filter]))
- return '<div class=examDoors><button data-lab=exam>做题分析与专项复测 ↗</button><button data-lab=handoff7>请 GPT 出卷</button></div>'+deck(sliceRows(all,6).map(paperCard).join('')||empty('没有匹配的试卷',1),'paperShelf')
+ return {kind:'papers',total:all.length,drafts:all.filter(ds).length,rows:sliceRows(all,6).map(p=>{
+  const d=ds(p)
+  return {id:p.p,index:H.papers.indexOf(p),title:p.title,course:subject(p.s),version:p.v,category:p.type,stamp:date(p.created),total:p.n,points:p.total,note:p.note,attempts:count(p)?.times||0,done:d?progress(d):undefined,pending:!!d?.pending}
+ })}
 }
 const remoteSize={errors:5,history:7,mastery:6,tasks:3}
 async function shelf(section){
@@ -910,7 +899,9 @@ async function shelf(section){
 }
 async function historyView(reuse=false){
  if(!reuse)$('#tools').innerHTML=row(search('试卷编号或标题')+'<input aria-label="日期" id=day type=date value="'+E(day)+'">')
- return card((await shelf('history')).map(record).join('')||empty('没有匹配的交卷记录'),'ledger')
+ return {kind:'records',rows:(await shelf('history')).map(a=>({
+  id:a.id,title:a.title,code:a.p+' · v'+a.v,when:date(a.created),elapsed:time(a.seconds),total:a.total,score:a.score
+ }))}
 }
 async function directory(){
  const n=page,seq=renderId
@@ -919,11 +910,10 @@ async function directory(){
  if(n===4)cache.dir4=rows
  const info=n===3?'先打开一门学科，查看答错、猜测、不会和漏答的题目。':n===4?'先选学科，再按章节或自定分组浏览知识点。':'在这里定义每门课的学习范围、进度和复习目标。AI 出卷时可以读取这些信息。'
  $('#tools').innerHTML='<small>'+info+'</small>'
- return deck(sliceRows(H.subjects,6).map(x=>{
- const i=H.subjects.indexOf(x),num=rows.filter(r=>r.s===x.s).reduce((a,b)=>a+b.n,0)
- const entry=btn(stampLabel('FILE / '+serial(i))+'<strong>'+E(x.name)+'</strong><span>'+E(n===6?x.progress||'设置学习进度':num+(n===3?' 条待巩固记录':' 个知识点'))+'</span><b>↗</b>','openSubject:'+i,'fileTab f'+i%4)
- return n===6?'<div class=fileCover>'+entry+btn(trash+'删除学科','removeSubject:'+i,'deleteCourse')+'</div>':entry
- }).join('')||btn('创建学科','newSubject'))
+ return {kind:'directory',mode:n,rows:sliceRows(H.subjects,6).map(x=>{
+  const num=rows.filter(r=>r.s===x.s).reduce((a,b)=>a+b.n,0)
+  return {id:x.s,name:x.name,index:H.subjects.indexOf(x),caption:n===6?x.progress||'设置学习进度':num+(n===3?' 条待巩固记录':' 个知识点')}
+ })}
 }
 async function errors(reuse=false){
  if(!sub)return directory()

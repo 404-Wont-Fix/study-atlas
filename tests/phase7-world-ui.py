@@ -75,7 +75,8 @@ try:
             {id:'q2',x:['A'],flag:false,c:'guessed'}]})
           sub='en';await go(5)
         }""")
-        lab('exam')
+        click('ixChapter:1')
+        lab('exam:28')
         lab('topic7:0')
         loc('#repairForm').wait_for()
         lab('judge:skip')
@@ -85,6 +86,8 @@ try:
         lab('exam')
         loc('[data-lab="topic7:0"]').first.wait_for()
         assert page.evaluate("async()=>(await api('exam-map?days=28')).repairs.n")==2
+        lab('close')
+        click('ixChapter:2')
         lab('report:28')
         loc('.metrics').wait_for()
         lab('garden')

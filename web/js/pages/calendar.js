@@ -11,10 +11,6 @@ function streaks(list,today){
  for(const d of list){run=prev&&daysBetween(prev,d)===1?run+1:1;prev=d;best=Math.max(run,best)}
  return {best,current:prev&&daysBetween(prev,today)<=1?run:0}
 }
-function dayButton(){
- const t=H.today?.[0]||{}
- return btn('<span>'+ (t.mark?'✓ 今日已签':'○ 今日打卡')+'</span><b>'+E(t.day?when(t.day):'学习日历 ↗')+'</b>','nav:12','miniDate','title="'+E(t.title||'学习日历')+'"')
-}
 function activity(day){
  const by=rows=>rows.filter(x=>x.day===day)
  const {papers,clock,tools,marks,plans}=calendarData

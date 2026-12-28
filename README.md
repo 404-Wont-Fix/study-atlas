@@ -1,12 +1,12 @@
-> **网页端 8.4**　[本次更新与测试](RELEASE-8.4.md)　·　[8.0 轻量互动场景](RELEASE-8.md)　·　[8.1 星轨列车](RELEASE-8.1.md)　·　[8.2 机械打字机](RELEASE-8.2.md)
+> **网页端 9.0**　[本次更新与测试](RELEASE-9.0.md)　·　[8.0 轻量互动场景](RELEASE-8.md)　·　[8.1 星轨列车](RELEASE-8.1.md)　·　[8.2 机械打字机](RELEASE-8.2.md)
 
-> **API 基线 7.0**　8.4 沿用现有 D1 结构和 `/api/*` 契约，不新增迁移；只替换前端静态资源并重建 API Worker。
+> **API 基线 7.0**　9.0 沿用现有 D1 结构和 `/api/*` 契约，不新增迁移；只替换前端静态资源并重建 API Worker。
 
 # 拾页 · Study Atlas
 
 原作者 **404-Wont-Fix** · [MIT License](LICENSE)
 
-拾页是一个单用户、可自行部署的英语学习空间：D1 保存词库、作答和复习状态，网页负责学习、练习和场景玩法，AI 只做可降级的辅助内容，不参与判分、掌握或 FSRS 调度。
+拾页是一个单用户、可自行部署的多学科学习空间：D1 保存词库、作答和复习状态，网页负责学习、练习和场景玩法，AI 只做可降级的辅助内容，不参与判分、掌握或 FSRS 调度。
 
 ## 当前能力
 
@@ -22,14 +22,14 @@
 
 ```sh
 npm ci
-npm run build:api          # 生成 api/_worker.js
+npm run build              # 构建 web/v9 和 api/_worker.js
 node --check api/_worker.js
 ```
 
 数据库：
 
 - 全新环境用 `database/init.sql`。
-- 已有 6.x/7.x 环境按旧迁移链升级后再使用 8.x 前端；8.0–8.4 只替换 `web/` 静态资源和重建后的 `api/_worker.js`，不运行新的 SQL。
+- 已有 6.x/7.x 环境按旧迁移链升级后再使用 8.x 前端；8.0–9.0 只替换 `web/` 静态资源和重建后的 `api/_worker.js`，不运行新的 SQL。
 - 迁移前先导出 D1，并在隔离库演练；不要对已有库重新执行 `init.sql`。
 
 部署沿用现有 Cloudflare Pages 项目，但不再手工上传目录：推送到 `main` 后，GitHub Actions 自动把 `web/` 发布为 `pages-web` 分支、把编译后的 `api/_worker.js` 发布为 `pages-api` 分支，两个 Pages 项目分别绑定这两个分支即可；同一工作流还会自动打包前后端 zip 并发布 GitHub Release（说明聚合上次发版以来的全部提交）。详见 [docs/deploy-branches.md](docs/deploy-branches.md)。`wrangler.toml.example` 只给出 QA 示例，不要提交真实账户 ID、Token 或密钥。
@@ -58,6 +58,7 @@ python tests/smoke-ui.py
 
 | 路径 | 说明 |
 | --- | --- |
+| `frontend/` | React + TypeScript 主框架与学习页面。开发说明见 [9.0](RELEASE-9.0.md) |
 | `web/` | 静态前端；`js/learning/` 词汇学习，`js/practice/` 练习，`js/scenes/` 场景，`css/` 分层样式 |
 | `backend/` | Worker 源码；`backend/ai/` AI 服务，`backend/learning/` 学习引擎 |
 | `api/` | 构建后的 `_worker.js` 与健康页 |

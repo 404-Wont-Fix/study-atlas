@@ -5633,7 +5633,7 @@ var app_default = {
           const today = await first3("SELECT count(distinct entry_id) newDone FROM word_events WHERE fresh=1 AND day=? AND entry_type='word' AND entry_id IN(SELECT id FROM vocabulary)", current);
           return reply({ ...summary, mastery, ...today, recent: await all("SELECT word FROM word_book WHERE last>0 ORDER BY last DESC LIMIT 5") });
         }
-        const take = (where, by, n) => all("SELECT * FROM word_book WHERE " + where + " ORDER BY " + by + " LIMIT ? OFFSET ?", n, off);
+        const take = (where2, by, n) => all("SELECT * FROM word_book WHERE " + where2 + " ORDER BY " + by + " LIMIT ? OFFSET ?", n, off);
         let rows;
         if (mode === "mix") {
           const n = Math.min(summary.due, Math.max(1, Math.ceil(size * 0.4)));
@@ -6200,16 +6200,16 @@ var app_default = {
           return reply(x);
         }
         if (path === "papers") {
-          const args = [], where = [];
+          const args = [], where2 = [];
           if (s) {
             args.push(s);
-            where.push("s=?");
+            where2.push("s=?");
           }
           if (p) {
             args.push(p);
-            where.push("p=?");
+            where2.push("p=?");
           }
-          return paged("SELECT p,s,v,title,type,n,total,created FROM v_ai_paper_summary" + (where.length ? " WHERE " + where.join(" AND ") : "") + " ORDER BY created DESC,p", args);
+          return paged("SELECT p,s,v,title,type,n,total,created FROM v_ai_paper_summary" + (where2.length ? " WHERE " + where2.join(" AND ") : "") + " ORDER BY created DESC,p", args);
         }
         if (path === "paper") {
           check(p && Number.isSafeInteger(v) && v >= 0, "\u8BF7\u6307\u5B9A\u5377\u53F7\u548C\u6709\u6548\u7248\u672C");
@@ -6231,17 +6231,17 @@ var app_default = {
         }
         if (path === "answers") {
           check(id, "\u5FC5\u987B\u6307\u5B9A\u63D0\u4EA4 id");
-          const args = [id], where = ["id=?"];
+          const args = [id], where2 = ["id=?"];
           if (param("i") !== null) {
             const i = Number(param("i"));
             check(Number.isSafeInteger(i) && i >= 0);
             args.push(i);
-            where.push("i=?");
+            where2.push("i=?");
           }
-          if (param("weak") === "1") where.push("(earned=0 OR c='guessed')");
+          if (param("weak") === "1") where2.push("(earned=0 OR c='guessed')");
           const full = param("detail") === "1";
           const fields = full ? "*,json_extract(groups_md,'$.'||json_quote(json_extract(question,'$.g'))) material" : "id,p,v,s,i,q,chosen,pair,c,flag,original,earned,revision";
-          const rows = await all("SELECT " + fields.replace("*,", "id,p,v,s,i,q,chosen,pair,c,flag,original,earned,revision,question,") + " FROM " + (full ? "v_ai_attempt_details" : "grades") + " WHERE " + where.join(" AND ") + " ORDER BY i LIMIT ? OFFSET ?", ...args, full ? 11 : 31, off);
+          const rows = await all("SELECT " + fields.replace("*,", "id,p,v,s,i,q,chosen,pair,c,flag,original,earned,revision,question,") + " FROM " + (full ? "v_ai_attempt_details" : "grades") + " WHERE " + where2.join(" AND ") + " ORDER BY i LIMIT ? OFFSET ?", ...args, full ? 11 : 31, off);
           const size = full ? 10 : 30;
           if (!rows.length && !off) check(await first3("SELECT id FROM attempts WHERE id=?", id), "\u63D0\u4EA4\u4E0D\u5B58\u5728", 404);
           return reply({ rows: rows.slice(0, size).map((r) => ({ ...r, chosen: JSON.parse(r.chosen), pair: JSON.parse(r.pair || "[]"), ...full ? { question: JSON.parse(r.question) } : {} })), next: rows.length > size ? off + size : null });
@@ -6336,19 +6336,20 @@ var app_default = {
       }
       const subject = param("s") || "", term = param("q") || "", type = param("type") || "";
       if (path === "shelf") {
-        let where = function(expr, value) {
+        let where2 = function(expr, value) {
           clauses.push(expr);
           args.push(value);
         };
+        var where = where2;
         const section = param("section"), args = [], clauses = [];
         let source, order, fields = "*";
-        if (subject) where("s=?", subject);
+        if (subject) where2("s=?", subject);
         if (section === "history") {
           source = "history";
           order = "seq DESC";
-          if (term) where("instr(lower(p||title),lower(?))>0", term);
+          if (term) where2("instr(lower(p||title),lower(?))>0", term);
           if (type) {
-            where("date(created,?)=?", Math.max(-840, Math.min(840, Number(param("tz")) || 0)) + " minutes");
+            where2("date(created,?)=?", Math.max(-840, Math.min(840, Number(param("tz")) || 0)) + " minutes");
             args.push(type);
           }
         } else if (section === "errors") {
@@ -6357,14 +6358,14 @@ var app_default = {
           order = "seq DESC,i";
           fields = "id,p,s,v,i,q,c,earned,chosen,pair,created,question,json_extract(groups_md,'$.'||json_quote(json_extract(question,'$.g'))) material";
           clauses.push("(earned=0 OR c='guessed')");
-          if (term) where("instr(lower(json_extract(question,'$.tags')||json_extract(question,'$.stem')),lower(?))>0", term);
-          if (type) where("CASE WHEN c='unknown' THEN '\u4E3B\u52A8\u4E0D\u4F1A' WHEN c='guessed' THEN CASE WHEN earned>0 THEN '\u731C\u5BF9' ELSE '\u731C\u9519' END WHEN chosen='[]' THEN '\u6F0F\u7B54' ELSE '\u6B63\u5E38\u7B54\u9519' END=?", type);
+          if (term) where2("instr(lower(json_extract(question,'$.tags')||json_extract(question,'$.stem')),lower(?))>0", term);
+          if (type) where2("CASE WHEN c='unknown' THEN '\u4E3B\u52A8\u4E0D\u4F1A' WHEN c='guessed' THEN CASE WHEN earned>0 THEN '\u731C\u5BF9' ELSE '\u731C\u9519' END WHEN chosen='[]' THEN '\u6F0F\u7B54' ELSE '\u6B63\u5E38\u7B54\u9519' END=?", type);
         } else if (section === "mastery") {
           check(subject);
           source = "v_ai_mastery";
           order = "category,k";
-          if (type) where("coalesce(nullif(category,''),'\u672A\u5206\u7C7B')=?", type);
-          if (term) where("instr(lower(k),lower(?))>0", term);
+          if (type) where2("coalesce(nullif(category,''),'\u672A\u5206\u7C7B')=?", type);
+          if (term) where2("instr(lower(k),lower(?))>0", term);
         } else if (section === "tasks") {
           source = "tasks JOIN attempts USING(id) JOIN papers USING(p,v)";
           fields = "k,due,advice,p";
