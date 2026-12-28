@@ -250,8 +250,9 @@
         if (mpOpen && mpMode === 'answer' && mpTarget && mpTarget.q !== activeBlank.i) {
           stashCurrent()
           mpTarget = {q: activeBlank.i, slot: activeBlank.j}
-          mpStash = mpStashMap.get(stashKeyFor('answer', '', mpTarget)) || ''
-          applyValue(mpStash)
+          mpStashMap.delete(stashKeyFor('answer', '', mpTarget))
+          mpStash = ''
+          applyValue('')
           updateTargetLabel()
         }
       }
@@ -521,7 +522,9 @@
       const saved = mpStashMap.get(stashKeyFor('edit', mpObjectId, null))
       mpStash = saved != null ? saved : (opts.latex || '')
     } else {
-      mpTarget = opts && opts.q != null ? {q: opts.q, slot: opts.slot != null ? opts.slot : null} : null
+      const next = opts && opts.q != null ? {q: opts.q, slot: opts.slot != null ? opts.slot : null} : null
+      if (!mpTarget || !next || mpTarget.q !== next.q) mpStashMap.delete(stashKeyFor('answer', '', next))
+      mpTarget = next
       mpObjectId = ''
       mpOnSave = null
       mpInsertPoint = null
@@ -783,9 +786,11 @@
     if (mpTarget.q === index) return
     stashCurrent()
     mpTarget = {q: index, slot: activeBlank.i === index ? activeBlank.j : null}
-    mpStash = mpStashMap.get(stashKeyFor('answer', '', mpTarget)) || ''
-    applyValue(mpStash)
+    mpStashMap.delete(stashKeyFor('answer', '', mpTarget))
+    mpStash = ''
+    applyValue('')
     updateTargetLabel()
+    mpNote('')
   }
 
   build()
