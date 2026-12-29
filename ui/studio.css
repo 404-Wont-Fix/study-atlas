@@ -793,10 +793,40 @@ body:has(.work4, .observatory, dialog[open]) .texture {
   color: var(--m-primary-foreground);
   background: var(--m-primary);
 }
-.studio .reviewPaper{background:var(--paper10);border:1.5px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:clamp(15px,2vw,28px)}
-.inkProof{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:12px;margin:18px 0}
-.inkProof>div{background:color-mix(in srgb,#c58b4d 13%,transparent);border-left:4px solid #bb7936;padding:12px;border-radius:4px}
-.inkProof>div+div{background:color-mix(in srgb,#688852 14%,transparent);border-color:#698449}
-.inkProof strong{display:block;font-size:18px;margin-top:6px;overflow-wrap:anywhere}
-.studio .reviewPaper h4{margin:16px 0 6px}
-.studio button[data-a^="jump:"]:focus-visible,.studio button[data-a^="wcRead:"]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.studio .reviewPaper {
+  background: var(--paper10);
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: clamp(15px, 2vw, 28px);
+}
+.inkProof {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+.inkProof > div {
+  background: color-mix(in srgb, #c58b4d 13%, transparent);
+  border-left: 4px solid #bb7936;
+  padding: 12px;
+  border-radius: 4px;
+}
+.inkProof > div + div {
+  background: color-mix(in srgb, #688852 14%, transparent);
+  border-color: #698449;
+}
+.inkProof strong {
+  display: block;
+  font-size: 18px;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+.studio .reviewPaper h4 {
+  margin: 16px 0 6px;
+}
+.studio button[data-a^="jump:"]:focus-visible,
+.studio button[data-a^="wcRead:"]:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}

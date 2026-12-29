@@ -175,8 +175,7 @@
     el.hidden = true
     el.setAttribute('role', 'dialog')
     el.setAttribute('aria-label', '数学公式键盘')
-    el.innerHTML =
-      '<header class="mathPadHead">' +
+    Atlas.markup(el,'<header class="mathPadHead">' +
         '<span class="mathPadGrip" aria-hidden="true">⠿</span>' +
         '<b class="mathPadTarget">数学键盘</b>' +
         '<span class="mathPadPanes" role="group" aria-label="面板切换">' +
@@ -202,7 +201,7 @@
           '<div class="mathPadMove" role="group" aria-label="光标与占位符"></div>' +
         '</div>' +
         '<div class="mathPadRight" role="group" aria-label="数字与运算"></div>' +
-      '</div>'
+      '</div>')
     document.body.append(el)
     mpEl = el
     mpHead = el.querySelector('.mathPadHead')
@@ -313,31 +312,31 @@
   /* ---------- 渲染 ---------- */
 
   function renderTabs() {
-    mpTabsEl.innerHTML = TABS.map(t =>
+    Atlas.markup(mpTabsEl,TABS.map(t =>
       '<button type="button" role="tab" data-tab="' + t.id + '" aria-selected="' + (t.id === mpTab) + '" class="' + (t.id === mpTab ? 'on' : '') + '">' + t.name + '</button>'
-    ).join('')
+    ).join(''))
   }
 
   function renderKeys() {
     const tab = TABS.find(t => t.id === mpTab) || TABS[0]
-    mpKeysEl.innerHTML = tab.keys.map((k, i) =>
+    Atlas.markup(mpKeysEl,tab.keys.map((k, i) =>
       '<button type="button" class="mathPadKey" data-key="' + i + '" title="' + esc(k.n) + '" aria-label="' + esc(k.n) + '">' + mathHtml(k.l, k.n) + '</button>'
-    ).join('')
+    ).join(''))
   }
 
   function renderNumPad() {
-    mpRightEl.innerHTML = NUM_PAD.map((k, i) => {
+    Atlas.markup(mpRightEl,NUM_PAD.map((k, i) => {
       const label = k.act === 'confirm' ? confirmLabel() : k.l
       const cls = 'mathPadNum' + (k.act === 'confirm' ? ' mathPadConfirm' : '') + (k.act === 'cmd' && k.v === 'deleteAll' ? ' mathPadClear' : '')
       return '<button type="button" class="' + cls + '" data-num="' + i + '" title="' + esc(k.n) + '" aria-label="' + esc(k.n) + '">' + esc(label) + '</button>'
-    }).join('')
+    }).join(''))
     mpConfirmEl = mpRightEl.querySelector('.mathPadConfirm')
   }
 
   function renderMovePad() {
-    mpMoveEl.innerHTML = MOVE_PAD.map((k, i) =>
+    Atlas.markup(mpMoveEl,MOVE_PAD.map((k, i) =>
       '<button type="button" class="mathPadMoveBtn" data-move="' + i + '" title="' + esc(k.n) + '">' + esc(k.l) + '</button>'
-    ).join('')
+    ).join(''))
   }
 
   function confirmLabel() {

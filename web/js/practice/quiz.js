@@ -81,14 +81,14 @@ function nextQuiz(){
  const x=q.questions[q.index],n=q.questions.length
  if(!x){
   finishQuiz()
-  $('#bench').innerHTML='<section class="testRoom '+(studyTool===4?'air5':'')+'">'+stampLabel('ROUND / '+q.kind)+'<h2>答对 '+(n-q.wrong.length)+' / '+n+'</h2><p>'+(q.wrong.length?'复测会重新排列选项，不增加独立正确次数。':'本轮全部答对。')+'</p>'+row((q.wrong.length?btn('只练错题','sxRetry','primary'):'')+btn('回到工具','sxBack'))+'</section>'
+  Atlas.markup($('#bench'),'<section class="testRoom '+(studyTool===4?'air5':'')+'">'+stampLabel('ROUND / '+q.kind)+'<h2>答对 '+(n-q.wrong.length)+' / '+n+'</h2><p>'+(q.wrong.length?'复测会重新排列选项，不增加独立正确次数。':'本轮全部答对。')+'</p>'+row((q.wrong.length?btn('只练错题','sxRetry','primary'):'')+btn('回到工具','sxBack'))+'</section>')
   return
  }
  q.solved=false;q.heard=!(x.file||x.speak)
  const dis=q.heard?'':'disabled'
- $('#bench').innerHTML='<section class="testRoom '+(studyTool===4?'air5':'')+'">'+split(stampLabel(q.kind+'   '+(q.index+1)+' / '+n)+btn('结束练习','sxBack','link'))+bar(100*q.index/n)+'<h2>'+E(x.prompt)+'</h2>'+
+ Atlas.markup($('#bench'),'<section class="testRoom '+(studyTool===4?'air5':'')+'">'+split(stampLabel(q.kind+'   '+(q.index+1)+' / '+n)+btn('结束练习','sxBack','link'))+bar(100*q.index/n)+'<h2>'+E(x.prompt)+'</h2>'+
  (q.heard?'':btn('▶ 再听一次','sxListen','primary'))+'<div class=quizOptions>'+
- (x.opts.length?x.opts.map((o,i)=>btn(E(o),'sxAnswer:'+i,'',dis)).join(''):'<input id=dictate autocomplete=off autocorrect=off spellcheck=false aria-label="听写答案" '+dis+'>'+btn('核对','sxAnswer:0','',dis))+'</div><div id=answerNote aria-live=polite></div></section>'
+ (x.opts.length?x.opts.map((o,i)=>btn(E(o),'sxAnswer:'+i,'',dis)).join(''):'<input id=dictate autocomplete=off autocorrect=off spellcheck=false aria-label="听写答案" '+dis+'>'+btn('核对','sxAnswer:0','',dis))+'</div><div id=answerNote aria-live=polite></div></section>')
  if(!q.heard)playQuiz()
 }
 function answerQuiz(i){
@@ -101,7 +101,7 @@ function answerQuiz(i){
  if(!ok)q.wrong.push(x)
  q.events.push({key:x.key,day:studyDay(),ok:+ok,seconds:meter(true),help:!!q.retry||q.kind==='自然拼读'})
  document.querySelectorAll('.quizOptions > *').forEach((el,j)=>{el.disabled=true;if(x.opts[j]===x.answer)el.classList.add('active')})
- $('#answerNote').innerHTML='<h3>'+E(ok?'✓ 正确':'答案 · '+x.answer)+'</h3><p>'+E(x.note)+'</p>'+btn(q.index===q.questions.length-1?'查看小结':'下一题 →','sxQuizNext','primary')
+ Atlas.markup($('#answerNote'),'<h3>'+E(ok?'✓ 正确':'答案 · '+x.answer)+'</h3><p>'+E(x.note)+'</p>'+btn(q.index===q.questions.length-1?'查看小结':'下一题 →','sxQuizNext','primary'))
  $('[data-a=sxQuizNext]').focus()
 }
 function retryQuiz(){

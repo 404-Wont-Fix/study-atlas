@@ -1,6 +1,6 @@
 {
   "name": "study-atlas",
-  "version": "10.1.0",
+  "version": "10.2.0",
   "private": true,
   "type": "module",
   "description": "Study Atlas - personal study system",
@@ -29,6 +29,7 @@
     "@radix-ui/react-slot": "^1.5.6",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "html-react-parser": "^6.1.15",
     "lucide-react": "^1.96.0",
     "markdown-it": "^14.4.1",
     "motion": "^15.0.3",

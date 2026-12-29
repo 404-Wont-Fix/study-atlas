@@ -105,7 +105,7 @@ async function libraryAction(a,i,b){
   if(!selected.length){$('#importMsg').textContent='先在词条索引中勾选要删除的词。';return}
   if(selected.some(w=>r?.words.some(t=>t.id===w.id))){$('#importMsg').textContent='请先结束已暂停的练习';return}
   const phrase='删除'+selected.length+'个单词'
-  d.innerHTML='<div class=editSheet><h2>删除所选词条？</h2><p>'+selected.map(x=>E(x.word)).join('、')+'</p><p>移除词条、资料和个人进度，保留匿名学习次数。无法撤销。</p>'+btn(phrase+copyShape,'copyProof','proofCopy')+'<input id=bulkCheck placeholder="输入上方内容确认"><p id=bulkError></p>'+split(btn('取消','close')+btn('永久删除','confirmRemoval','danger','disabled'))+'</div>'
+  Atlas.markup(d,'<div class=editSheet><h2>删除所选词条？</h2><p>'+selected.map(x=>E(x.word)).join('、')+'</p><p>移除词条、资料和个人进度，保留匿名学习次数。无法撤销。</p>'+btn(phrase+copyShape,'copyProof','proofCopy')+'<input id=bulkCheck placeholder="输入上方内容确认"><p id=bulkError></p>'+split(btn('取消','close')+btn('永久删除','confirmRemoval','danger','disabled'))+'</div>')
   const input=$('#bulkCheck'),send=$('[data-a=confirmRemoval]')
   $('.proofCopy').onclick=async()=>{try{await navigator.clipboard.writeText(phrase);input.focus()}catch{$('#bulkError').textContent='请手动输入确认内容'}}
   input.oninput=()=>send.disabled=input.value!==phrase

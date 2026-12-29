@@ -11,7 +11,7 @@ const clock=()=>{const now=Date.now();if(begin&&!document.hidden)active+=Math.mi
 document.addEventListener('visibilitychange',()=>{begin=Date.now()})
 const save=()=>localStorage.setItem(round.dedicatedRail?prefix+'night-line-v1':round.dedicatedType?prefix+'type-room-v1':prefix+'practice-v1',JSON.stringify(round))
 const {scene,places}=Voyage
-const settings7=()=>({limit:6,motion:true,read:false,guide:true,autoAudio:true,seconds:10,exclude:[],...JSON.parse(localStorage.getItem(prefix+'journey7')||'{}')})
+const settings7=()=>({seconds:10,limit:6,motion:true,read:false,guide:true,autoAudio:true,exclude:[],...JSON.parse(localStorage.getItem(prefix+'journey7')||'{}')})
 const realms={
  choice:['镜像图书馆','找到与释义匹配的藏书','LIBRARY'],
  chunk:['蒸汽工坊','装上正确的词形零件','ENGINE'],
@@ -123,62 +123,6 @@ function hint7(q){
  if(q.g==='dive'||q.g==='speed')return n===1?'中文意思里有「'+q.meaning[0]+'」。':q.word+' · '+q.meaning
  return n===1?'这个词有 '+q.word.length+' 个字母，以 '+q.word.slice(-2)+' 结尾。':q.word+' · '+q.meaning
 }
-function workshop(q,board){
- const {svg,path,box,dot,rep,landscape,engine}=atelier
- const ok=q.result?.ok,end=!!q.result,word=q.word.toLowerCase(),cue=E(q.cue)
- const pick=(i,s,attr='')=>button('tile:'+i,s,(end?'disabled ':'')+'class="'+(end?q.tiles[i]===q.target[0]?'hit8':q.used.includes(i)?'err8':'':'')+'" '+attr)
- const each=fn=>q.tiles.map((x,i)=>fn(E(x),i)).join('')
- const say=(text,i)=>button('narrate:'+i,E(text))
- const show=(cls,s)=>`<div class="apparatus atelier8 ${cls} ${ok?'solved':end?'retrying':''}">${s}</div>`
- const gear=svg(rep(12,i=>`<g transform="rotate(${i*30} 50 50)">${box(44,1,12,21,'#dca551')}</g>`)+dot(50,50,39,'#edc070')+dot(50,50,33,'#814f31')+rep(6,i=>`<g transform="rotate(${i*60} 50 50)">${box(46,15,8,33,'#edc070')}</g>`)+dot(50,50,15,'#ffda82')+dot(50,50,7,'#382729'))
- switch(q.g){
- case 'town':
- if(!q.goods)return
- return show('town8',`<div class=street8>${landscape()}<div>${button('request','◖))　再听一次')}<h3>${cue}</h3></div></div><div class=stall8>${each((t,i)=>pick(i,artFor8(q.tiles[i])+(end?t:''),'aria-label="物件 '+(i+1)+'" data-drag=1'))}</div><div class=parcel8>${ok?'✓　已送达':end?'查看正确物品':'拖到这里交付，或直接点物品'}</div>`)
- case 'story':{
- const sentences=q.passage.match(/[^.!?]+[.!?]?/g)||[]
- return show('book8',`<article><small>拾页　/　VOL. 0${round.index+1}</small><h2>${E(q.location)}</h2>${sentences.map((s,i)=>say(s,i)).join('')}<small>轻点句子，逐句听读</small></article><article><div class=print8>${landscape()}</div><strong>${cue}</strong><div>${each((t,i)=>pick(i,artFor8(q.tiles[i])+`<span>${t}</span>`))}</div></article>`)}
- case 'court':{
- const words=q.cue.split(' ')
- return show('bench8',`<article><small>拾页巡回法庭　/　案卷 № ${round.index+1}</small><div>${words.map((x,i)=>button('mark:'+i,E(x),'aria-pressed="'+(q.mark===i)+'"')).join('')}</div><p>${end?E(q.explain):'点按单词圈出疑点，再敲槌裁决'}</p></article><footer>${each((t,i)=>pick(i,svg(path('M50 37L86 80','none','#d69a58',12)+`<g transform="rotate(-35 44 35)">${box(12,16,61,34,'#995036')+box(20,13,6,40,'#ffd266')+box(58,13,6,40,'#ffd266')}</g>`+box(9,79,57,10,'#cf8346'))+t))}</footer>`)}
- case 'letter':return show('mail8',`<article><small>POSTE　✦　信件修复室</small><h3>${cue.replace('______','<u>'+(end?E(q.word):'　　　　')+'</u>')}</h3><i>${ok?'✓':'✦'}</i></article><footer>${each((t,i)=>pick(i,t,'data-drag=1'))}</footer><small>拖动纸片到缺口，或点按补回原文</small>`)
- case 'speed':return show('dial8',`<div class=watch8><div class=hand8></div><b id=seconds7></b><strong>${cue}</strong></div>${each((t,i)=>pick(i,t,'style="--p:'+i+'"'))}`)
- case 'dive':return show('ocean8',`<div class=sonar8></div>${rep(22,i=>`<i style="left:${i*37%99}%;animation-delay:-${i*.71}s"></i>`)}<small>SONAR　 /　−${(round.index+1)*50} 米</small><h3>${cue}</h3><div class=pods8>${each((t,i)=>pick(i,t,'style="--d:'+i+'"'))}</div>`)
- case 'chunk':return show('works8',`<div class=motor8>${gear+gear}<div><small>ATLAS　/　动力变形机</small><h3>${end?E(q.rule||q.word):cue}</h3></div>${gear}</div><div class=cogs8>${each((t,i)=>pick(i,gear+'<b>'+t+'</b>','data-drag=1'))}</div><p>${E(q.rule&&end?q.rule:'将零件装入机器 · 可点按或拖动')}</p>`)
- case 'parts':{
- if(!q.cross)return
- const {other,at,y}=q.cross
- const letters=q.used.map(i=>q.tiles[i])
- const middle=Array.from(q.word,(_,i)=>i===at?other[y]:letters.shift()||'·')
- const cell=(c,x,j,s)=>`<b class="${s}" style="grid-column:${x+1};grid-row:${j+1}">${E(c)}</b>`
- return show('glass8',`<p>横向补全　${E(q.meaning)}　·　借用竖词的金色字母</p><div class=lattice8 style="--cols:${q.word.length}">${Array.from(other,(c,j)=>cell(c,at,j,j===y?'joint8':'')).join('')+middle.map((c,i)=>i===at?'':cell(c,i,y,'fill8')).join('')}</div><div class="pieces build">${each((t,i)=>button('tile:'+i,t,q.used.includes(i)||end?'disabled':''))}</div>`)}
- case 'radio':return show('fm8',radio4().replace('data-a="fxListen"','data-lab="hear"').replace('data-a="fxSlow"','data-lab="slow"')+board)
- case 'choice':return show('shelf8',`<h3>查找馆藏　/　${cue}</h3><div class=lens8>${q.tiles.map((t,i)=>button('inspect:'+i,E(t))).join('')}</div><p>${q.inspect==null?'借助放大镜比较拼写，或直接取书':E(q.tiles[q.inspect]+'　·　'+q.diff)}</p>${board}`)
- case 'letters':return show('press8',`<p>${cue}</p>`+board.replace('<div class="pieces','<div class="spool5"></div><div class="pieces'))
- }
-}
-
-
-function stage7(q,board){
- const special=workshop(q,board)
- if(special)return special
- const done=q.result,g=q.g
- const deco={
-
- choice:'<div class="readingLamp"></div>',
- chunk:'<div class="casing"><i>⚙</i><i>⚙</i><i>⚙</i></div>',
- parts:'<div class="rosette"></div>',
- letters:'<div class="paperRoll"></div>',
- radio:button('hear','▶　收听电台')+button('slow','慢放')+'<small id=soundStatus></small>',
- dive:'<div class="depth">↓　'+(round.index+1)*50+' m</div>',
- speed:'<div class="chronos" id="seconds7"></div>',
- court:'<div class="scales">⚖</div>',
- story:'<div class="storyPaper">'+E(q.passage)+'</div>',
- town:'<div class="townscape">'+scene('parts')+'</div>'
- }
- const heading=`<div class="art7">${deco[g]||''}</div><small class="stageTag">${q.location?E(q.location):realms[g][2]}　 /　${String(round.index+1).padStart(2,'0')}</small><h3>${E(q.cue)}</h3>`
- return `<div class="apparatus ${done?done.ok?'solved':'retrying':''}">${heading}${board}</div>`
-}
 let timer7,sounded8
 function activate7(q){
  clearInterval(timer7)
@@ -187,15 +131,6 @@ function activate7(q){
  if(!q.result&&q.g==='radio'&&settings7().autoAudio&&sounded8!==q.id){sounded8=q.id;pronounce(q.word,{rate:.95})}
  if(q.g==='letters'&&q.used.length)strike8(room.querySelector('.spool5'),q.tiles[q.used.at(-1)])
  if(q.g==='speed'&&!q.result)room.style.setProperty('--turn',Math.max(0,(q.deadline||Date.now()+settings7().seconds*1000)-Date.now())+'ms')
- const pairs=room.querySelector('.tiles')
- if(pairs){
-  const lines=()=>{
-   if(!pairs.isConnected)return
-   Atlas.constellation(pairs,q.used,!!q.result?.ok)
-  }
-  requestAnimationFrame(lines)
-  const watch=new ResizeObserver(()=>pairs.isConnected?lines():watch.disconnect());watch.observe(pairs)
- }
  if(q.result)return
  if(q.g==='speed'&&!q.result){
   q.deadline??=Date.now()+settings7().seconds*1000;save()
@@ -244,17 +179,24 @@ window.atlasStamp=chapterStamp
 
 function frame(title,content,k='report',kind='panel'){
  const d=dialog()
+ Atlas.release(d)
+ if(kind!=='inGame'||k==='letters'||k==='sentence')Atlas.leaveRoom()
+ if(k!=='letters')Atlas.release(d.querySelector('.twRoom'))
+ if(k!=='sentence')Atlas.release(d.querySelector('.nightLine'))
  section=kind
  d.classList.toggle('still7',!settings7().motion)
  d.classList.add('practiceDialog');d.classList.toggle('recapDialog',kind==='recap');d.classList.toggle('winDialog',k==='ai')
  d.setAttribute('aria-label',title)
- d.onclose=()=>{if(d.open)return;dedicatedRail=dedicatedType=false;clearInterval(timer7);sounded8=null;stopSound();generation++;d.classList.remove('practiceDialog');d.classList.remove('recapDialog');d.classList.remove('winDialog');d.removeAttribute('aria-label');d.onclose=null;d.replaceChildren();begin=0;section=''}
+ d.onclose=()=>{if(d.open)return;Atlas.leaveRoom();dedicatedRail=dedicatedType=false;clearInterval(timer7);sounded8=null;stopSound();generation++;d.classList.remove('practiceDialog');d.classList.remove('recapDialog');d.classList.remove('winDialog');d.removeAttribute('aria-label');d.onclose=null;d.replaceChildren();begin=0;section=''}
  if(kind==='inGame'&&k==='letters'){
   const q=round.queue[round.index], old=d.querySelector('.twRoom')
   const same=old&&d.dataset.turn===q.id
   const last=same?Number(old.dataset.n):q.used.length
-  const html='<section class="atlasPractice twRoom" data-n="'+q.used.length+'">'+content+'</section>'
-  if(d.open)d.innerHTML=html;else modal(html)
+  if(!same){Atlas.release(old);d.innerHTML='<section class="atlasPractice twRoom"></section>'}
+  const host=d.querySelector('.twRoom')
+  host.dataset.n=q.used.length
+  Atlas.press(host,{q,index:round.index,size:round.queue.length,sound:ls.chime5==='yes'})
+  if(!d.open)d.showModal()
   d.dataset.turn=q.id;d.focus({preventScroll:true})
   if(!same){clearInterval(timer7);d.scrollTop=0}
   if(last!==q.used.length)TypeDesk.strike(d,last>q.used.length?'back':q.tiles[q.used.at(-1)],q.used.length)
@@ -265,9 +207,9 @@ function frame(title,content,k='report',kind='panel'){
   const q=round.queue[round.index]
   const first=d.dataset.turn!==q.id||!d.querySelector('.nightLine')
   if(first){
-   clearInterval(timer7)
+   Atlas.release(d.querySelector('.nightLine'));clearInterval(timer7)
    const html='<section class="atlasPractice nightLine"></section>'
-   if(d.open)d.innerHTML=html;else modal(html)
+   d.innerHTML=html;if(!d.open)d.showModal()
    d.dataset.turn=q.id
    d.focus({preventScroll:true});d.scrollTop=0
   }
@@ -280,12 +222,18 @@ function frame(title,content,k='report',kind='panel'){
   return
  }
  const island=k;k=places7[k]||k
- const banner=`<div class="vista">${scene(k)}<div><small>拾 页　✦　${(kind==='mapBook'?'群 岛 航 线':(realms[island]?.[0]||places[k][0]))}</small><h2>${title}</h2></div>${button('close','×','aria-label="关闭"')}</div>`
- const html=`<section class="atlasPractice ${kind}" style="--tone:${places[k][5]}">${banner}<div class="logbook">${content}<p role="status" id="practiceNote"></p></div></section>`
- const same=kind==='inGame'&&d.querySelector('.inGame')&&d.dataset.turn===round.queue[round.index].id
- if(same)d.querySelector('.logbook').innerHTML=content+'<p role="status" id="practiceNote"></p>'
- else if(d.open)d.innerHTML=html;else modal(html)
- d.dataset.turn=kind==='inGame'?round.queue[round.index].id:''
+ const turn=kind==='inGame'?content:null
+ const same=!!(turn&&d.querySelector('.inGame')&&d.dataset.turn===turn.q.id)
+ if(!same){
+  Atlas.leaveRoom()
+  const host=document.createElement('section')
+  host.className='atlasPractice '+kind
+  host.style.setProperty('--tone',places[k][5])
+  d.replaceChildren(host)
+ }
+ Atlas.mountRoom(d.firstElementChild,{title,name:kind==='mapBook'?'群 岛 航 线':(realms[island]?.[0]||places[k][0]),picture:scene(k),turn,voyage:kind==='mapBook'?content:null,log:kind==='recap'&&typeof content!=='string'?content:null,garden:kind==='garden7'?content:null,html:typeof content==='string'?content:''})
+ if(!d.open)d.showModal()
+ d.dataset.turn=turn?turn.q.id:''
  if(kind==='inGame')d.focus({preventScroll:true})
  if(!same)d.scrollTop=0
  if(kind==='inGame'&&round.queue[round.index].result)d.querySelector('.answerFoot').scrollIntoView({block:'nearest'})
@@ -294,14 +242,9 @@ function menu(confirm=false){
  dedicatedRail=dedicatedType=false
  const resume=JSON.parse(localStorage.getItem(key())||'null'), marks=stamps()
  const path=Object.keys(realms).slice(0,6)
- const trail=path.map((k,i)=>button('play:'+k,scene(k)+`<span><b>${realms[k][0]}</b><em>${names[k]}　↗</em></span><i>${marks[k]?'✓':'0'+(i+1)}</i>`,'class="land"')).join('')
- const sheet=confirm?`<div class="resumeSheet" role="dialog" aria-modal="true" aria-label="放弃这轮航程">
- <section>${button('menu','×','class="resumeClose" aria-label="保留进度"')}<small>未完成的航程</small><h3>放弃这轮航程？</h3><p>已同步的作答保留，未同步的进度会丢失。</p><div class=sheetActions>${button('menu','保留进度','class=solid')+button('abandon','放弃本轮')}</div></section></div>`:
- resume?`<div class="resumeSheet" role="dialog" aria-modal="true" aria-label="未完成的航程">
- <section>${button('close','×','class="resumeClose" aria-label="关闭拾光群岛"')}<small>未完成的航程</small><h3>${names[resume.queue[resume.index]?.g]||'混合练习'}</h3><p>已完成 ${resume.queue.filter(q=>q.result).length} / ${resume.queue.length}　·　进度保存在本机</p><div class=sheetActions>${button('discard','放弃本轮')+button('resume','继续航程 →','class=solid')}</div></section></div>`:''
- frame('拾光群岛',`<div class="routeHead"><b>航海印章　${path.filter(k=>marks[k]).length} / 6</b>${button('report','学习分析 ↗')}</div>
- <div class="isles">${trail}</div>${button('play:auto','✦　'+(focusWords?'用选中的词出发':'薄弱词混合练习')+'　→','class="solid full"')}<div class=extra7>${extra7.map(k=>button('play:'+k,art7(k)+'<b>'+realms[k][0]+'</b><small>'+realms[k][1]+'</small>')).join('')}${button('garden','❧　词汇花园 · 收藏')}</div><p class="caption">法庭、小镇和故事使用分级短篇，可能出现新词。</p>
- <p class="caption">每轮最多 ${settings7().limit} 题，独立答对即可在本机集章。练习不影响复习时间。</p>${sheet}`,'sentence','mapBook')
+ const item=(id,extra)=>({id,art:extra?art7(id):scene(id),caption:extra?realms[id][1]:names[id],lit:!!marks[id],label:realms[id][0]})
+ frame('拾光群岛',{islands:path.map(k=>item(k,false)),extra:extra7.map(k=>item(k,true)),limit:settings7().limit,focus:!!focusWords,confirm,
+ resume:resume&&{title:names[resume.queue[resume.index]?.g]||'混合练习',done:resume.queue.filter(q=>q.result).length,size:resume.queue.length}},'sentence','mapBook')
 }
 function replay(){
  const queue=round.queue.filter(q=>!q.result.ok||q.help).filter((q,i,all)=>q.g!=='sentence'||all.findIndex(x=>x.g===q.g&&x.ref===q.ref)===i).map(q=>({...q,id:id(),repaired:false,deadline:null,inspect:null,mark:null,steps:0,tiles:shuffle(q.tiles),used:[],tip:'',help:false,synced:false,result:null}))
@@ -342,9 +285,7 @@ function recap(){
  localStorage.removeItem(key())
  if(round.mode==='sentence')return frame('星轨列车 · 到站记录',NightLine.journal(round,miss),'sentence','recap')
  const room=round.mode==='auto'?'choice':round.mode,again=round.mode==='auto'?'play:auto':round.mode==='letters'&&round.dedicatedType?'typeDirect':'play:'+round.mode
- frame(miss?'靠岸，再看一眼':'满载而归',`<div class="summary">${puffin(miss?'think':'happy')}<b>${points} / ${queue.length}</b> 独立答对<p>${earned.size?'本轮印章　'+[...earned].join(' · '):'跟着提示练过的词，再独立试一次。'}</p></div>
- ${queue.map(q=>`<div class="reviewLine"><b>${q.left?'中英配对':E(q.word)}</b><span>${E(q.g==='sentence'?q.target.join(' '):q.left?q.target.map(x=>x.join(' · ')).join('，'):q.meaning)}</span><em>${!q.result.ok?'再练':q.help?'有辅助':'✓ 独立'}</em></div>`).join('')}
- <div class="deckActions">${miss?button('retry','重练这 '+miss+' 题 →','class=solid'):button(again,'再来一轮 →','class=solid')}${button('menu','返回群岛')+button('report','看分析')}</div>`,room,'recap')
+ frame(miss?'靠岸，再看一眼':'满载而归',{queue,points,earned:[...earned],pilot:puffin(miss?'think':'happy'),again},room,'recap')
 }
 
 function make(w,g,words){
@@ -440,23 +381,8 @@ function draw(){
  if(!q)return recap()
  if(!begin){begin=Date.now();active=0}
  if(q.g==='sentence')return frame('星轨列车 · 句子排序','','sentence','inGame')
- const multi=q.target.length>1&&!q.left,done=q.result,ans=q.used.map(i=>q.tiles[i])
- const tile=(t,i,side)=>{
-  const picked=q.left?q.used.some(pair=>pair[side==='left'?0:1]===i):q.used.includes(i)
-  const state=q.left&&picked?'match':multi&&picked?'gone':done&&!multi&&!q.left?(t===q.target[0]?'match':picked?'miss':''):''
-  return button(side+':'+i,'<span>'+E(t)+'</span>','class="'+state+'" '+(picked||done?'disabled':'')+(multi||side==='left'||q.g==='chunk'?' data-drag="1"':''))
- }
- const board=done&&multi&&!done.ok?'<div class="repairAnswer">'+(ans.length?'我的答案　'+E(ans.join(q.g==='sentence'?' ':'')):'这题暂时跳过')+'</div>':q.left?`<div class="tiles"><div>${q.left.map((t,i)=>tile(t,i,'left')).join('')}</div><div>${q.tiles.map((t,i)=>tile(t,i,'tile')).join('')}</div></div>`:
- (multi?`<div class="slots">${ans.map((x,i)=>button('remove:'+i,E(x),done?'disabled':'data-drag=1')).join('')||'<span>点选下方拼块，或拖到这里</span>'}</div>`:'')+`<div class="pieces ${multi?'build':'choose'}">${q.tiles.map((t,i)=>tile(t,i,'tile')).join('')}</div>`
- const solution=q.explain|| (q.left?q.target.map(x=>x.join(' · ')).join('，'):q.g==='sentence'?q.target.join(' '):q.word+'　'+q.meaning)
- const compare=done&&!done.ok&&q.g==='choice'&&q.used.length?'<div class=compare7>误选　'+E(q.tiles[q.used[0]])+'　→　'+Array.from(q.word,(l,i)=>q.tiles[q.used[0]][i]===l?E(l):'<mark>'+E(l)+'</mark>').join('')+'</div>':''
- const feedback=done?`<div role="status" class="${done.ok?'right':'wrong'}"><b>${done.ok?q.help?'借助提示完成':'✓　独立答对！':'再看一眼正确答案'}</b>　${E(solution)}${compare}</div>
- <div class="deckActions">${button('next',q.synced?(index+1===queue.length?'查看结算':'下一题 →'):'保存并继续','class="solid"')}${q.left||q.g==='court'?'':button('listen','听读')+(q.exampleText?button('wordExample','词库例句'):'')+button('example',q.aiRetry?'重新生成 · 计费':q.example?'查看例句':'AI 例句')+button('verify','收录例句')}</div>`:
- `<div class="deckActions">${button('hint','提示')+button('skip','记不得了')+(multi?button('undo','撤回',ans.length?'':'disabled')+button('check',({letters:'压印',sentence:'发车',parts:'点亮花窗'})[q.g]||'确认','class="solid" '+(q.used.length!==q.tiles.length?'disabled':'')):'')}</div>`
- if(q.g==='letters')return frame("机械打字机",TypeDesk.game(q,round,button,feedback),q.g,"inGame")
- frame(names[q.g],`<div class="leg"><b>${index+1} / ${queue.length}</b><progress max="${queue.length}" value="${index+Number(!!done)}"></progress><b>✦ 连对 ${streak}</b></div>
- <div class="taskBody"><div class="pilot">${puffin(done?done.ok?'happy':'think':'idle')}<span>${done?done.ok?q.help?'下次试着不看提示。':streak>1?'连续答对 '+streak+' 题啦！':'这封信送到了！':q.g==='sentence'?'对照原句，看看词序。':'没关系，结算时可以再练。':realms[q.g][1]}</span></div>${stage7(q,board)}</div>
- <div class="answerFoot"><p id="hintText">${E(q.tip||'')}</p>${feedback}</div>`,q.g,'inGame')
+ if(q.g==='letters')return frame('机械打字机',null,q.g,'inGame')
+ frame(names[q.g],{q,index,streak,size:queue.length,guide:realms[q.g][1],pilot:puffin(q.result?q.result.ok?'happy':'think':'idle'),art:artFor8,scene:['story','town'].includes(q.g)?atelier.landscape():'',seconds:settings7().seconds},q.g,'inGame')
  activate7(q)
  if(!settings7().guide)dialog().querySelector('.pilot').hidden=true
 }
@@ -628,12 +554,7 @@ async function report(days=days7){
  ${pane7('数据明细 · 拾页学习库',cards7(values)+button('ledger7','服务状态与用量'),true)}</div>`,'report','charts7')
 }
 function gardenView(){
- const levels=['未学','已接触','初步认识','稳定识别','语境掌握','主动回忆']
- const list=garden7.map((w,i)=>[w,i]).filter(([w])=>level7<0||+w.mastery===level7)
- const marks=stamps()
- frame('词汇花园',`<details class=stamps8><summary>我的收藏　·　已独立完成 ${Object.keys(realms).filter(k=>marks[k]).length} 个场景</summary><div class=badges7>${Object.keys(realms).map(k=>`<span class="${marks[k]?'lit':''}">${marks[k]?'✦':'◇'} ${realms[k][0]}</span>`).join('')}</div></details><nav class=levels8>
- ${button('level7:-1','全部')+levels.map((s,i)=>button('level7:'+i,'L'+i+' '+s,'aria-pressed="'+(level7===i)+'"')).join('')}
- </nav><p>当前筛选 ${list.length} 词。植物按正式掌握等级生长，点开查看各能力。</p><div class=trees7>${list.slice(0,300).map(([w,i])=>button('plant7:'+i,`<i>${atelier.flower(+w.mastery||0,i)}</i><b ${w.word.length>11?"data-long":""}>${E(w.word)}</b><small>L${w.mastery} · ${E(w.meaning)}</small>`)).join('')}</div>${list.length>300?'当前展示前 300 个，完整列表见个人词库。':''}`,'chunk','garden7')
+ frame('词汇花园',{words:garden7,level:level7,marks:stamps(),realms,flower:atelier.flower},'chunk','garden7')
 }
 const routes7=new Set(['probe7','probeConfirm7','follow7','exam','subject7','topic7','paper7','fix7','garden','level7','plant7','plantPlay','prefs7','save7','ledger7','handoff7','clipboard7','preset7','weakTopic','map7'])
 let current7
@@ -915,7 +836,7 @@ function release(e){
  const target=hit?.closest('[data-lab^="tile:"]:enabled')
  if(!q||q.result||choosing)return
  if(side==='left'&&target){tile.click();setTimeout(()=>{if(target.isConnected)target.click()},0)}
- else if(['letter','town','chunk'].includes(q.g)&&hit?.closest('.apparatus h3,.parcel8'))tile.click()
+ else if(['letter','town','chunk'].includes(q.g)&&hit?.closest('.apparatus h3,.parcel8,.boiler12,.post12 article'))tile.click()
  else if(dest&&side!=='left'&&q.target.length>1){
   const item=side==='remove'?q.used.splice(+i,1)[0]:+i
   const place=hit.closest('[data-lab^="remove:"]')

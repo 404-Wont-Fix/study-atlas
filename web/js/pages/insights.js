@@ -1,21 +1,20 @@
 let timeSpan=28,chapter=0,insightData
 const spanLabel=['学习全景','做题分析','词汇分析','知识图谱']
 const elapsed4=n=>n>=3600?Math.floor(n/3600)+'时 '+Math.floor(n%3600/60)+'分':n>=60?Math.floor(n/60)+'分 '+n%60+'秒':n+'秒'
-let ixSeries=0,ixDay='',ixCloud=null,ixGeneration=0,ixModel
+let ixDay='',ixGeneration=0
 const ixNames={single:'单选',multi:'多选',fill:'填空',tf:'判断',judge:'判断'}
 const ixRate=(a,b)=>b?Math.round(a/b*100)+'%':'—'
 const ixNum=n=>Number(n||0).toLocaleString('zh-CN')
 const ixEmpty=(s='本期暂无记录')=>'<div class=obEmpty>✧　'+s+'</div>'
 const ixLab=(k,t)=>'<button type=button data-lab="'+k+':'+timeSpan+'">'+t+' ↗</button>'
-const ixTabs=(values,active,action)=>values.map(([k,t])=>btn(t,action+':'+k,'','aria-pressed="'+(active===k)+'"')).join('')
 function reportPage(d){
- return {kind:'report',chapter,span:timeSpan,scope:sub,subjects:H.subjects.map(({s,name})=>({s,name})),data:d,model:ixBuild(d),cloud:ixAE(),labels:spanLabel}
+ return {kind:'report',chapter,span:timeSpan,scope:sub,subjects:H.subjects.map(({s,name})=>({s,name})),data:d,model:ixBuild(d),labels:spanLabel}
 }
 async function insights(){
  const gen=++ixGeneration
  const data=await api('insights?days='+timeSpan+'&s='+encodeURIComponent(sub))
  if(gen!==ixGeneration||page!==5)return ''
- insightData=data;ixCloud=null
+ insightData=data;Atlas.setSample(null)
  hydrateAE(gen)
  return reportPage(data)
 }
@@ -23,39 +22,19 @@ async function hydrateAE(gen){
  let r
  try{r=await api('analytics-shadow?days='+timeSpan)}catch{}
  if(gen!==ixGeneration||page!==5)return
- ixCloud=r||{status:'unavailable'}
- const el=$('#aePanel')
- if(el)el.innerHTML=ixAE()
+ Atlas.setSample(r||{status:'unavailable'})
 }
 function insightAction(a,v){
- if(a==='ixDetail'){Atlas.presentLegacy($('#view'),atlas4(insightData), 'detail');$('#view').scrollTop=0;return}
+ if(a==='ixDetail'){Atlas.present($('#view'),atlas4(insightData));$('#view').scrollTop=0;return}
  if(a==='ixTime'){timeSpan=+v;ixDay='';return go(5)}
  if(a==='ixOpen'){datePick=v;return go(12)}
  if(a==='ixBook'){browsing=true;return go(10)}
  if(a==='ixFull'){if(document.fullscreenElement)return document.exitFullscreen();return document.documentElement.requestFullscreen?.()}
  if(a==='ixRefresh')return go(5)
- if(a==='ixPoint'){$('#obCluster').innerHTML=ixCluster(insightData.points,+v);return}
- if(a==='ixSeries'){ixSeries=+v;$('#obGraph').innerHTML=ixPlot();return}
- if(a==='ixStep'){ixSelect(Math.max(0,Math.min(ixModel.days.length-1,ixModel.at+(+v))));return}
  if(a==='ixChapter'){chapter=+v;Atlas.present($('#view'),reportPage(insightData));$('#view').scrollTop=0}
 }
 document.addEventListener('change',e=>{
  if(e.target.id==='obScope'){sub=e.target.value;reqSub=sub;reset();go(5)}
-})
-function ixSelect(i){
- const m=ixModel,x=m.days[i]
- if(!x)return
- m.at=i;ixDay=x.day
- $('#obFocus').innerHTML=ixReadout()
- $('#obCursor').style.left=(i+.5)*100/m.days.length+'%'
- $('#obTrack').value=i
- $('#obTrack').setAttribute('aria-valuetext',x.day+' '+elapsed4(x.seconds)+' 答题 '+x.n)
-}
-document.addEventListener('input',e=>{if(e.target.id==='obTrack')ixSelect(+e.target.value)})
-document.addEventListener('pointermove',e=>{
- if(e.target.id!=='obTrack'||e.pointerType!=='mouse'||e.buttons)return
- const rect=e.target.getBoundingClientRect(),i=Math.floor((e.clientX-rect.left)/rect.width*ixModel.days.length)
- if(i!==ixModel.at)ixSelect(i)
 })
 function ixBuild(d){
  const current=x=>x.day>=d.from&&x.day<=d.current,prev=x=>x.day>=d.prior&&x.day<d.from
@@ -77,34 +56,6 @@ function ixBuild(d){
  return {days,at:at>=0?at:days.indexOf(active.at(-1)||days.at(-1)),active:active.length,ex,old,work,tools,ability,
  sec:sum(days,'seconds'),before:sum(duration.filter(prev),'seconds'),n:sum(ex,'n'),good:sum(ex,'good'),solo:sum(d.types,'solo'),timed:sum(d.pace,'timed')}
 }
-function ixReadout(){
- const x=ixModel.days[ixModel.at]
- return btn(x.day.slice(5)+' ↗','ixOpen:'+x.day,'','title="打开这一天的学习日历"')+`<span>学习 <b>${elapsed4(x.seconds)}</b></span><span>答对 <b>${x.good} / ${x.n}</b></span><span>训练 <b>${x.events} 次</b></span>`
-}
-function ixPlot(){
- const {days,at}=ixModel,mode=ixSeries
- const series=days.map(x=>mode===0?[x.paper/60,x.practice/60]:mode===1?[x.good,x.n-x.good]:[x.events,0])
- const peak=Math.max(0,...series.map(([a,b])=>a+b)),unit=10**Math.floor(Math.log10(Math.max(1,peak))),max=Math.max(4,Math.ceil(peak/unit*2)*unit/2)
- const width=840/days.length
- const bars=series.map(([a,b],i)=>{
-  const h=168*a/max,j=168*b/max
-  return `<rect x="${width*(i+.18)}" y="${170-h}" width="${width*.64}" height="${h}" rx="2" fill="url(#obFill)"/><rect x="${width*(i+.18)}" y="${170-h-j}" width="${width*.64}" height="${j}" rx="2" fill="${mode===1?'#ff9070':'#849dfc'}"/>`
- }).join('')
- const pts=series.map(([a,b],i)=>[width*(i+.5),170-168*(a+b)/max])
- const ticks=[0,1,2,3,4].map(i=>`<span>${+(max*(1-i/4)).toFixed(1)}</span>`).join('')
- const legend=['试卷 / 训练 · 分钟','答对 / 未答对 · 题','训练记录 · 次'][mode]
- return `<div class=obRow><h3>学习轨迹</h3><div class=obSwitch>${ixTabs([[0,'时长'],[1,'答题'],[2,'训练']],mode,'ixSeries')}</div></div>
- <div class=obLegend style="--second:${mode===1?'#ff9070':'#849dfc'}"><i></i>${mode!==2?'<i></i>':''}${legend}<span>峰值 ${+peak.toFixed(1)}</span></div>
- <div class=obPlot><div class=obTicks>${ticks}</div>
- <svg viewBox="0 0 840 172" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="obFill" x2="0" y2="1"><stop stop-color="#6cffe1"/><stop offset="1" stop-color="#139399" stop-opacity=".5"/></linearGradient></defs>
- ${[2,44,86,128,170].map(y=>'<path stroke="#9dcde42b" stroke-dasharray="5 6" d="M0 '+y+'H840"/>').join('')}
- ${bars}<polyline fill="none" stroke="#ffe1a1" stroke-width="1.5" vector-effect="non-scaling-stroke" points="${pts.join(' ')}"/>
- ${pts.map(([x,y])=>y<170?`<circle cx="${x}" cy="${y}" r="3" fill="#ffdc91"/>`:'').join('')}</svg>
- <i id=obCursor style="left:${(at+.5)*100/days.length}%"></i>
- <input id=obTrack type=range min=0 max="${days.length-1}" value="${at}" aria-label="按日期查看学习明细" aria-valuetext="${days[at].day}">
- </div><div class=obDates>${[0,.25,.5,.75,1].map(f=>'<span>'+days[Math.round((days.length-1)*f)].day.slice(5)+'</span>').join('')}</div>
- <div class=obPicker>${btn('‹','ixStep:-1','','aria-label="前一天"')}<div id=obFocus>${ixReadout()}</div>${btn('›','ixStep:1','','aria-label="后一天"')}</div>`
-}
 function ixPanel(title,body,link='',cls=''){
  return `<section class="obPanel ${cls}"><div class=obRow><h3>${title}</h3>${link}</div>${body}</section>`
 }
@@ -117,19 +68,8 @@ function ixBar(name,a,b,detail='',color='var(--aqua)'){
 function ixLine(title,value){
  return '<div class=obLine><span>'+E(title)+'</span><b>'+E(value)+'</b></div>'
 }
-function ixAE(){
- const r=ixCloud
- if(!r)return '<small>正在读取云端采样…</small>'
- if(r.status!=='sampled')return '<small>'+({disabled:'统计读取已关闭',unconfigured:'统计读取尚未配置'}[r.status]||'本次未能加载云端数据')+' · D1 成绩不受影响</small>'+btn('重试','ixRefresh')
- const names={exam:'交卷',word:'词汇',game:'趣味训练',study:'学习',ai:'AI 调用'}
- const pace=r.pace||[],events=r.rows||[]
- return '<div class=obRow><h3>云端采样</h3><small>全站 · Analytics Engine</small></div><div class=obCloud>'+events.map(x=>ixLine(names[x.kind]||x.kind,ixNum(x.events))).join('')+'</div>'+
- '<small>采样题次 '+sum(pace,'n')+'　答对 '+sum(pace,'good')+'　用时 '+elapsed4(sum(pace,'seconds'))+' · 成绩以 D1 为准</small>'+
- (pace.length?'<details><summary>按学科与题型展开</summary>'+pace.map(x=>ixLine(subject(x.s)+' · '+(ixNames[x.type]||x.type)+' · '+x.status,x.good+' / '+x.n+' · '+elapsed4(x.seconds))).join('')+'</details>':'')
-}
 function atlas4(d){
- ixModel=ixBuild(d)
- const m=ixModel,q=d.quality,w=d.words,{n,good,solo,sec,old,ex,timed}=m
+ const m=ixBuild(d),q=d.quality,w=d.words,{n,good,solo,sec,old,ex,timed}=m
  const englishView=!sub||subject(sub)==='英语'
  const diff=(a,b)=>'较前期 '+(a>b?'+':'')+ixNum(a-b)
  const rateChange=(a,b,c,e)=>{const t=b&&e?Math.round(100*(a/b-c/e)):null;return t===null?'暂无前期对比':'较前期 '+(t>0?'+':'')+t+' 个百分点'}
@@ -167,8 +107,8 @@ function atlas4(d){
   return ixBar(['凌晨 00–06','上午 06–12','下午 12–18','晚间 18–24'][i],h?.good||0,h?.n||0,(h?.n||0)+' 题',colors[1])
  }).join('')+'</div></div>','<small>北京时间</small>')
  const marks=ixPanel('时间分配',ixLine('试卷',elapsed4(sum(m.days,'paper')))+ixLine('训练',elapsed4(sum(m.days,'practice')))+ixLine('每个活跃日',m.active?elapsed4(Math.round(sec/m.active)):'—')+ixLine('今天',elapsed4(m.days.at(-1).seconds))+ixLine('历史累计',elapsed4(sum(d.clock.concat(d.tools),'seconds'))),btn('日历 ↗','nav:12'))
- const track='<section id=obGraph class="obPanel obWide">'+ixPlot()+'</section>'
- const samples='<section id=aePanel class="obPanel obFull">'+ixAE()+'</section>'
+ const track='<section id=obGraph class="obPanel obWide"></section>'
+ const samples='<section id=aePanel class="obPanel obFull"></section>'
  const best=tags.find(x=>x.good<x.n)
  const cue=chapter===3?'标签统计按本期作答计算，连过轮数为累计进度。':best?'优先复盘「'+E(best.tag)+'」，本期 '+best.n+' 题中有 '+(best.n-best.good)+' 题未答对。':n?'本期答对 '+good+' 题，其中 '+solo+' 题未标记猜测或不会。':'完成一份试卷后，这里会列出优先复盘的知识点。'
  const headline=`<div class=obGuide><strong>✦　复盘建议</strong><span>${cue}</span>${best?ixLab('exam','复盘知识点'):btn('选试卷 →','nav:1')}</div>`
@@ -191,26 +131,9 @@ function atlas4(d){
    const x=d.change4.find(c=>c.k===t.k&&c.s===t.s)
    return ixBar(subject(t.s)+' · '+t.k,t.good,t.n,'连过 '+t.streak+'/'+t.goal+(x?.n&&x.total>x.n?' · '+rateChange(x.good,x.n,x.allGood-x.good,x.total-x.n):''))
   }).join('')||ixEmpty()
-  content=ixPanel('知识点分布 · 累计','<div id=obCluster>'+ixCluster(d.points)+'</div><small>圆越大，累计失分题次越多。绿色代表达标，橙红代表未达标且正确率低于 70%。重合点可用左右箭头切换。</small>',btn('知识点目录 ↗','nav:4'),'obFull')+ixPanel('本期标签 · 按失分题次',ixScroll(tagList.join('')||ixEmpty()),btn('错题本 ↗','nav:3'))+ixPanel('累计未达标',ixScroll(topics(d.points.filter(x=>x.streak<x.goal))),btn('知识点 ↗','nav:4'))+ixPanel('累计已达标',ixScroll(topics(d.points.filter(x=>x.streak>=x.goal))),'<small>共展示前 '+d.points.length+' 项</small>')
+  content=ixPanel('知识点分布 · 累计','<div id=obCluster></div><small>圆越大，累计失分题次越多。绿色代表达标，橙红代表未达标且正确率低于 70%。重合点可用左右箭头切换。</small>',btn('知识点目录 ↗','nav:4'),'obFull')+ixPanel('本期标签 · 按失分题次',ixScroll(tagList.join('')||ixEmpty()),btn('错题本 ↗','nav:3'))+ixPanel('累计未达标',ixScroll(topics(d.points.filter(x=>x.streak<x.goal))),btn('知识点 ↗','nav:4'))+ixPanel('累计已达标',ixScroll(topics(d.points.filter(x=>x.streak>=x.goal))),'<small>共展示前 '+d.points.length+' 项</small>')
  }
- return `<div class="observatory">
- <nav class=obRail aria-label="观测站导航">
- ${btn(ixIcon(4)+'<span>学习桌</span>','nav:0','obBack')}
- ${spanLabel.map((v,i)=>btn(ixIcon(i)+'<span>'+v+'</span>','ixChapter:'+i,'','aria-pressed="'+(i===chapter)+'"')).join('')}
- ${document.fullscreenEnabled?btn(ixIcon(5)+'<span>全屏</span>','ixFull','obZoom'):''}
- </nav>
- <header class=obHead>
- <div class=obTitle><small>拾页　/　ATLAS　　0${chapter+1}</small><h1>${spanLabel[chapter]}</h1><p>${d.from}　—　${d.current}</p></div>
- <div class=obScope><select aria-label="学科" id=obScope><option value="">全部学科</option>${H.subjects.map(x=>`<option value="${E(x.s)}" ${sub===x.s?'selected':''}>${E(x.name)}</option>`).join('')}</select>${btn('↻','ixRefresh','','aria-label="刷新统计"')}</div>
- <div class=obRange><div class=obScale>${ixTabs([7,28,90].map(v=>[v,v+' 天']),timeSpan,'ixTime')}</div></div>
- </header>
- ${chapter===2?'<div class=obGuide>英语词库全局快照 · 复习压力按当前时间计算，考查次数不含初识和浏览。</div>':'<div class=obMetrics>'+metrics+'</div>'+headline}
- <div class=obGrid>${content}</div><footer>拾页　✧　北京时间　·　D1 学习记录　·　前期为此前等长区间　·　均时仅计入有逐题计时的作答　·　同一道题可包含多个知识点</footer>
- </div>`
-}
-function ixIcon(i){
- const paths=['M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0 M8 16l2-6 6-2-2 6zM12 1v4m0 14v4M1 12h4m14 0h4','M5 3h10l4 4v14H5zM9 8h3m-3 4h6m-6 4h6','M2 5q5-2 10 1q5-3 10-1v14q-5-2-10 1q-5-3-10-1zM12 6v14','M5 6l6 5 7-6m-7 6 7 7m-7-7-6 7M3 4h3v3H3zm14 0h3v3h-3zM9 10h4v4H9zm8 7h3v3h-3zM3 17h3v3H3z','M3 11l9-8 9 8M6 9v12h12V9M10 21v-7h4v7','M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6']
- return `<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[i]}" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+ return {...reportPage(d),kind:'observatory',metrics,headline,content}
 }
 function ixTiles(tags){
  const top=tags.filter(t=>t.n>t.good).slice(0,4)
@@ -238,20 +161,3 @@ function ixRadar(rows){
 }
 
 // Each dot keeps the subject-specific mastery key for targeted review.
-function ixCluster(rows,idx=0){
- if(!rows.length)return ixEmpty('完成带标签的试题后显示知识点分布')
- const top=Math.max(...rows.map(t=>t.n)),cur=rows[idx]
- const dots=rows.map((t,i)=>{
-  const x=100*t.n/top,y=100*(1-t.good/t.n)
-  const diameter=12+Math.min(21,Math.sqrt(t.n-t.good)*3)
-  return btn('<span>'+E(t.k)+'</span>','ixPoint:'+i,'obDot',`style="left:${x}%;top:${y}%;--diam:${diameter}px;--dot:${t.streak>=t.goal?'#62e2cb':y>30?'#ff9678':'#ffd487'}" title="${E(subject(t.s)+' · '+t.k)}" aria-pressed="${i===idx}"`)
- }).join('')
- return `<div class=obField><div class=obMap>
- <small>累计正确率</small><div class=obXY><div class=obY>100%<br>50%<br>0%</div>${dots}</div>
- <div class=obAxis><span>0</span><span>累计作答题次 →</span><span>${top}</span></div></div>
- <div class=obStar><small>${E(subject(cur.s))}　·　${idx+1} / ${rows.length}</small>
- <h3>${E(cur.k)}</h3><strong>${ixRate(cur.good,cur.n)}</strong>
- ${ixLine('答对 / 作答',cur.good+' / '+cur.n)}${ixLine('连续达标',cur.streak+' / '+cur.goal)}
- <div class=obRow>${btn('‹','ixPoint:'+((idx+rows.length-1)%rows.length),'','aria-label="上一项"')}
- <button data-lab="atlasTopic:${idx}">复练错题与猜题 ↗</button>${btn('›','ixPoint:'+((idx+1)%rows.length),'','aria-label="下一项"')}</div></div></div>`
-}

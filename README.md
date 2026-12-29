@@ -1,4 +1,4 @@
-> **网页端 10.1**　[本次清单](CHECKLIST-10.1.md) · [浏览器截图](verification/shots-10.1/) · [测试记录](verification/results-10.1.txt)
+> **网页端 10.2.0 开发存档**　[本轮清单与续开发入口](CHECKLIST-10.2.md) · [场景截图](verification/shots-10.2/) · [分阶段验证](verification/results-10.2.txt)
 >
 > 从 10.0 更新仅需替换前端。保留现有 API 和 D1，无需 SQL。源码包内 dist 是已构建的静态站点，直接部署其内容即可。若连接源码仓库构建，使用 Node 24、构建命令 `npm run build:web`、输出目录 `dist`。
 

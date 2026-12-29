@@ -15,11 +15,6 @@ window.speechSynthesis?.addEventListener('voiceschanged',()=>{
  const s=document.querySelector('#voice6')
  if(s){s.innerHTML=voices6();document.querySelector('#warn6').textContent=warning6()}
 })
-function audioPanel6(){
- const range=(k,t,low,high)=>'<label>'+t+'<output>'+voice6[k].toFixed(2)+'</output><input data-tune='+k+' type=range min='+low+' max='+high+' step=.05 value="'+voice6[k]+'"></label>'
- const check=(k,t,on)=>'<label><input type=checkbox data-auto="'+k+'" '+(on?'checked':'')+'> '+t+'</label>'
- return '<section class="p-panel studio6"><div class=p-title><h2>语音与音效</h2><small>仅此设备</small></div><label>英语音色<select id=voice6>'+voices6()+'</select></label><small id=warn6>'+warning6()+'</small><div class=sliders6>'+range('rate','正常语速 ×',.5,1.5)+range('slow','慢速 ×',.4,1)+range('volume','朗读音量',0,1)+range('effect','音效音量',0,1)+'</div><div class=listen6><input id=sample6 maxlength=400 placeholder="输入英文试听" value="This is my first day at school.">'+row(btn('▶ 正常','vxSample')+btn('慢速','vxSlow')+btn('单词','vxWord')+btn('停止','vxStop'))+'<small id=soundStatus role=status></small></div>'+check('fx','学习音效',ls.chime5==='yes')+check('cards','翻卡朗读',ls.sayNew!=='no')+'<details><summary>音调与作答后朗读</summary>'+range('pitch','音调',.65,1.35)+check('right','答对后读单词',voice6.right)+check('wrong','答错后读正确单词',voice6.wrong)+'<p>仅用于单词练习。音标与字母录音保留原声。音调效果取决于设备。</p></details></section>'
-}
 document.addEventListener('input',e=>{
  const x=e.target,k=x.dataset.tune
  if(!k)return

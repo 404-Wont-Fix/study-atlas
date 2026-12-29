@@ -1385,13 +1385,13 @@ function scratchBuild(){
  el.hidden=true
  el.setAttribute('role','group')
  el.setAttribute('aria-label','草稿纸')
- el.innerHTML='<div class="scratchSheet" aria-hidden="true"></div>'+
+ Atlas.markup(el,'<div class="scratchSheet" aria-hidden="true"></div>'+
   '<canvas class="scratchInk" aria-label="草稿纸画布，使用鼠标或触控笔书写">草稿纸画布</canvas>'+
   '<canvas class="scratchOverlay" aria-hidden="true"></canvas>'+
   '<div class="scratchFormulaLayer" aria-hidden="true"></div>'+
   '<div class="scratchSelBar" role="toolbar" aria-label="选中对象工具" hidden></div>'+
   '<div class="scratchTop"><div class="scratchCue" aria-hidden="true">拖动书写 · 点「手」可操作原页面</div>'+
-  '<div class="scratchBar" role="toolbar" aria-label="草稿纸工具"></div></div>'
+  '<div class="scratchBar" role="toolbar" aria-label="草稿纸工具"></div></div>')
  document.body.append(el)
  scratchPadEl=el
  scratchSheet=el.querySelector('.scratchSheet')
@@ -1404,7 +1404,7 @@ function scratchBuild(){
  scratchBar=el.querySelector('.scratchBar')
  scratchCue=el.querySelector('.scratchCue')
  scratchTopEl=el.querySelector('.scratchTop')
- scratchBar.innerHTML='<span class="scratchGrip" data-s="drag" role="button" tabindex="0" title="拖动工具条" aria-label="拖动草稿纸工具条">'+
+ Atlas.markup(scratchBar,'<span class="scratchGrip" data-s="drag" role="button" tabindex="0" title="拖动工具条" aria-label="拖动草稿纸工具条">'+
    '<svg viewBox="0 0 14 18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="1.5"/><circle cx="10" cy="4" r="1.5"/><circle cx="4" cy="9" r="1.5"/><circle cx="10" cy="9" r="1.5"/><circle cx="4" cy="14" r="1.5"/><circle cx="10" cy="14" r="1.5"/></svg></span>'+
   '<div class="scratchScroll">'+
    '<span class="scratchStamp">DRAFT / 草稿</span>'+
@@ -1440,8 +1440,8 @@ function scratchBuild(){
    '<button type="button" data-s="hand" aria-pressed="false">手</button>'+
    '<button type="button" data-s="export">存图</button>'+
   '</div>'+
-  '<button type="button" class="scratchClose" data-s="close" aria-label="收起草稿纸">×</button>'
- scratchSelBar.innerHTML='<span class="scratchSelLabel">已选</span>'+
+  '<button type="button" class="scratchClose" data-s="close" aria-label="收起草稿纸">×</button>')
+ Atlas.markup(scratchSelBar,'<span class="scratchSelLabel">已选</span>'+
   '<button type="button" data-x="copy">复制</button>'+
   '<button type="button" data-x="delete">删除</button>'+
   '<span class="scratchSelDots" role="group" aria-label="选中对象墨色">'+
@@ -1455,7 +1455,7 @@ function scratchBuild(){
   '<button type="button" data-x="bigger" title="等比放大">放大</button>'+
   '<button type="button" data-x="lock" aria-pressed="false">锁定</button>'+
   '<button type="button" data-x="edit">编辑公式</button>'+
-  '<button type="button" data-x="fill">填入答案</button>'
+  '<button type="button" data-x="fill">填入答案</button>')
  const grip=scratchBar.querySelector('.scratchGrip')
  if(grip){grip.addEventListener('pointerdown',scratchGripDown);grip.addEventListener('keydown',scratchGripKey)}
  scratchBar.addEventListener('click',e=>{

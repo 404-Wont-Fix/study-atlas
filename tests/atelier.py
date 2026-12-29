@@ -55,6 +55,11 @@ try:
             for w,h in [(320,568),(360,740),(390,844),(1320,800)]:
                 page.set_viewport_size({'width':w,'height':h})
                 assert page.evaluate("""()=>{const d=document.querySelector('dialog');return d.scrollWidth<=innerWidth+1}"""),(k,w)
+                if k=='parts':
+                    assert loc('.pane12').evaluate("el=>getComputedStyle(el).display==='grid' && Array.from(el.children).every(x=>x.clientWidth<=54&&x.clientHeight<=54)"),(k,w)
+                if os.environ.get('ATLAS_SHOTS') and w in [390,1320]:
+                    page.wait_for_timeout(360)
+                    page.screenshot(path=os.path.join(os.environ['ATLAS_SHOTS'],f'{k}-{w}.png'))
             if k=='sentence':
                 lab('broadcast')
                 assert page.evaluate("""()=>{const q=JSON.parse(localStorage.getItem(prefix+'practice-v1')).queue[0];return q.help&&spoken.at(-1)===q.target.join(' ')}""")

@@ -85,7 +85,7 @@ async function toolkit(i,w){
  const header=split('<b>'+E(toolIndex[i]?.[0]||'训练记录')+'</b>'+btn('关闭 ×','close','link'))
  const links=page===10?row([0,1,2,3,5].map(k=>btn(toolIndex[k][0],'kit:'+k,i===k?'active':'')).join('')):''
  const html='<section class=toolRoom>'+header+links+'<div id=bench></div><div id=soundStatus role=status></div></section>'
- if(dialog.open)dialog.innerHTML=html
+ if(dialog.open)Atlas.markup(dialog,html)
  else{
   modal(html)
  }
@@ -95,22 +95,22 @@ async function toolkit(i,w){
  const box=$('#bench')
  if(i<=1)return board(i)
  if(i===2){
-  box.innerHTML=row('<input id=pronWord maxlength=48 placeholder="输入英文单词" value="'+E(quickWord?.word||'teacher')+'">'+btn('查看拆音','sxFind','primary'))+'<div id=lesson></div>'
+  Atlas.markup(box,row('<input id=pronWord maxlength=48 placeholder="输入英文单词" value="'+E(quickWord?.word||'teacher')+'">'+btn('查看拆音','sxFind','primary'))+'<div id=lesson></div>')
   showLesson(quickWord||{word:'teacher'});return
  }
  if(i===3||i===5){
-  box.innerHTML='<textarea rows=3 maxlength=500 id=spoken placeholder="输入英文单词、短语或例句">'+E(quickWord?.word||'I am a student.')+'</textarea><label>英语音色 <select id=voices></select></label><div class=voiceLine>语速 <input type=range min=0.5 max=1.5 step=0.05 value="'+voiceRate+'" id=speed><output id=speedVal>'+voiceRate+'×</output></div>'+
+  Atlas.markup(box,'<textarea rows=3 maxlength=500 id=spoken placeholder="输入英文单词、短语或例句">'+E(quickWord?.word||'I am a student.')+'</textarea><label>英语音色 <select id=voices></select></label><div class=voiceLine>语速 <input type=range min=0.5 max=1.5 step=0.05 value="'+voiceRate+'" id=speed><output id=speedVal>'+voiceRate+'×</output></div>'+
   row(btn(i===5?'参考发音':'播放 / 重播','sxSay','primary')+btn('慢速','sxSlow')+btn('停止','sxStop')+(i===3?'<label><input type=checkbox id=repeatVoice> 循环</label>':''))+
-  (i===5?'<hr><p>录音仅供自己对照，关闭即清除。请用耳机避免串音。</p>'+row(btn('开始录音','sxRecord','primary','id=micStart')+btn('回放我的录音','sxMine')+btn('清除录音','sxClear')):'<p>实际音色取决于系统。部分浏览器语音需要联网。</p>')
+  (i===5?'<hr><p>录音仅供自己对照，关闭即清除。请用耳机避免串音。</p>'+row(btn('开始录音','sxRecord','primary','id=micStart')+btn('回放我的录音','sxMine')+btn('清除录音','sxClear')):'<p>实际音色取决于系统。部分浏览器语音需要联网。</p>'))
   refreshVoices()
   $('#speed').oninput=e=>{$('#speedVal').textContent=e.target.value+'×'}
   return
  }
  if(i===4){
-  box.innerHTML=tuner5();return
+  Atlas.markup(box,tuner5());return
  }
  if(i===8){
-  box.innerHTML='<div id=historySkills></div>'
+  Atlas.markup(box,'<div id=historySkills></div>')
   return skillPage(0)
  }
  const tmp=document.createElement('div');tmp.innerHTML=oldTools()
@@ -122,28 +122,28 @@ async function skillPage(offset){
  const {rows,next}=await api('skills?offset='+offset)
  const by={}
  for(const r of rows){const a=by[r.kind]??={n:0,good:0,solo:0};a.n+=r.n;a.good+=r.good;a.solo+=r.independent}
- el.innerHTML='<p>本页汇总 · 浏览只记录接触次数，独立答对与复测分开统计。</p>'+Object.entries(by).map(([k,x])=>split(E(k)+'<b>'+x.n+' 次'+(k.endsWith('浏览')?'':' · 正确 '+x.good+' · 独立 '+x.solo)+'</b>')).join('')+(rows.length?'':'暂无已同步训练')+row((offset?btn('上一页','sxSkills:'+(offset-100)):'')+(next?btn('下一页','sxSkills:'+next):''))
+ Atlas.markup(el,'<p>本页汇总 · 浏览只记录接触次数，独立答对与复测分开统计。</p>'+Object.entries(by).map(([k,x])=>split(E(k)+'<b>'+x.n+' 次'+(k.endsWith('浏览')?'':' · 正确 '+x.good+' · 独立 '+x.solo)+'</b>')).join('')+(rows.length?'':'暂无已同步训练')+row((offset?btn('上一页','sxSkills:'+(offset-100)):'')+(next?btn('下一页','sxSkills:'+next):'')))
 }
 let seenSounds=new Set()
 function board(index){
  const letters=index===0,items=letters?alphabet:phonemes
  const groups=letters?['字母名称']:['单元音','双元音','清辅音','浊辅音']
- $('#bench').innerHTML='<div class=board><div>'+groups.map(g=>'<small>'+g+'</small><div class=typeGrid>'+items.map((x,i)=>!letters&&g!==x.group?'':btn('<b>'+(letters?x.letter+' '+x.letter.toLowerCase():x.symbol)+'</b><small>'+(letters?'/'+x.symbol+'/':x.word)+'</small>','sxSound:'+i,'typeTile')).join('')+'</div>').join('')+'</div><div id=soundDetail></div></div>'+row((letters?['字母配对','字母听辨','字母音标']:['音标认读','音素听辨','相近音素']).map(t=>btn(t,'sxTrain:'+t)).join(''))
+ Atlas.markup($('#bench'),'<div class=board><div>'+groups.map(g=>'<small>'+g+'</small><div class=typeGrid>'+items.map((x,i)=>!letters&&g!==x.group?'':btn('<b>'+(letters?x.letter+' '+x.letter.toLowerCase():x.symbol)+'</b><small>'+(letters?'/'+x.symbol+'/':x.word)+'</small>','sxSound:'+i,'typeTile')).join('')+'</div>').join('')+'</div><div id=soundDetail></div></div>'+row((letters?['字母配对','字母听辨','字母音标']:['音标认读','音素听辨','相近音素']).map(t=>btn(t,'sxTrain:'+t)).join('')))
  seenSounds.clear();describeSound(0)
 }
 function describeSound(i){
  const letter=studyTool===0,x=(letter?alphabet:phonemes)[i]
  document.querySelectorAll('.typeTile').forEach(el=>{const on=el.dataset.a==='sxSound:'+i;el.classList.toggle('picked',on);el.setAttribute('aria-pressed',String(on))})
- $('#soundDetail').innerHTML=stampLabel(letter?'LETTER NAME / 名称':'SOUND / 发音')+'<h2>'+(x.letter||'')+' /'+x.symbol+'/</h2><p>'+x.tip+'</p>'+btn('再听一次','sxSound:'+i)+(x.symbol==='ð'?'<p>独立音素 · 舌尖轻触上齿，保持气流并让喉部振动。</p>'+btn('真人例词 · this','sxThis')+btn('对比清音 /θ/','sxTheta'):'')+'<hr><p>合成例词 '+btn(x.word,'sxWord:'+x.word,'link')+(letter?' · 常见读音 /'+x.sound+'/':'')+'</p><small>'+(letter?'先听名称，再听例词。字母可以有多种读音。':x.group+' · '+(x.group==='清辅音'?'喉部不主动振动。':'轻触喉部，感受振动。')+'部分辅音录音带示范元音，拼读时不另加音节。')+'</small>'
+ Atlas.markup($('#soundDetail'),stampLabel(letter?'LETTER NAME / 名称':'SOUND / 发音')+'<h2>'+(x.letter||'')+' /'+x.symbol+'/</h2><p>'+x.tip+'</p>'+btn('再听一次','sxSound:'+i)+(x.symbol==='ð'?'<p>独立音素 · 舌尖轻触上齿，保持气流并让喉部振动。</p>'+btn('真人例词 · this','sxThis')+btn('对比清音 /θ/','sxTheta'):'')+'<hr><p>合成例词 '+btn(x.word,'sxWord:'+x.word,'link')+(letter?' · 常见读音 /'+x.sound+'/':'')+'</p><small>'+(letter?'先听名称，再听例词。字母可以有多种读音。':x.group+' · '+(x.group==='清辅音'?'喉部不主动振动。':'轻触喉部，感受振动。')+'部分辅音录音带示范元音，拼读时不另加音节。')+'</small>')
 }
 let currentLesson
 function showLesson(w){
  const info=lesson(w)
  currentLesson={w,info}
  const box=$('#lesson')
- box.innerHTML='<h2>'+E(w.word)+' '+btn('整词朗读','sxFull')+'</h2><p>'+E([info.ipa,info.pos,w.meaning,info.variants].filter(Boolean).join(' · '))+'</p>'+
+ Atlas.markup(box,'<h2>'+E(w.word)+' '+btn('整词朗读','sxFull')+'</h2><p>'+E([info.ipa,info.pos,w.meaning,info.variants].filter(Boolean).join(' · '))+'</p>'+
  (info.parts?'<p>音节 '+E(info.syllables||'未标注')+' · '+(info.ipa.includes('ˈ')?'ˈ 后的音节重读':'单音节或未标重音')+'</p><div class=segments>'+info.parts.map(([letters,sounds],i)=>btn('<b>'+E(letters)+'</b><small>'+(sounds==='-'?'静音':E(sounds.replaceAll('+',' → ')))+'</small>','sxPart:'+i,'segment')).join('')+'</div><p>'+E(info.guide)+'</p>'+row(btn('逐音示范','sxLine','primary')+btn('慢速示范','sxSlowLine')+btn('停止','sxStop')+btn('测一测','sxTrain:自然拼读'))+'<small>逐音录音用于辨认发音位置，部分辅音附带示范元音。连读请听整词。</small>':'<p>暂缺可靠的拼读资料，可先听整词，或在词条中补充拆音。</p>')+
- '<hr>'+row(['student','name','school','friend','box','teacher','know'].map(k=>btn(k,'sxDemo:'+k,'link')).join(''))
+ '<hr>'+row(['student','name','school','friend','box','teacher','know'].map(k=>btn(k,'sxDemo:'+k,'link')).join('')))
 }
 async function playParts(one,rate){
  stopSound()

@@ -47,25 +47,15 @@ function monthPage(){
   amount+=x.n
   days.push({day,n:x.n,stamp:({manual:'签',auto:'学',makeup:'补'})[x.kind]||'',key:x.kind||'',goal:!!x.goals.length})
  }
- return {kind:'calendar',today,date:datePick,month,offset,amount,days,stats:[[current,'连续'],[monthly,'本月打卡'],[best,'最长'],[marks.length,'累计']],column:goalTicket(plans,today)+dayPage()}
+ return {kind:'calendar',today,date:datePick,month,offset,amount,days,stats:[[current,'连续'],[monthly,'本月打卡'],[best,'最长'],[marks.length,'累计']],column:calendarNotes(plans,today)}
 
 }
-function goalTicket(plans,today){
+function calendarNotes(plans,today){
  const i=plans.findIndex(p=>p.pinned),p=plans[i]
  const ratio=p?Math.min(100,Math.max(0,100*daysBetween(p.created,today)/Math.max(1,daysBetween(p.created,p.day)))):0
- return '<section class=goalTicket>'+split(stampLabel('TARGET / 主目标')+btn('考试计划 · '+plans.length,'calPlans','link'))+
- (p?split('<b>'+E(p.title)+'</b>'+btn(p.day,'calDay:'+p.day,'link'))+'<strong>'+when(p.day,today)+'</strong>'+bar(p.day<=today?100:ratio):btn('＋ 设置主要考试','calNew','link'))+'</section>'
-}
-function dayPage(){
  const x=activity(datePick),future=datePick>calendarData.today
  const label={manual:'手动打卡',makeup:'补签',auto:'自动打卡'}[x.kind]
- return '<section class=dayNote>'+split('<b>'+datePick+'</b>'+(future?tag('未来'):btn(label?label+' · 取消':datePick===calendarData.today?'今日打卡':'补签','calMark',label?'':'primary')))+
- x.goals.map(p=>'<p>✦ '+E(p.title)+'</p>').join('')+
- (x.n||x.seconds?'<h3>'+(x.seconds?time(x.seconds):'暂无有效计时')+'</h3>'+x.p.map(p=>split(E(subject(p.s))+' · '+p.papers+' 份交卷 <b>'+p.good+'/'+p.n+' 正确 · '+pct(p.good,p.n)+'</b>')).join('')+
- (x.words?'<p>新学 '+x.words.fresh+' 词 · 再练 '+(x.words.n-x.words.fresh)+' 次</p>':'')+
- x.t.map(t=>split(E(t.kind)+'<b>'+((t.kind.endsWith('浏览')||t.kind==='初识')?t.n+' 次':t.good+'/'+t.n+' 对 · 独立 '+t.solo)+'</b>')).join('')+
- (sum(x.p,'legacy')?'<small>旧卷停留时间不计入有效时长。</small>':''):'<p>'+(future?'提前安排一场考试。':'这一天没有可核实的练习记录。')+'</p>')+
- '<small>北京时间 · 交卷或同步练习后更新</small>'+btn('＋ 在这天安排考试','calNew','link')+'</section>'
+ return {goal:p,count:plans.length,remaining:p?when(p.day,today):'',ratio:p?.day<=today?100:ratio,future,label:label?label+' · 取消':datePick===today?'今日打卡':'补签',goals:x.goals,words:x.words,duration:x.seconds?time(x.seconds):'暂无有效计时',hasData:!!(x.n||x.seconds),legacy:!!sum(x.p,'legacy'),lines:[...x.p.map(r=>[subject(r.s)+' · '+r.papers+' 份交卷',r.good+'/'+r.n+' 正确 · '+pct(r.good,r.n)]),...x.t.map(t=>[t.kind,t.kind.endsWith('浏览')||t.kind==='初识'?t.n+' 次':t.good+'/'+t.n+' 对 · 独立 '+t.solo])]}
 }
 function planList(){
  const plans=calendarData.plans

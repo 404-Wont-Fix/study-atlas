@@ -1,0 +1,611 @@
+dialog .play12 {
+  color: #fff2cf;
+  --vellum: #faedc9;
+  --sepia: #493627;
+  --brass: #e5ad5e;
+  --teal: #205450;
+}
+dialog .play12 :where(button) {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  transition:
+    translate 0.2s,
+    box-shadow 0.18s,
+    background 0.2s;
+}
+dialog .play12 button:hover:not(:disabled) {
+  translate: 0 -3px;
+}
+dialog .play12 button:focus-visible {
+  outline: 3px solid #e7ae53;
+  outline-offset: 3px;
+}
+dialog .play12 p {
+  color: inherit;
+  margin: 12px auto;
+  line-height: 1.6;
+}
+dialog .play12 small {
+  color: inherit;
+}
+dialog .play12 h3 {
+  margin: auto;
+  color: inherit;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  font-family: var(--hand);
+}
+dialog .play12 :is(.hit8, .err8) {
+  opacity: 1 !important;
+  background: #26654e !important;
+  color: white !important;
+  outline: 3px solid #9ae498;
+}
+dialog .play12 .err8 {
+  background: #922f2f !important;
+  outline-color: #f79475;
+}
+.catalog12 {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  align-items: end;
+  gap: 5%;
+}
+.file12,
+.post12 article,
+.court12 article,
+.folio12 article {
+  background: linear-gradient(103deg, #ffffff30, #ba853620), var(--vellum);
+  box-shadow:
+    0 3px 0 #c49962,
+    0 7px 0 #e5ca9b,
+    0 16px 32px #120c0c50;
+  position: relative;
+  color: var(--sepia);
+  padding: clamp(14px, 3vw, 38px);
+  border-radius: 7px;
+}
+.loupe12 {
+  color: var(--teal);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font: 700 clamp(18px, 2.5vw, 34px) monospace;
+}
+.loupe12 [data-error="true"] {
+  color: #a53929;
+  text-decoration: underline;
+}
+.books12 {
+  border-bottom: 14px ridge #92633d;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 5px;
+}
+.books12 > div {
+  width: 23%;
+  min-width: 0;
+  transition: translate 0.28s;
+}
+.books12 > div[data-open="true"] {
+  translate: 0 -20px;
+}
+dialog .books12 button:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  flex-direction: column;
+  background: linear-gradient(90deg, #0002, #fff1, #0002), #205450;
+  border: 4px double #cea561;
+  color: #ffe4a0;
+  font: 700 clamp(15px, 2vw, 24px) Georgia;
+  min-height: 210px;
+  width: 100%;
+  padding: 8px 2px;
+  margin: 0;
+}
+dialog .books12 > div:nth-child(even) button:first-child {
+  background-color: #84402e;
+  min-height: 245px;
+}
+dialog .books12 button:last-child {
+  padding: 5px 9px;
+}
+.boiler12 {
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  background: linear-gradient(165deg, #286663, #12332f);
+  border: 8px ridge #b87a45;
+  border-radius: 35px 35px 10px 10px;
+  box-shadow:
+    inset 0 0 0 6px #132925,
+    0 18px 36px #100a0544;
+  padding: 20px;
+}
+.boiler12 > svg {
+  width: 16%;
+  height: auto;
+  stroke-width: 1;
+  color: var(--brass);
+  animation: rotate12 16s linear infinite;
+}
+.boiler12 > svg:last-child {
+  animation-direction: reverse;
+}
+.boiler12 output {
+  border: 2px inset #d79952;
+  display: block;
+  background: #151e1a;
+  color: #ffde89;
+  font: 700 25px monospace;
+  padding: 10px;
+  overflow-wrap: anywhere;
+}
+.belt12 {
+  padding: 10px 0;
+  border-bottom: 8px dashed #b8804e;
+}
+dialog .belt12 button {
+  width: clamp(88px, 15vw, 142px);
+  font-size: 18px;
+  position: relative;
+  background: #3a2520;
+  color: #fff1b1;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px ridge #ecc486;
+}
+.belt12 svg {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  stroke-width: 1;
+  opacity: 0.48;
+}
+.belt12 button:is(:focus, :hover) svg,
+.boiler12:hover svg {
+  animation: rotate12 2s linear infinite;
+}
+dialog .inGame[data-game="parts"] .play12 .pane12 {
+  display: grid;
+  gap: 2px;
+  padding: 0;
+  background: none;
+  border: none;
+  margin: auto;
+  min-height: 0;
+}
+dialog .inGame[data-game="parts"] .play12 .pane12 :is(b, button),
+dialog .inGame .play12 .shards12 button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  background: linear-gradient(
+    125deg,
+    #a2e5db,
+    #59aeb0 48%,
+    #468e96 49%,
+    #1e6877
+  );
+  color: white;
+  text-shadow: 0 1px 2px #163645;
+  border: 2px solid #25464b;
+  border-radius: 5px;
+  font: bold 23px Georgia;
+  box-shadow: inset 0 0 0 2px #ffffff45;
+  opacity: 1;
+}
+dialog .inGame[data-game="parts"] .play12 .pane12 [data-joint="true"],
+dialog .inGame .play12 .shards12 button {
+  background: linear-gradient(135deg, #fed985, #be562d);
+  box-shadow: inset 0 0 0 2px #ffd98a;
+}
+dialog .inGame .play12 .shards12 button {
+  display: inline-grid;
+  width: 45px;
+  margin: 3px;
+}
+dialog .inGame .play12 .shards12 button:disabled {
+  opacity: 0.25;
+}
+.post12 article,
+.court12 article {
+  max-width: 700px;
+  margin: 0 auto 32px;
+}
+.post12 article {
+  border: 12px solid transparent;
+  background:
+    linear-gradient(#fff2d0, #f9deb3) padding-box,
+    repeating-linear-gradient(
+        130deg,
+        #327178 0 16px,
+        #fff1ce 16px 30px,
+        #bd5544 30px 46px,
+        #fff1ce 46px 60px
+      )
+      border-box;
+}
+.post12 u {
+  color: #98432a;
+  text-underline-offset: 6px;
+}
+.post12 article b {
+  background: #a33226;
+  padding: 12px;
+  color: white;
+  border-radius: 50%;
+  box-shadow: 0 3px #691609;
+  display: inline-block;
+  rotate: -12deg;
+}
+dialog .post12 button {
+  border-radius: 0;
+  border: 2px dashed #b5996c;
+  padding: 14px 25px;
+  font: bold 22px Georgia;
+}
+.street12 {
+  position: relative;
+  overflow: hidden;
+  min-height: 135px;
+  display: grid;
+  place-items: center;
+}
+.street12 > svg,
+.plate12 svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.street12 button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+dialog .street12 h3 {
+  padding: 0;
+  font-size: 24px;
+}
+.counter12 {
+  background:
+    repeating-linear-gradient(90deg, #a84b36 0 40px, #f5daa1 40px 80px) top/100%
+      18px no-repeat,
+    #5c3f2e;
+  padding: 32px 0 12px;
+  border-bottom: 10px ridge #ad7340;
+}
+dialog .counter12 button {
+  width: 21%;
+  padding: 5px;
+  background: #fff0d0;
+  border: 4px solid #d2a263;
+  color: #403226;
+}
+.counter12 button svg {
+  width: 100%;
+  max-height: 120px;
+}
+dialog .delivery12 {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  margin: 12px auto;
+  border: 2px dashed #edca82;
+  padding: 18px;
+  max-width: 420px;
+  border-radius: 18px;
+}
+.folio12 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  perspective: 900px;
+}
+.folio12 article {
+  text-align: left;
+  min-width: 0;
+}
+.folio12 article + article {
+  border-left: 3px double #d7b082;
+  background-image: linear-gradient(90deg, #67432136, transparent 12%);
+  transform-origin: left;
+  animation: open12 0.55s ease-out;
+}
+dialog .folio12 button,
+.court12 article button {
+  background: transparent;
+  border: none;
+  color: #483523;
+  box-shadow: none;
+  font: 700 clamp(17px, 2vw, 26px) Georgia;
+}
+dialog .folio12 button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  width: 100%;
+  margin: 0;
+}
+.folio12 button svg {
+  width: 44px;
+  height: 44px;
+}
+.plate12 {
+  position: relative;
+  height: 110px;
+  overflow: hidden;
+}
+dialog .folio12 h3 {
+  font-size: 24px;
+  padding: 12px 0;
+  text-align: left;
+}
+.court12 > svg {
+  color: var(--brass);
+  margin: 0 auto 15px;
+}
+dialog .court12 article button[aria-pressed="true"] {
+  border: 2px solid #bb3d28;
+  border-radius: 50%;
+  color: #a63827;
+}
+dialog .court12 > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 20px;
+  padding: 15px 32px;
+}
+.court12 del {
+  color: #b33d25;
+}
+.court12 ins {
+  color: #39714e;
+}
+.scope12,
+.watch12 > div {
+  width: min(310px, 70vw);
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  border-radius: 50%;
+  border: 7px double #63c9ad;
+  margin: auto;
+  background:
+    repeating-radial-gradient(#64c7bc44 0 1px, transparent 2px 34px), #11333d;
+  box-shadow:
+    0 0 40px #5ae4b333,
+    inset 0 0 28px #01192c;
+}
+.scope12 > div {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(#57d6a886, transparent 25%);
+  animation: rotate12 5s linear infinite;
+}
+dialog .scope12 h3,
+dialog .watch12 h3 {
+  margin: 8px;
+  max-width: 85%;
+  font-size: clamp(20px, 3vw, 36px);
+}
+dialog .buoys12 button {
+  display: inline-grid;
+  margin: 16px 5px 0;
+  gap: 4px;
+  border-radius: 50px;
+  border: 2px solid #62cfbd;
+  background: #123947;
+  color: #c5fcef;
+  box-shadow: 0 5px 0 #061924;
+}
+.buoys12 button small {
+  animation: bob12 3s ease-in-out infinite alternate;
+}
+.watch12 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6%;
+}
+.watch12 > div {
+  margin: 0;
+  border: 9px double #fac573;
+  background:
+    radial-gradient(circle, #361f25 63%, transparent 64%),
+    repeating-conic-gradient(#ffd472 0 1deg, #45252e 1deg 6deg);
+}
+.watch12 > div:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border-top: 5px solid #fff3be;
+  animation: rotate12 var(--turn, 10s) linear;
+}
+.watch12 strong {
+  font: 700 40px monospace;
+  color: #ffc16d;
+}
+.watch12 section {
+  width: 40%;
+}
+dialog .watch12 button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  font-size: 18px;
+  margin: 8px auto;
+}
+.watch12 button b {
+  color: #ac4d24;
+}
+.station12 > div {
+  width: min(540px, 100%);
+  margin: 0 auto 22px;
+  border: 12px ridge #8f5436;
+  border-radius: 26px;
+  background: repeating-linear-gradient(#292527 0 3px, #433837 3px 5px);
+  padding: 26px;
+}
+.station12 input {
+  display: block;
+  width: 100%;
+  accent-color: #ffc052;
+  background: #162320;
+  margin: 15px auto;
+}
+.station12 button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+dialog .station12 section button[aria-pressed="true"] {
+  background: #ffd574;
+  color: #543519;
+}
+@keyframes rotate12 {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes bob12 {
+  to {
+    transform: translateY(-6px);
+  }
+}
+@keyframes open12 {
+  from {
+    transform: rotateY(-70deg);
+    opacity: 0.3;
+  }
+}
+@media (max-width: 700px), (max-height: 520px) {
+  .catalog12,
+  .folio12,
+  .watch12 {
+    display: grid;
+    grid-template-columns: 100%;
+    gap: 12px;
+  }
+  .watch12 > div {
+    margin: auto;
+  }
+  .watch12 section {
+    width: auto;
+  }
+  dialog .books12 button:first-child,
+  dialog .books12 > div:nth-child(even) button:first-child {
+    min-height: 82px;
+    font-size: 14px;
+  }
+  .books12 > div[data-open="true"] {
+    translate: 0 -4px;
+  }
+  dialog .play12 button {
+    font-size: 15px;
+    padding: 7px;
+  }
+  dialog .inGame[data-game="parts"] .play12 .pane12 button {
+    padding: 0;
+    font-size: 15px;
+  }
+  .boiler12 > svg,
+  .plate12,
+  .street12 > svg {
+    display: none;
+  }
+  .street12 {
+    min-height: 0;
+  }
+  .boiler12 {
+    padding: 12px;
+  }
+  dialog .belt12 button {
+    width: 75px;
+  }
+  .market12 .counter12 button {
+    padding: 2px;
+    margin: 1px;
+  }
+  .scope12,
+  .watch12 > div {
+    width: 185px;
+  }
+  .station12 > div {
+    padding: 10px;
+  }
+  dialog .folio12 article {
+    padding: 12px;
+  }
+  .folio12 article + article {
+    animation: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .play12 *,
+  .play12 *:after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+dialog .inGame .play12 .post12 article > b {
+  width: fit-content;
+  max-width: 85%;
+  justify-self: center;
+  padding: 12px 17px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  rotate: -9deg;
+  border: 3px double #ef9a72;
+}
+dialog .inGame[data-game="parts"] .play12 .pane12 {
+  width: 100%;
+  grid-auto-rows: auto;
+  align-items: center;
+}
+dialog .inGame[data-game="parts"] .play12 .pane12 :is(b, button) {
+  font: 700 clamp(13px, 4vw, 22px) Georgia;
+  align-self: center;
+  border-radius: 5px;
+}
+dialog .inGame .play12 .shards12 button {
+  min-width: 0;
+  min-height: 0;
+}
+@media (max-height: 850px) {
+  dialog .inGame[data-game="parts"] .play12 .pane12 {
+    max-width: calc(var(--cols) * min(5.3dvh, 46px)) !important;
+  }
+  dialog .inGame[data-game="parts"] .pilot {
+    display: none;
+  }
+  dialog .inGame[data-game="parts"] h3 {
+    margin-block: 6px;
+  }
+}

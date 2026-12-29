@@ -38,55 +38,12 @@ const NightLine=(()=>{
   const phrase=q.target.slice(Math.max(0,i-1),i+2).join(' ')
   return `第 ${i+1} 节${q.used[i]!=null?'与原句不同':'还没接上'}，试着把「${phrase}」连起来。`
  }
- function shell(round,q){
-  const n=round.queue.length,i=round.index,place=station(i,n)[0]
-  return `<div class="nlView" data-stop="${place}">
-  <header><div class="nlLogo"><i>${ic('station')}</i><div><strong>星轨列车</strong><small>THE NIGHT LINE</small></div></div>
-   <div class="nlRoute"><strong>${place}　/　${pad(i+1)} · ${pad(n)}</strong><div>${round.queue.map((_,j)=>`<i class="${j<i?'past':j===i?'here':''}" title="${station(j,n)[0]}"></i>`).join('')}</div></div>
-   <div class="nlExit"><span>✦　连对 <b class="nlCount"></b></span>${btn('close',ic('close'),'aria-label="暂停并退出"')}</div>
-  </header>
-  <div class="nlTask"><div>✦　还原词库原句　✦</div><h2>${E(q.word)}<span> / </span><em>${E(q.meaning)}</em></h2>
-  <div class="nlBroadcast">${btn('broadcast',ic('hear')+' 听原句（计辅助）')+btn('half','慢读（计辅助）')}</div><small class="nlAssist">播放后本题不计独立</small><small id="soundStatus" role="status"></small></div>
-  <div class="nlWorld">${panorama(i,n)}</div>
-  <div class="nlPlatforms"></div>
-  </div>
-  <div class="nlYard"></div><div class="nlDock"></div><div id="practiceNote" role="alert"></div>`
- }
- function car(q,id,pos,wrong){
-  const joined=pos>=0,t=q.tiles[id]
-  return btn((joined?'remove:':'tile:')+(joined?pos:id),
-    `<i></i>${joined?'<span class="coupler10">'+(pos+1)+'</span>':''}<strong>${E(t)}</strong><b></b><b></b>`,
-    `class="nlCar ${joined&&q.switchRail&&q.hold===pos?'held10':''} tint${id%4} ${wrong?'fault':''}" data-wagon="${id}" aria-label="${joined?'拆下':'连接'} ${E(t)}" ${q.result?'disabled':'data-rail="car"'}`)
- }
  function layout(q,round,root){
-  const n=q.target.length,m=q.used.length,ready=m===n,done=q.result,ok=done?.ok
-  const gone=new Set(q.used),bad=done&&!ok?mismatch(q):-1
-  const full=`<div class="nlLoco"><div>${smoke}</div>${engine}</div>`
-  if(m<2){q.switchRail=false;q.hold=null}
-  const row=q.used.map((id,i)=>car(q,id,i,i===bad)).join('')
-  root.querySelector('.nlCount').textContent=round.streak
-  root.classList.toggle('nlReady',ready);root.classList.toggle('nlDone',!!done)
+  const done=q.result,ok=done?.ok
+  if(q.used.length<2){q.switchRail=false;q.hold=null}
+  root.classList.toggle('nlReady',q.used.length===q.target.length);root.classList.toggle('nlDone',!!done)
   root.classList.toggle('nlWon',!!ok);root.classList.toggle('nlLost',!!done&&!ok)
-  root.querySelector('.nlPlatforms').innerHTML=`<div class="nlSignal"><i></i><i></i></div>
-   <div class="nlTrain" aria-label="列车编组">${full}${row}${!ready&&!done?`<span class="nlInsert">${m?'+':'点击或拖入车厢'}</span>`:''}</div>`
-  const yard=root.querySelector('.nlYard')
-  if(!done){
-   yard.innerHTML=`<div class="nlTag"><strong>调车场 <b>${pad(m)} / ${pad(n)}</b></strong>${m>1?btn('switchRail',q.switchRail?'退出换轨':'两车换位','class="switch10" aria-pressed="'+!!q.switchRail+'"'):''}<span>${q.switchRail?(q.hold==null?'选中一节车厢':'再点另一节交换位置'):ready?'检查语序，拉下手柄发车':m?'拖动调序 · 点已连车厢拆下':'依次接车 · 拼成一句英文'}</span></div>
-   <div class="nlStock" aria-label="待编组">${q.tiles.map((t,id)=>gone.has(id)?'':car(q,id,-1,false)).join('')||`<span>${ic('check')} 全部车厢已连接</span>`}</div>`
-  }else{
-   yard.innerHTML=`<div class="nlPass ${ok?'right':'wrong'}" role="status">
-     <div class="nlSeal"><strong>${ok?(q.help?'辅助完成':'独立答对'):'暂未发车'}</strong><small>${ok?'DEPARTED':'WAITING'}</small></div>
-     <div><div class="nlRead">${q.target.map((x,i)=>`<span class="${i===bad?'nlFix':''}">${E(x)}</span>`).join(' ')}</div>
-     <span>${ok?(round.index===round.queue.length-1?'抵达终点，收好你的车票。':'下一站　'+station(round.index+1,round.queue.length)[0]):E(correction(q))}</span></div>
-     ${btn('listen',ic('hear'),'aria-label="听读正确句子"')}</div>`
-  }
-  const head=`<div class="nlMessage"><span id="hintText" role="status">${E(q.tip||'')}</span></div>`
-  const lever=btn('check',`<i><b></b></i><span>发车</span>`,`class="nlHandle" aria-label="拉动或点按发车" ${ready?'data-rail="lever"':'disabled'}`)
-  root.querySelector('.nlDock').innerHTML=head+`<div class="nlControls">${done?
-   (!ok&&!q.repaired?btn('railRepair','重新调车'):'')+btn('example',q.aiRetry?'重试 AI 例句':'AI 例句')+btn('verify','收录例句')+
-   btn('next',q.synced?(round.index+1===round.queue.length?'查看结算':'下一题 →'):'保存并继续','class="nlNext"'):
-   btn('hint',ic('hint')+' 提示')+btn('undo',ic('undo')+' 撤回',m?'':'disabled')+btn('skip','记不得了')+lever}</div>`
-  root.querySelector('[data-lab=broadcast]').innerHTML=ic('hear')+(q.help&&!done?' 听原句 · 已辅助':' 听原句（计辅助）')
+  Atlas.train(root,{q,index:round.index,streak:round.streak,stations:round.queue.map((_,i)=>station(i,round.queue.length)[0]),sky:panorama(round.index,round.queue.length),engine,smoke,bad:done&&!ok?mismatch(q):-1,tip:done&&!ok?correction(q):''})
  }
  function read(q,root,rate,el){
   const spans=root.querySelectorAll('.nlRead span')
@@ -146,7 +103,7 @@ const NightLine=(()=>{
   const was=root.dataset.sequence||''
   const current=q.used.join(',')
   const focused=document.activeElement?.dataset?.lab
-  if(first)root.innerHTML=shell(round,q)
+
   root.classList.toggle('nlLong',q.target.length>8)
   layout(q,round,root)
   root.dataset.sequence=current

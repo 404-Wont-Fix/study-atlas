@@ -1,18 +1,12 @@
 // 设置页与 AI 接入面板：连接信息、密钥、备份入口。
 // 仅产出视图数据/HTML，所有写操作仍由 app.js 的分发器调用。
-function source(){
-return '<section class="p-panel p-ticket"><div class=p-ticket-top><div><small>STUDY ATLAS　/　API</small><h2>数据连接</h2></div>'+plugGraphic+'</div><div class=p-body><div class=p-field><label>API 地址</label>'+btn(copyShape+'复制','copyURL','p-text','aria-label="复制 API 地址"')+'<code>'+E(base)+'</code></div><div class=p-field><label>应用 Token</label>'+btn(copyShape+'复制','copyToken','p-text','aria-label="复制 Token"')+'<code>sy1_ •••• •••• •••• ••••</code></div><div class=p-live><span id=checkState role=status>'+(navigator.onLine?'已连接 · D1 '+E(H.meta[0].version):'当前离线')+'</span>'+btn(icon(9)+'测试连接','test','p-text')+'</div></div><div class=p-stub>'+btn('更换数据源','switch')+btn('管理连接 '+prefIcon('M6 9l6 6 6-6',15),'manage')+'</div></section>'
-}
-function vaultRows(total){
-let open=drafts.filter(d=>!d.pending).length,pending=drafts.length-open
-return '<div class=p-local>'+row(icon(1)+'<span>已缓存试卷</span><strong>'+total+' 份</strong>')+btn('清除缓存','clean','p-text',total?'':'disabled')+'</div><div class=p-local>'+row(icon(2)+'<span>作答草稿</span><strong>'+open+' 份</strong>')+'<small>待提交 '+pending+' 份</small></div>'+drafts.map(d=>{let p=H.papers.find(x=>x.p===d.p&&x.v===d.v);return '<div class=p-draft><span>'+E(p?.title||d.p)+' <small>v'+d.v+(d.pending?' · 待提交':' · '+progress(d)+' / '+d.answers.length+' 题')+'</small></span>'+(p?btn('继续作答 →','start:'+d.p,'p-text'):btn('导出旧稿','draft:'+d.id,'p-text'))+'</div>'}).join('')
-}
 async function settings(){
-let cached=(await local('getAll','p:')).length
-return {kind:'preferences',theme:ls.theme||'auto',layout:ls.mode||'one',connection:source(),audio:audioPanel6(),ai:aiPanel(),vault:vaultRows(cached)}
-
+ const total=(await local('getAll','p:')).length,open=drafts.filter(d=>!d.pending).length
+ return {kind:'preferences',theme:ls.theme||'auto',layout:ls.mode||'one',connection:{online:navigator.onLine,version:H.meta[0].version,url:base},audio:{...voice6,warning:warning6(),choices:voices().map(v=>[v.voiceURI,v.name+' · '+v.lang]),fx:ls.chime5==='yes',cards:ls.sayNew!=='no'},ai:{http:usesHTTP(),url:base},vault:{total,open,pending:drafts.length-open,rows:drafts.map(d=>{
+ const p=H.papers.find(x=>x.p===d.p&&x.v===d.v)
+ return {title:p?.title||d.p,note:'v'+d.v+(d.pending?' · 待提交':' · '+progress(d)+' / '+d.answers.length+' 题'),action:p?'start:'+d.p:'draft:'+d.id,canResume:!!p}
+ })}}
 }
-
 function download(obj){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}));a.download='study-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 async function backup(){
  const {tables,version,data}=await api('backup-manifest')
@@ -33,12 +27,6 @@ async function backup(){
 }
 const routeKey='atlas.ai.route'
 const usesHTTP=()=>ls.getItem(routeKey)==='http'
-function routePicker(){
- return '<div class=routePick role=group aria-label="AI 连接方式">'+['Cloudflare 插件','API 直连'].map((name,i)=>btn(name,'route:'+(i?'http':'plugin'),'','aria-pressed="'+(usesHTTP()===!!i)+'"')).join('')+'</div>'
-}
-function aiPanel(){
- return '<section class="p-panel aiBox">'+split('<h2>AI 接入方式</h2>'+stampLabel('CONNECT / 02'))+routePicker()+'<p id=routeHelp>'+routeText()+'</p>'+row(btn('管理 AI 密钥','keys')+'<a href="/ai/study-atlas/references/api.md" target="_blank" rel=noopener>API 文档 ↗</a>')+'</section>'
-}
 function routeText(){
  return usesHTTP()?'让支持 HTTPS 工具的 AI 使用独立密钥访问 '+E(base)+'/api/ai。请把密钥存入客户端的凭证管理器。':'使用已授权的 Cloudflare 应用访问 D1。无需生成 AI 密钥。'
 }

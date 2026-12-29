@@ -22,7 +22,7 @@ for (const file of walk("web/css")) {
 }
 
 const newClasses = new Set();
-for (const file of ["ui/matsu.css", "ui/studio.css", "ui/words.css"]) {
+for (const file of ["ui/matsu.css", "ui/studio.css", "ui/vocabulary/words.css"]) {
   for (const name of classes(read(file))) newClasses.add(name);
 }
 
