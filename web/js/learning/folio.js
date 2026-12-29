@@ -288,7 +288,7 @@ async function folioAction(a,v,b){
    Atlas.present($('#view'),scene(r))
    return
   }
-  if(a==='fxHand'){if(r.phase!=='deal'||Math.abs(j-(r.hand||0))!==1||j<0||j*8>=r.newIds.length)return;await gather51();r.hand=j;r.last=r.flips.filter(i=>batch51(r).includes(i)).at(-1);return paint4(r)}
+  if(a==='fxHand'){if(r.phase!=='deal'||Math.abs(j-(r.hand||0))!==1||j<0||j*8>=r.newIds.length)return;await gather51();const hand=$('.dealHand');if(hand){hand.classList.remove('gather');hand.querySelectorAll('button').forEach(el=>{el.style.removeProperty('--dx');el.style.removeProperty('--dy')})}r.hand=j;r.last=r.flips.filter(i=>batch51(r).includes(i)).at(-1);return paint4(r)}
   if(a==='fxSay')return pronounce(r.words[r.last].word)
   if(a==='fxCollect'){
    if(r.phase!=='deal'||!complete51(r))return

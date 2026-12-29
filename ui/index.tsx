@@ -533,12 +533,23 @@ export function replaceItem(q: Question) {
   }
 }
 export function present(el: HTMLElement, m: Page) {
-  if (!pageRoot || !el.querySelector(":scope > .mount10")) {
+  // 观测台是全屏页面，必须以 #view 的直接子元素渲染，样式选择器 (#view>.observatory) 才成立。
+  const direct = m.kind === "observatory";
+  const ready =
+    pageRoot &&
+    el.querySelector(direct ? ":scope > .observatory" : ":scope > .mount10");
+  if (!ready) {
     pageRoot?.unmount();
-    const host = document.createElement("div");
-    host.className = "mount10";
-    el.replaceChildren(host);
-    pageRoot = createRoot(host);
+    pageRoot = undefined;
+    if (direct) {
+      el.replaceChildren();
+      pageRoot = createRoot(el);
+    } else {
+      const host = document.createElement("div");
+      host.className = "mount10";
+      el.replaceChildren(host);
+      pageRoot = createRoot(host);
+    }
   }
   examStore.set(m.kind === "exam" ? m : undefined);
   const node =

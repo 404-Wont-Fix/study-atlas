@@ -58,6 +58,8 @@ async function go(n){
  if(n===10&&!english()){n=6;noEnglish()}
  if(n!==8)stop()
  if(page===8&&n!==8&&typeof scratchDiscard==='function')scratchDiscard()
+ // 离开学习统计时退出观测台全屏视图，再次进入时回到普通统计页
+ if(page===5&&n!==5&&typeof ixFull!=='undefined')ixFull=false
  page=n;++renderId;clearTimeout(searchTimer)
  let seq=++epoch
  drafts=(await local('getAll','d:')).sort((a,b)=>b.updated-a.updated)

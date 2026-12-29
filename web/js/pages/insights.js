@@ -1,7 +1,7 @@
 let timeSpan=28,chapter=0,insightData
 const spanLabel=['学习全景','做题分析','词汇分析','知识图谱']
 const elapsed4=n=>n>=3600?Math.floor(n/3600)+'时 '+Math.floor(n%3600/60)+'分':n>=60?Math.floor(n/60)+'分 '+n%60+'秒':n+'秒'
-let ixDay='',ixGeneration=0
+let ixDay='',ixGeneration=0,ixFull=false
 const ixNames={single:'单选',multi:'多选',fill:'填空',tf:'判断',judge:'判断'}
 const ixRate=(a,b)=>b?Math.round(a/b*100)+'%':'—'
 const ixNum=n=>Number(n||0).toLocaleString('zh-CN')
@@ -16,7 +16,7 @@ async function insights(){
  if(gen!==ixGeneration||page!==5)return ''
  insightData=data;Atlas.setSample(null)
  hydrateAE(gen)
- return reportPage(data)
+ return ixFull?atlas4(data):reportPage(data)
 }
 async function hydrateAE(gen){
  let r
@@ -25,13 +25,13 @@ async function hydrateAE(gen){
  Atlas.setSample(r||{status:'unavailable'})
 }
 function insightAction(a,v){
- if(a==='ixDetail'){Atlas.present($('#view'),atlas4(insightData));$('#view').scrollTop=0;return}
+ if(a==='ixDetail'){ixFull=true;Atlas.present($('#view'),atlas4(insightData));$('#view').scrollTop=0;return}
  if(a==='ixTime'){timeSpan=+v;ixDay='';return go(5)}
  if(a==='ixOpen'){datePick=v;return go(12)}
  if(a==='ixBook'){browsing=true;return go(10)}
  if(a==='ixFull'){if(document.fullscreenElement)return document.exitFullscreen();return document.documentElement.requestFullscreen?.()}
  if(a==='ixRefresh')return go(5)
- if(a==='ixChapter'){chapter=+v;Atlas.present($('#view'),reportPage(insightData));$('#view').scrollTop=0}
+ if(a==='ixChapter'){chapter=+v;Atlas.present($('#view'),ixFull?atlas4(insightData):reportPage(insightData));$('#view').scrollTop=0}
 }
 document.addEventListener('change',e=>{
  if(e.target.id==='obScope'){sub=e.target.value;reqSub=sub;reset();go(5)}

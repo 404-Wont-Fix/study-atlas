@@ -383,13 +383,10 @@ html body .options10 .handCard.lose4 {
 }
 
 html body .work4.session10 > .dealRoom.botanical {
-  background:
-    radial-gradient(circle, #fff8ce19 1px, transparent 1.5px) 0 0/13px 13px,
-    #526d49;
-  box-shadow:
-    inset 0 0 0 9px #39583f,
-    inset 0 0 0 11px #d9be79a6,
-    inset 0 0 110px #243d26;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 html body .work4.session10:not(.finale5) :is(.actions4, .handInfo5) {
   color: #573e21;
