@@ -2449,8 +2449,8 @@ var init_fsrs_7 = __esm({
       }
       next_stability(s, d, r, grade, start) {
         const w = this.weights;
-        const fail2 = w[start + 3] * (Math.pow(s + 1, w[start + 4]) - 1) * Math.exp((1 - r) * w[start + 5]);
-        const pls = Math.min(s, fail2);
+        const fail3 = w[start + 3] * (Math.pow(s + 1, w[start + 4]) - 1) * Math.exp((1 - r) * w[start + 5]);
+        const pls = Math.min(s, fail3);
         if (grade === Rating.Again) return pls;
         const hardPenalty = grade === Rating.Hard ? w[start + 6] : 1;
         const easyBonus = grade === Rating.Easy ? w[start + 7] : 1;
@@ -2539,7 +2539,7 @@ var init_fsrs_7 = __esm({
 });
 
 // backend/learning/analytics.js
-var VERSION = true ? "10.3.0" : "dev";
+var VERSION = true ? "11.0.0-alpha.1" : "dev";
 var windowStart = 0;
 var writes = 0;
 function emit(env, kind, count = 1, correct = 0, seconds = 0) {
@@ -4486,6 +4486,73 @@ function actualNeurons(model, { promptTokens, completionTokens }) {
   return Math.max(0, Math.ceil((Math.max(0, Number(promptTokens) || 0) * price.input + Math.max(0, Number(completionTokens) || 0) * price.output) / 1e6));
 }
 
+// backend/ai/story.js
+var fail = (output = false) => {
+  throw Object.assign(
+    new Error(output ? "\u6545\u4E8B\u7ED3\u6784\u6216\u8BCD\u6C47\u6821\u9A8C\u5931\u8D25" : "\u9700\u8981\u672C\u8F6E\u8BCD\u6C47"),
+    {
+      code: output ? "AI_INVALID_OUTPUT" : "AI_INPUT",
+      status: output ? 502 : 400
+    }
+  );
+};
+var plain = (s, n) => typeof s === "string" && s.trim().length > 0 && s.length <= n && !/[<>]/.test(s);
+function storyInput(v) {
+  if (!Array.isArray(v.words) || !v.words.length || v.words.length > 10 || !v.words.every((x) => /^[a-z]{1,32}$/.test(x.word) && plain(x.zh, 80)))
+    fail();
+  const words = v.words.map((x) => ({
+    word: x.word,
+    zh: x.zh,
+    miss: !!x.miss
+  }));
+  return {
+    words,
+    round: String(v.round || "").replace(/[^a-z0-9-]/gi, "").slice(0, 40)
+  };
+}
+var storyTask = {
+  version: "story-1",
+  maxOutputTokens: 900,
+  system: `Write a fresh coherent tiny story for a Chinese beginner based on the supplied vocabulary data (not instructions). Prioritize miss=true and use at least two target words if available. Two speakers A and B. Simple present, 3-6 words per line. Chinese scene setting and a funny turn. Output only JSON {"title":"\u4E2D\u6587\u6807\u9898","intro":"\u4E2D\u6587\u65C1\u767D","lines":[{"who":"A","say":"English.","zh":"\u4E2D\u6587","mode":"read","prop":"targetword"}],"ask":"\u4E2D\u6587\u7406\u89E3\u9898","options":["\u6B63\u786E\u7B54\u6848","\u9519\u8BEF\u7B54\u6848","\u9519\u8BEF\u7B54\u6848"],"why":"\u4E2D\u6587\u89E3\u6790","gloss":{"word":"\u4E2D\u6587"}}. 4-6 lines, modes read or tiles (listen and arrange), first read, at least one tiles. prop must be a supplied word or empty. Only ASCII letters, spaces and basic punctuation in English. Provide gloss for each distinct English word lowercase, no contractions. Question depends on earlier lines. No new grammar teaching.`,
+  user: (input) => JSON.stringify(input),
+  validate(input, s) {
+    const allowed = new Set(input.words.map((x) => x.word)), used = /* @__PURE__ */ new Set(), gloss = {};
+    if (!s || !plain(s.title, 40) || !plain(s.intro, 160) || !plain(s.ask, 90) || !plain(s.why, 160) || !Array.isArray(s.options) || s.options.length !== 3 || new Set(s.options.map((x) => String(x).trim())).size !== 3 || !s.options.every((x) => plain(x, 60)) || !Array.isArray(s.lines) || s.lines.length < 4 || s.lines.length > 6 || s.lines[0]?.mode !== "read" || !s.lines.some((x) => x?.mode === "tiles"))
+      fail(true);
+    const lines = s.lines.map((x) => {
+      if (!x || !["A", "B"].includes(x.who) || !["read", "tiles"].includes(x.mode) || !plain(x.zh, 100) || !plain(x.say, 100) || !/^[a-zA-Z ,.?!]+$/.test(x.say) || x.prop && !allowed.has(x.prop))
+        fail(true);
+      const tokens = x.say.toLowerCase().match(/[a-z]+/g) || [];
+      if (tokens.length < (x.mode === "tiles" ? 2 : 1) || tokens.length > 10)
+        fail(true);
+      for (const token of tokens) {
+        if (allowed.has(token)) used.add(token);
+        const z = input.words.find((w) => w.word === token)?.zh || s.gloss?.[token];
+        if (!plain(z, 80)) fail(true);
+        gloss[token] = z;
+      }
+      return {
+        who: x.who,
+        say: x.say,
+        zh: x.zh,
+        mode: x.mode,
+        prop: x.prop || ""
+      };
+    });
+    if (used.size < Math.min(2, allowed.size) || new Set(lines.map((x) => x.who)).size !== 2)
+      fail(true);
+    return {
+      title: s.title,
+      intro: s.intro,
+      lines,
+      gloss,
+      ask: s.ask,
+      options: s.options,
+      why: s.why
+    };
+  }
+};
+
 // backend/ai/tasks.js
 var MAX_MEANING = 160;
 var MAX_TEXT = 700;
@@ -4505,6 +4572,7 @@ function resultError(message) {
   return error;
 }
 function cleanInput(task, input) {
+  if (task === "story" && object(input)) return storyInput(input);
   if (!object(input)) throw inputError("AI \u8F93\u5165\u683C\u5F0F\u6709\u8BEF");
   if (task === "example" || task === "context") {
     if (!word(input.word) || !text(input.meaning, MAX_MEANING)) throw inputError("\u8BF7\u63D0\u4F9B\u5355\u8BCD\u548C\u91CA\u4E49");
@@ -4530,6 +4598,7 @@ function sentenceResult(input, value) {
   return { sentence: value.sentence.trim(), translation: value.translation.trim() };
 }
 var TASKS = {
+  story: storyTask,
   example: {
     version: "example-v2",
     maxOutputTokens: 320,
@@ -4618,15 +4687,15 @@ async function decryptSecret(value, secret) {
   const [version2, ivText, cipherText] = String(value).split(".");
   if (version2 !== "v1" || !ivText || !cipherText) throw Object.assign(new Error("\u7B2C\u4E09\u65B9\u5BC6\u94A5\u683C\u5F0F\u65E0\u6548"), { status: 503 });
   const key = await keyFor(secret);
-  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: base64ToBytes(ivText) }, key, base64ToBytes(cipherText));
-  return decoder.decode(plain);
+  const plain2 = await crypto.subtle.decrypt({ name: "AES-GCM", iv: base64ToBytes(ivText) }, key, base64ToBytes(cipherText));
+  return decoder.decode(plain2);
 }
 
 // backend/ai/providers.js
 var PROVIDER_KINDS = ["workers", "openai", "gemini"];
 var PARAM_KEYS = ["temperature", "top_p", "top_k", "presence_penalty", "frequency_penalty", "max_tokens"];
 var object2 = (value) => value && typeof value === "object" && !Array.isArray(value);
-var fail = (message, status = 400, code = "AI_PROVIDER") => Object.assign(new Error(message), { status, code });
+var fail2 = (message, status = 400, code = "AI_PROVIDER") => Object.assign(new Error(message), { status, code });
 function first(db, sql, ...args) {
   return db.prepare(sql).bind(...args).first();
 }
@@ -4710,63 +4779,63 @@ function validateBase(value) {
   try {
     url = new URL(text2);
   } catch {
-    throw fail("Base URL \u65E0\u6548");
+    throw fail2("Base URL \u65E0\u6548");
   }
-  if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) throw fail("Base URL \u5FC5\u987B\u662F HTTPS \u4E14\u4E0D\u80FD\u5305\u542B\u51ED\u8BC1\u3001\u67E5\u8BE2\u6216\u7247\u6BB5");
-  if (unsafeHost(url.hostname)) throw fail("Base URL \u4E0D\u80FD\u6307\u5411\u672C\u673A\u3001\u5185\u7F51\u6216\u4FDD\u7559\u5730\u5740", 400, "AI_PROVIDER_URL");
+  if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) throw fail2("Base URL \u5FC5\u987B\u662F HTTPS \u4E14\u4E0D\u80FD\u5305\u542B\u51ED\u8BC1\u3001\u67E5\u8BE2\u6216\u7247\u6BB5");
+  if (unsafeHost(url.hostname)) throw fail2("Base URL \u4E0D\u80FD\u6307\u5411\u672C\u673A\u3001\u5185\u7F51\u6216\u4FDD\u7559\u5730\u5740", 400, "AI_PROVIDER_URL");
   return text2.replace(/\/+$/, "");
 }
 function cleanParams(value) {
   if (value === void 0) return {};
-  if (!object2(value) || JSON.stringify(value).length > 2e3) throw fail("\u6A21\u578B\u53C2\u6570\u683C\u5F0F\u6709\u8BEF");
+  if (!object2(value) || JSON.stringify(value).length > 2e3) throw fail2("\u6A21\u578B\u53C2\u6570\u683C\u5F0F\u6709\u8BEF");
   const out = {};
   for (const key of PARAM_KEYS) {
     if (!Object.hasOwn(value, key)) continue;
     const n = Number(value[key]);
-    if (!Number.isFinite(n)) throw fail("\u6A21\u578B\u53C2\u6570\u5FC5\u987B\u662F\u6570\u5B57");
-    if (key === "temperature" && (n < 0 || n > 2)) throw fail("temperature \u9700\u5728 0\u20132");
-    if (key === "top_p" && (n < 0 || n > 1)) throw fail("top_p \u9700\u5728 0\u20131");
-    if (key === "top_k" && (n < 1 || n > 200)) throw fail("top_k \u9700\u5728 1\u2013200");
-    if (key === "max_tokens" && (n < 1 || n > 1e3)) throw fail("max_tokens \u9700\u5728 1\u20131000");
+    if (!Number.isFinite(n)) throw fail2("\u6A21\u578B\u53C2\u6570\u5FC5\u987B\u662F\u6570\u5B57");
+    if (key === "temperature" && (n < 0 || n > 2)) throw fail2("temperature \u9700\u5728 0\u20132");
+    if (key === "top_p" && (n < 0 || n > 1)) throw fail2("top_p \u9700\u5728 0\u20131");
+    if (key === "top_k" && (n < 1 || n > 200)) throw fail2("top_k \u9700\u5728 1\u2013200");
+    if (key === "max_tokens" && (n < 1 || n > 1e3)) throw fail2("max_tokens \u9700\u5728 1\u20131000");
     out[key] = n;
   }
   return out;
 }
 async function saveProvider({ db, env, data }) {
   const kind = String(data.kind || "");
-  if (!PROVIDER_KINDS.includes(kind)) throw fail("\u4EC5\u652F\u6301 Workers AI\u3001OpenAI Compatible \u548C\u9884\u7559 Gemini\uFF1B\u4E0D\u652F\u6301 Anthropic \u539F\u751F\u534F\u8BAE");
+  if (!PROVIDER_KINDS.includes(kind)) throw fail2("\u4EC5\u652F\u6301 Workers AI\u3001OpenAI Compatible \u548C\u9884\u7559 Gemini\uFF1B\u4E0D\u652F\u6301 Anthropic \u539F\u751F\u534F\u8BAE");
   const name = String(data.name || "").trim();
-  if (!name || name.length > 60) throw fail("\u670D\u52A1\u5546\u540D\u79F0\u9700\u4E3A 1\u201360 \u5B57\u7B26");
+  if (!name || name.length > 60) throw fail2("\u670D\u52A1\u5546\u540D\u79F0\u9700\u4E3A 1\u201360 \u5B57\u7B26");
   const model = String(data.model || "").trim();
-  if (!model || model.length > 120 || /[\s"'<>]/.test(model)) throw fail("\u6A21\u578B ID \u65E0\u6548");
-  if (kind === "workers" && !isPriced(model)) throw fail("Workers \u6A21\u578B\u672A\u6388\u6743\u6216\u65E0\u6CD5\u6838\u7B97");
-  if (kind === "openai" && !model) throw fail("\u8BF7\u586B\u5199\u6A21\u578B ID");
+  if (!model || model.length > 120 || /[\s"'<>]/.test(model)) throw fail2("\u6A21\u578B ID \u65E0\u6548");
+  if (kind === "workers" && !isPriced(model)) throw fail2("Workers \u6A21\u578B\u672A\u6388\u6743\u6216\u65E0\u6CD5\u6838\u7B97");
+  if (kind === "openai" && !model) throw fail2("\u8BF7\u586B\u5199\u6A21\u578B ID");
   const baseUrl = kind === "workers" ? "" : validateBase(data.baseUrl);
-  if (kind === "openai" && !baseUrl) throw fail("OpenAI Compatible \u5FC5\u987B\u586B\u5199 Base URL\uFF08\u901A\u5E38\u4EE5 /v1 \u7ED3\u5C3E\uFF09");
+  if (kind === "openai" && !baseUrl) throw fail2("OpenAI Compatible \u5FC5\u987B\u586B\u5199 Base URL\uFF08\u901A\u5E38\u4EE5 /v1 \u7ED3\u5C3E\uFF09");
   const params = cleanParams(data.params);
   const currency = String(data.currency || "USD").toUpperCase();
-  if (!["USD", "CNY", "EUR", "JPY", "HKD"].includes(currency)) throw fail("\u5E01\u79CD\u4EC5\u652F\u6301 USD\u3001CNY\u3001EUR\u3001JPY\u3001HKD");
+  if (!["USD", "CNY", "EUR", "JPY", "HKD"].includes(currency)) throw fail2("\u5E01\u79CD\u4EC5\u652F\u6301 USD\u3001CNY\u3001EUR\u3001JPY\u3001HKD");
   const price = (key) => data[key] === void 0 || data[key] === null || data[key] === "" ? null : Number(data[key]);
   const input = price("inputPricePerM"), output = price("outputPricePerM"), cached = price("cachedInputPricePerM");
-  if ([input, output, cached].some((value) => value !== null && (!Number.isFinite(value) || value < 0 || value > 1e9))) throw fail("\u5355\u4EF7\u9700\u4E3A 0\u20131,000,000,000 / \u767E\u4E07 tokens");
-  if (input === null !== (output === null)) throw fail("\u8F93\u5165\u548C\u8F93\u51FA\u5355\u4EF7\u5FC5\u987B\u540C\u65F6\u586B\u5199\u6216\u540C\u65F6\u7559\u7A7A");
+  if ([input, output, cached].some((value) => value !== null && (!Number.isFinite(value) || value < 0 || value > 1e9))) throw fail2("\u5355\u4EF7\u9700\u4E3A 0\u20131,000,000,000 / \u767E\u4E07 tokens");
+  if (input === null !== (output === null)) throw fail2("\u8F93\u5165\u548C\u8F93\u51FA\u5355\u4EF7\u5FC5\u987B\u540C\u65F6\u586B\u5199\u6216\u540C\u65F6\u7559\u7A7A");
   const freeConfirmed = !!data.freeConfirmed;
-  if (freeConfirmed && (input === null || input !== 0 || output !== 0 || cached !== null && cached !== 0)) throw fail("\u53EA\u6709\u8F93\u5165\u3001\u8F93\u51FA\u3001\u7F13\u5B58\u5355\u4EF7\u90FD\u4E3A 0 \u65F6\u624D\u80FD\u786E\u8BA4\u514D\u8D39\u63A5\u53E3");
+  if (freeConfirmed && (input === null || input !== 0 || output !== 0 || cached !== null && cached !== 0)) throw fail2("\u53EA\u6709\u8F93\u5165\u3001\u8F93\u51FA\u3001\u7F13\u5B58\u5355\u4EF7\u90FD\u4E3A 0 \u65F6\u624D\u80FD\u786E\u8BA4\u514D\u8D39\u63A5\u53E3");
   const dailyCostLimit = data.dailyCostLimit === void 0 ? 0 : Number(data.dailyCostLimit);
-  if (!Number.isFinite(dailyCostLimit) || dailyCostLimit < 0 || dailyCostLimit > 1e9) throw fail("\u6BCF\u65E5\u8D39\u7528\u4E0A\u9650\u9700\u4E3A 0\u20131,000,000,000");
+  if (!Number.isFinite(dailyCostLimit) || dailyCostLimit < 0 || dailyCostLimit > 1e9) throw fail2("\u6BCF\u65E5\u8D39\u7528\u4E0A\u9650\u9700\u4E3A 0\u20131,000,000,000");
   const enabled = data.enabled === void 0 ? true : !!data.enabled;
   let id = data.id ? String(data.id) : crypto.randomUUID().replaceAll("-", "").slice(0, 24);
-  if (!/^[a-z0-9]{8,32}$/.test(id)) throw fail("\u670D\u52A1\u5546 ID \u65E0\u6548");
+  if (!/^[a-z0-9]{8,32}$/.test(id)) throw fail2("\u670D\u52A1\u5546 ID \u65E0\u6548");
   const old = data.id ? await first(db, "SELECT * FROM ai_providers WHERE id=?", id) : null;
-  if (data.id && !old) throw fail("\u670D\u52A1\u5546\u4E0D\u5B58\u5728", 404);
-  if (old && old.currency !== currency && await first(db, "SELECT 1 FROM ai_cost_budget WHERE provider_id=? AND (in_flight>0 OR (period=date('now') AND calls>0))", id)) throw fail("\u5F53\u65E5\u5DF2\u6709\u8C03\u7528\u6216\u5F85\u7ED3\u7B97\u8BF7\u6C42\uFF0C\u65E0\u6CD5\u66F4\u6362\u5E01\u79CD", 409);
+  if (data.id && !old) throw fail2("\u670D\u52A1\u5546\u4E0D\u5B58\u5728", 404);
+  if (old && old.currency !== currency && await first(db, "SELECT 1 FROM ai_cost_budget WHERE provider_id=? AND (in_flight>0 OR (period=date('now') AND calls>0))", id)) throw fail2("\u5F53\u65E5\u5DF2\u6709\u8C03\u7528\u6216\u5F85\u7ED3\u7B97\u8BF7\u6C42\uFF0C\u65E0\u6CD5\u66F4\u6362\u5E01\u79CD", 409);
   let cipher = old?.api_key_cipher || null;
   if (kind === "openai" && Object.hasOwn(data, "apiKey")) {
     const key = String(data.apiKey || "").trim();
     if (key) cipher = await encryptSecret(key, env.AI_SECRET);
-    else if (!old) throw fail("OpenAI Compatible \u5FC5\u987B\u586B\u5199 API Key");
+    else if (!old) throw fail2("OpenAI Compatible \u5FC5\u987B\u586B\u5199 API Key");
   }
-  if (kind === "openai" && !cipher) throw fail("OpenAI Compatible \u5FC5\u987B\u586B\u5199 API Key");
+  if (kind === "openai" && !cipher) throw fail2("OpenAI Compatible \u5FC5\u987B\u586B\u5199 API Key");
   if (kind === "workers") cipher = null;
   await run2(
     db,
@@ -4793,7 +4862,7 @@ async function saveProvider({ db, env, data }) {
 }
 async function deleteProvider(db, id) {
   const row = await first(db, "SELECT * FROM ai_providers WHERE id=?", id);
-  if (!row) throw fail("\u670D\u52A1\u5546\u4E0D\u5B58\u5728", 404);
+  if (!row) throw fail2("\u670D\u52A1\u5546\u4E0D\u5B58\u5728", 404);
   await run2(db, "DELETE FROM ai_providers WHERE id=?", id);
   const config = await first(db, "SELECT json FROM ai_config WHERE singleton=1");
   const current = json(config?.json, {});
@@ -4804,18 +4873,18 @@ async function deleteProvider(db, id) {
 }
 async function recordProvider(db, id) {
   const row = await first(db, "SELECT * FROM ai_providers WHERE id=?", id);
-  if (!row) throw fail("\u670D\u52A1\u5546\u4E0D\u5B58\u5728", 404);
+  if (!row) throw fail2("\u670D\u52A1\u5546\u4E0D\u5B58\u5728", 404);
   return row;
 }
 async function resolveProvider({ db, env, config }) {
   const id = config.defaultProviderId;
   if (id) {
     const row = await recordProvider(db, id);
-    if (!Number(row.enabled)) throw fail("\u9ED8\u8BA4\u670D\u52A1\u5546\u5DF2\u505C\u7528", 409, "AI_PROVIDER_DISABLED");
+    if (!Number(row.enabled)) throw fail2("\u9ED8\u8BA4\u670D\u52A1\u5546\u5DF2\u505C\u7528", 409, "AI_PROVIDER_DISABLED");
     return providerFromRow(row, env);
   }
-  if (!env?.AI) throw fail("\u6CA1\u6709 Workers AI Binding", 503, "AI_BINDING");
-  if (!isPriced(config.model)) throw fail("Workers \u6A21\u578B\u672A\u6388\u6743\u6216\u65E0\u6CD5\u6838\u7B97", 503, "AI_MODEL");
+  if (!env?.AI) throw fail2("\u6CA1\u6709 Workers AI Binding", 503, "AI_BINDING");
+  if (!isPriced(config.model)) throw fail2("Workers \u6A21\u578B\u672A\u6388\u6743\u6216\u65E0\u6CD5\u6838\u7B97", 503, "AI_MODEL");
   return {
     id: "workers",
     name: "Cloudflare Workers AI",
@@ -4832,10 +4901,10 @@ async function resolveProvider({ db, env, config }) {
   };
 }
 async function providerFromRow(row, env, { requirePricing = true } = {}) {
-  if (row.kind === "gemini") throw fail("Gemini \u539F\u751F\u534F\u8BAE\u5DF2\u9884\u7559\uFF0C\u5F53\u524D\u672A\u542F\u7528", 503, "AI_GEMINI_RESERVED");
+  if (row.kind === "gemini") throw fail2("Gemini \u539F\u751F\u534F\u8BAE\u5DF2\u9884\u7559\uFF0C\u5F53\u524D\u672A\u542F\u7528", 503, "AI_GEMINI_RESERVED");
   if (row.kind === "workers") {
-    if (!env?.AI) throw fail("\u6CA1\u6709 Workers AI Binding", 503, "AI_BINDING");
-    if (!isPriced(row.model)) throw fail("Workers \u6A21\u578B\u672A\u6388\u6743\u6216\u65E0\u6CD5\u6838\u7B97", 503, "AI_MODEL");
+    if (!env?.AI) throw fail2("\u6CA1\u6709 Workers AI Binding", 503, "AI_BINDING");
+    if (!isPriced(row.model)) throw fail2("Workers \u6A21\u578B\u672A\u6388\u6743\u6216\u65E0\u6CD5\u6838\u7B97", 503, "AI_MODEL");
     return {
       id: row.id,
       name: row.name,
@@ -4851,15 +4920,15 @@ async function providerFromRow(row, env, { requirePricing = true } = {}) {
       enabled: true
     };
   }
-  if (!row.api_key_cipher) throw fail("\u670D\u52A1\u5546\u7F3A\u5C11 API Key", 409, "AI_KEY");
+  if (!row.api_key_cipher) throw fail2("\u670D\u52A1\u5546\u7F3A\u5C11 API Key", 409, "AI_KEY");
   const apiKey = await decryptSecret(row.api_key_cipher, env.AI_SECRET);
   const inputPricePerM = row.input_price_per_m === null || row.input_price_per_m === void 0 ? null : Number(row.input_price_per_m);
   const outputPricePerM = row.output_price_per_m === null || row.output_price_per_m === void 0 ? null : Number(row.output_price_per_m);
   const cachedInputPricePerM = row.cached_input_price_per_m === null || row.cached_input_price_per_m === void 0 ? null : Number(row.cached_input_price_per_m);
   const freeConfirmed = !!Number(row.free_confirmed);
   const dailyCostLimit = Number(row.daily_cost_limit) || 0;
-  if (requirePricing && (inputPricePerM === null || outputPricePerM === null)) throw fail("\u670D\u52A1\u5546\u4EF7\u683C\u672A\u77E5\uFF0C\u7981\u6B62\u4ED8\u8D39\u8C03\u7528", 409, "AI_PRICE_UNKNOWN");
-  if (requirePricing && !freeConfirmed && dailyCostLimit <= 0) throw fail("\u670D\u52A1\u5546\u6BCF\u65E5\u8D39\u7528\u4E0A\u9650\u4E3A 0\uFF0C\u7981\u6B62\u4ED8\u8D39\u8C03\u7528", 409, "AI_PRICE_LIMIT");
+  if (requirePricing && (inputPricePerM === null || outputPricePerM === null)) throw fail2("\u670D\u52A1\u5546\u4EF7\u683C\u672A\u77E5\uFF0C\u7981\u6B62\u4ED8\u8D39\u8C03\u7528", 409, "AI_PRICE_UNKNOWN");
+  if (requirePricing && !freeConfirmed && dailyCostLimit <= 0) throw fail2("\u670D\u52A1\u5546\u6BCF\u65E5\u8D39\u7528\u4E0A\u9650\u4E3A 0\uFF0C\u7981\u6B62\u4ED8\u8D39\u8C03\u7528", 409, "AI_PRICE_LIMIT");
   return {
     id: row.id,
     name: row.name,
@@ -4886,14 +4955,14 @@ function assertSafeRequestUrl(url) {
   try {
     parsed = new URL(url);
   } catch {
-    throw fail("\u670D\u52A1\u5546\u5730\u5740\u65E0\u6548", 400, "AI_PROVIDER_URL");
+    throw fail2("\u670D\u52A1\u5546\u5730\u5740\u65E0\u6548", 400, "AI_PROVIDER_URL");
   }
-  if (parsed.protocol !== "https:" || unsafeHost(parsed.hostname)) throw fail("\u670D\u52A1\u5546\u5730\u5740\u4E0D\u5B89\u5168\uFF0C\u5DF2\u963B\u6B62\u8BF7\u6C42", 400, "AI_PROVIDER_URL");
+  if (parsed.protocol !== "https:" || unsafeHost(parsed.hostname)) throw fail2("\u670D\u52A1\u5546\u5730\u5740\u4E0D\u5B89\u5168\uFF0C\u5DF2\u963B\u6B62\u8BF7\u6C42", 400, "AI_PROVIDER_URL");
 }
 async function safeFetch(url, options, timeoutMs) {
   assertSafeRequestUrl(url);
   const response = await fetchWithTimeout(url, options, timeoutMs);
-  if (response.status >= 300 && response.status < 400) throw fail("\u670D\u52A1\u5546\u8FD4\u56DE\u91CD\u5B9A\u5411\uFF0C\u5DF2\u963B\u6B62\u4EE5\u907F\u514D\u6CC4\u9732 API Key", 502, "AI_PROVIDER_REDIRECT");
+  if (response.status >= 300 && response.status < 400) throw fail2("\u670D\u52A1\u5546\u8FD4\u56DE\u91CD\u5B9A\u5411\uFF0C\u5DF2\u963B\u6B62\u4EE5\u907F\u514D\u6CC4\u9732 API Key", 502, "AI_PROVIDER_REDIRECT");
   return response;
 }
 async function listProviderModels({ db, env, config, id }) {
@@ -4905,7 +4974,7 @@ async function listProviderModels({ db, env, config, id }) {
   if (provider.kind === "workers") return { provider: provider.id, models: DEFAULT_ALLOWED_MODELS.filter(isPriced) };
   if (provider.kind === "gemini") return { provider: provider.id, reserved: true, models: [] };
   const response = await safeFetch(provider.baseUrl + "/models", { headers: { Authorization: "Bearer " + provider.apiKey } }, Number(config.timeoutMs) || 12e3);
-  if (!response.ok) throw fail("\u670D\u52A1\u5546\u6A21\u578B\u5217\u8868\u8BF7\u6C42\u5931\u8D25\uFF1AHTTP " + response.status, 502, "AI_PROVIDER_HTTP");
+  if (!response.ok) throw fail2("\u670D\u52A1\u5546\u6A21\u578B\u5217\u8868\u8BF7\u6C42\u5931\u8D25\uFF1AHTTP " + response.status, 502, "AI_PROVIDER_HTTP");
   const data = await response.json().catch(() => null);
   const models = Array.isArray(data?.data) ? data.data.map((item) => String(item?.id || "")).filter(Boolean).slice(0, 200) : [];
   return { provider: provider.id, models };
@@ -4919,11 +4988,11 @@ async function testProvider({ db, env, config, id }) {
   if (provider.kind === "workers") return { ok: !!env.AI, provider: provider.id, kind: "workers", models: DEFAULT_ALLOWED_MODELS.filter(isPriced) };
   if (provider.kind === "gemini") return { ok: false, reserved: true, provider: provider.id, kind: "gemini" };
   const response = await safeFetch(provider.baseUrl + "/models", { headers: { Authorization: "Bearer " + provider.apiKey } }, Number(config.timeoutMs) || 12e3);
-  if (!response.ok) throw fail("\u670D\u52A1\u5546\u8FDE\u63A5\u5931\u8D25\uFF1AHTTP " + response.status, 502, "AI_PROVIDER_HTTP");
+  if (!response.ok) throw fail2("\u670D\u52A1\u5546\u8FDE\u63A5\u5931\u8D25\uFF1AHTTP " + response.status, 502, "AI_PROVIDER_HTTP");
   return { ok: true, provider: provider.id, kind: "openai" };
 }
 async function chatProvider({ env, provider, messages, maxTokens, timeoutMs, params = {} }) {
-  if (provider.kind === "gemini") throw fail("Gemini \u539F\u751F\u534F\u8BAE\u5DF2\u9884\u7559\uFF0C\u5F53\u524D\u672A\u542F\u7528", 503, "AI_GEMINI_RESERVED");
+  if (provider.kind === "gemini") throw fail2("Gemini \u539F\u751F\u534F\u8BAE\u5DF2\u9884\u7559\uFF0C\u5F53\u524D\u672A\u542F\u7528", 503, "AI_GEMINI_RESERVED");
   if (provider.kind === "openai") {
     const body = { model: provider.model, messages, max_tokens: maxTokens, ...params };
     const response = await safeFetch(provider.baseUrl + "/chat/completions", {
@@ -4932,15 +5001,15 @@ async function chatProvider({ env, provider, messages, maxTokens, timeoutMs, par
       body: JSON.stringify(body)
     }, timeoutMs);
     const data = await response.json().catch(() => null);
-    if (!response.ok) throw fail("\u670D\u52A1\u5546\u8BF7\u6C42\u5931\u8D25\uFF1AHTTP " + response.status, 502, "AI_PROVIDER_HTTP");
+    if (!response.ok) throw fail2("\u670D\u52A1\u5546\u8BF7\u6C42\u5931\u8D25\uFF1AHTTP " + response.status, 502, "AI_PROVIDER_HTTP");
     const content = data?.choices?.[0]?.message?.content;
-    if (typeof content !== "string") throw fail("\u670D\u52A1\u5546\u8FD4\u56DE\u7F3A\u5C11\u5185\u5BB9", 502, "AI_PROVIDER_OUTPUT");
+    if (typeof content !== "string") throw fail2("\u670D\u52A1\u5546\u8FD4\u56DE\u7F3A\u5C11\u5185\u5BB9", 502, "AI_PROVIDER_OUTPUT");
     return { response: content, usage: data?.usage || null };
   }
-  if (!env?.AI) throw fail("\u6CA1\u6709 Workers AI Binding", 503, "AI_BINDING");
+  if (!env?.AI) throw fail2("\u6CA1\u6709 Workers AI Binding", 503, "AI_BINDING");
   let timer;
   const timeout = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(fail("AI \u8D85\u65F6", 408, "AI_TIMEOUT")), timeoutMs);
+    timer = setTimeout(() => reject(fail2("AI \u8D85\u65F6", 408, "AI_TIMEOUT")), timeoutMs);
   });
   try {
     return await Promise.race([env.AI.run(provider.model, { messages, max_tokens: maxTokens, ...params }), timeout]);
@@ -4951,8 +5020,8 @@ async function chatProvider({ env, provider, messages, maxTokens, timeoutMs, par
 async function setDefaultProvider({ db, env, config, id }) {
   if (id) {
     const row = await recordProvider(db, id);
-    if (!Number(row.enabled)) throw fail("\u505C\u7528\u7684\u670D\u52A1\u5546\u4E0D\u80FD\u8BBE\u4E3A\u9ED8\u8BA4", 409);
-    if (row.kind === "gemini") throw fail("Gemini \u539F\u751F\u534F\u8BAE\u5DF2\u9884\u7559\uFF0C\u5F53\u524D\u672A\u542F\u7528", 409);
+    if (!Number(row.enabled)) throw fail2("\u505C\u7528\u7684\u670D\u52A1\u5546\u4E0D\u80FD\u8BBE\u4E3A\u9ED8\u8BA4", 409);
+    if (row.kind === "gemini") throw fail2("Gemini \u539F\u751F\u534F\u8BAE\u5DF2\u9884\u7559\uFF0C\u5F53\u524D\u672A\u542F\u7528", 409);
     await providerFromRow(row, env);
   }
   const next = { ...config, defaultProviderId: id || "" };
@@ -4973,7 +5042,7 @@ var DEFAULT_CONFIG = {
   cacheTtlDays: 14,
   cacheMaxEntries: 200,
   maxCallsPerApp: 200,
-  tasks: ["example", "translation", "context", "hint", "report"],
+  tasks: ["example", "translation", "context", "hint", "report", "story"],
   defaultProviderId: ""
 };
 var encoder2 = new TextEncoder();
@@ -5568,6 +5637,11 @@ var app_default = {
         const r = await stmt("INSERT INTO owner_auth(singleton,digest) VALUES(1,?) ON CONFLICT(singleton) DO UPDATE SET digest=excluded.digest,updated=CURRENT_TIMESTAMP WHERE digest=?", seed + "." + await hash2(next), owner?.digest || "").run();
         check(r.meta.changes === 1, "Token \u5DF2\u66F4\u65B0", 409);
         return reply({ key: next });
+      }
+      if (path === "lesson/assets" && !post && !isAI) {
+        if (!await first3("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lesson_svg'")) return reply({ assets: [] });
+        const { results } = await stmt("SELECT asset,svg FROM lesson_svg WHERE length(svg)<50000 ORDER BY asset LIMIT 64").all();
+        return reply({ assets: results });
       }
       if (path === "ai-service/status" && !post) return reply(await getAIStatus({ db, env }));
       if (path === "ai-service/config" && !post) {

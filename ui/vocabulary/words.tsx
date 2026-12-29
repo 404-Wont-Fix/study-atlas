@@ -139,6 +139,7 @@ export function WordRoom(m: Plan) {
             ) : (
               <Button data-a="wcAdd">添加第一个词</Button>
             )}
+            <Button variant="outline" onClick={() => window.dispatchEvent(new Event("atlas-lesson"))}><Stars />互动学词</Button>
             {(!m.paused || m.folio) && (
               <Button variant="ghost" data-a="fxPlan">
                 自定路线

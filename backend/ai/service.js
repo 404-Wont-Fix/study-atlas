@@ -21,7 +21,7 @@ const DEFAULT_CONFIG = {
   cacheTtlDays: 14,
   cacheMaxEntries: 200,
   maxCallsPerApp: 200,
-  tasks: ['example', 'translation', 'context', 'hint', 'report'],
+  tasks: ['example', 'translation', 'context', 'hint', 'report', 'story'],
   defaultProviderId: '',
 }
 

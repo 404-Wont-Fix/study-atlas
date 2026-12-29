@@ -89,6 +89,11 @@ export default {
       check(r.meta.changes===1,'Token 已更新',409);
       return reply({key:next});
     }
+    if(path==='lesson/assets'&&!post&&!isAI){
+      if(!await first("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lesson_svg'"))return reply({assets:[]})
+      const {results}=await stmt("SELECT asset,svg FROM lesson_svg WHERE length(svg)<50000 ORDER BY asset LIMIT 64").all()
+      return reply({assets:results})
+    }
     if(path==='ai-service/status'&&!post)return reply(await getAIStatus({db,env}))
     if(path==='ai-service/config'&&!post){      return reply({config:await loadAIConfig(db),scope:'app'})
     }

@@ -1,3 +1,4 @@
+import {storyTask,storyInput} from './story.js'
 const MAX_WORD = 48
 const MAX_MEANING = 160
 const MAX_TEXT = 700
@@ -21,6 +22,7 @@ function resultError(message) {
 }
 
 function cleanInput(task, input) {
+  if(task==='story' && object(input))return storyInput(input)
   if (!object(input)) throw inputError('AI 输入格式有误')
   if (task === 'example' || task === 'context') {
     if (!word(input.word) || !text(input.meaning, MAX_MEANING)) throw inputError('请提供单词和释义')
@@ -48,6 +50,7 @@ function sentenceResult(input, value) {
 }
 
 export const TASKS = {
+  story:storyTask,
   example: {
     version: 'example-v2',
     maxOutputTokens: 320,
