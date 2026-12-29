@@ -10,7 +10,7 @@ const data=b.backup_version===2?b.data:b
 if(b.backup_version===2){
  assert.equal(b.schema_version,'6.2')
  assert.equal(createHash('sha256').update(JSON.stringify(data)).digest('hex'),b.sha256)
- if(!Object.hasOwn(data,'repair_events')&&!Object.hasOwn(b.counts,'repair_events'))list.splice(list.indexOf('repair_events'),1)
+ for(const t of ['repair_events','response_clock','exam_actions'])if(!Object.hasOwn(data,t)&&!Object.hasOwn(b.counts,t))list.splice(list.indexOf(t),1)
  assert.deepEqual(Object.keys(data).sort(),[...list].sort())
  for(const t of list)assert.equal(data[t].length,b.counts[t])
 }else{

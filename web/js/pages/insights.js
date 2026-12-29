@@ -26,7 +26,7 @@ async function hydrateAE(gen){
 }
 function insightAction(a,v){
  if(a==='ixDetail'){ixFull=true;Atlas.present($('#view'),atlas4(insightData));$('#view').scrollTop=0;return}
- if(a==='ixTime'){timeSpan=+v;ixDay='';return go(5)}
+ if(a==='ixTime'){document.querySelector('.journalReport .inkPlot')?.setAttribute('hidden','');timeSpan=+v;ixDay='';return go(5)}
  if(a==='ixOpen'){datePick=v;return go(12)}
  if(a==='ixBook'){browsing=true;return go(10)}
  if(a==='ixFull'){if(document.fullscreenElement)return document.exitFullscreen();return document.documentElement.requestFullscreen?.()}
@@ -51,7 +51,8 @@ function ixBuild(d){
  const at=days.findIndex(x=>x.day===ixDay)
  const ability=[...new Set(work.map(x=>x.kind))].map(kind=>{
   const rows=work.filter(x=>x.kind===kind)
-  return {kind,n:sum(rows,'n'),good:sum(rows,'good'),solo:sum(rows,'solo')}
+  const proof=d.evidence?.find(x=>x.kind===kind)
+  return {kind,n:sum(rows,'n'),good:sum(rows,'good'),solo:proof?.independent||0,covered:proof?.covered||0}
  }).sort((a,b)=>a.good/a.n-b.good/b.n)
  return {days,at:at>=0?at:days.indexOf(active.at(-1)||days.at(-1)),active:active.length,ex,old,work,tools,ability,
  sec:sum(days,'seconds'),before:sum(duration.filter(prev),'seconds'),n:sum(ex,'n'),good:sum(ex,'good'),solo:sum(d.types,'solo'),timed:sum(d.pace,'timed')}
@@ -123,7 +124,7 @@ function atlas4(d){
  }else if(chapter===2){
   content=vocab+ixPanel('本期英语训练',englishView?ixLine('初次接触',sum(m.tools,'fresh')+' 词')+ixLine('考查次数',sum(m.work,'n'))+ixLine('练习正确率',ixRate(sum(m.work,'good'),sum(m.work,'n')))+ixLine('记录为独立答对',sum(m.work,'solo')):ixEmpty('切换至全部学科或英语查看'),btn('去词库 ↗','ixBook'))+
   ixPanel('输入失误',d.errors4.map(x=>ixLine(x.reason,x.n+' 次')).join('')||ixEmpty(),'<small>英语 · 本期</small>')+
-  ixPanel('能力对比',ixRadar(m.ability)+(m.ability.map(x=>ixBar(x.kind,x.good,x.n,x.good+'/'+x.n+' · 独立 '+x.solo)).join('')||ixEmpty()),btn('开始学习 ↗','nav:10'))+
+  ixPanel('能力对比',ixRadar(m.ability)+(m.ability.map(x=>ixBar(x.kind,x.good,x.n,x.good+'/'+x.n+' · 独立 '+(x.covered?x.solo+'/'+x.covered:'暂无证据'))).join('')||ixEmpty()),btn('开始学习 ↗','nav:10'))+
   ixPanel('易错词',d.hard.map(x=>ixLine(x.word,x.errors+' 次 · '+date4(x.due))).join('')||ixEmpty(),btn('个人词库 ↗','ixBook'))+
   ixPanel('词汇训练时段',[0,1,2,3].map(i=>ixBar(i*6+'–'+(i+1)*6+' 时',d.hours.find(x=>+x.slot===i)?.n||0,sum(d.hours,'n'),'占比',colors[2])).join(''),'<small>英语 · 本期</small>')
  }else if(chapter===3){

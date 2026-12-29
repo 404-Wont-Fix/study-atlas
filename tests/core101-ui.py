@@ -32,7 +32,7 @@ try:
     click(t,'ixDetail')
     t.locator('.observatory').wait_for()
     click(t,'ixChapter:0')
-    t.locator('.inkPlot').wait_for()
+    t.locator('#obGraph').wait_for()
     assert not errors,errors
 finally:
  server.terminate()

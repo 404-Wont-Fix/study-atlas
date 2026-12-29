@@ -66,7 +66,13 @@ try:
         shot('typewriter-desktop')
         def question():
             return progress('type-room-v1')['queue'][0]
+        # Select a fixture containing a repeated letter before testing resume.
+        page.evaluate("""()=>{const k=prefix+'type-room-v1',r=JSON.parse(localStorage.getItem(k));const i=r.queue.findIndex(q=>new Set(q.word).size<q.word.length);if(i>0){[r.queue[0],r.queue[i]]=[r.queue[i],r.queue[0]];localStorage.setItem(k,JSON.stringify(r))}}""")
+        lab('close')
+        lab('typeDirect')
+        loc('.twRack').wait_for()
         word=question()['word'].lower()
+        assert len(set(word))<len(word),word
         def cap(c):
             loc('.twRoom [data-cap="'+c+'"]').click()
         cap(word[0])
@@ -92,6 +98,7 @@ try:
         for c in word[1:]:
             cap(c)
         assert len(question()['used'])==len(word)
+        assert len(set(question()['used']))==len(word)
         shot('twReady')
         page.keyboard.press('Enter')
         loc('.twFoot .right').wait_for()

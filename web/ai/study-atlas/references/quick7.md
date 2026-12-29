@@ -10,6 +10,7 @@
 - HTTPS 根路径 /api/ai，GET /brief?s=en。后续同一学科带上 &rev=上次值，unchanged 仅表示摘要相同，不能用来判断所有历史明细。完整档案 GET /context?s=en。
 - recent 最近三份 [卷号,版本,提交ID,答对,总题,猜测,不会,重判版本]。focus 最多六项 [知识点,答对,总题,猜测,不会,连续通过]。pending 最多四份未做卷 [卷号,版本,题数]。repairs 为 [历史重练,其中独立通过]，不改原卷。
 - 英语 week 近七天 [能力,答对,总数,有证据次数,证据中独立答对]，独立表现只除以证据数，小于 10 条不作结论。due 最早到期的 12 词。games 七天 [玩法,总数,独立完成]，不能替代正式测试。
+- 仅需判断时间分配或反复改选时，在 review-slice 追加 &process=1。每题增加 seconds（计时秒）、firstAnswer（从开考至首次选择或输入的有效秒数）、revisions（单选替换或取消勾选次数）、toolMs（草稿纸和数学板累计毫秒）。缺失为 null，firstAnswer 为空时不要解释旧卷的改选次数。日志最多 800 条。默认省略以节约上下文。
 - GET /review-slice?s=en&id=提交ID 或 &k=知识点，默认错答和猜测，每次 6 条；带 id 和 i 精查单题摘要。i 从 0 开始。完整原题 GET /answers?id=提交ID&i=题序。D1 直接按 id,i 读 v_ai_attempt_details 所需字段。必须按学科、提交和版本核对。题目摘要可能截断，不据此重判。
 
 ## 批量写入

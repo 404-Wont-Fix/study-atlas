@@ -601,3 +601,4 @@ export { mountRoom, leaveRoom } from "./games";
 export { train } from "./games/train";
 export { release, markup } from "./mount";
 export { press } from "./games/press";
+export { planner } from "./vocabulary/planner";

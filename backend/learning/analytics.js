@@ -70,7 +70,7 @@ export function emitGame(env,{game='',ok=false,assisted=false,seconds=0}={}){
   1,ok?1:0,assisted?1:0,Math.max(0,Math.min(600,Number(seconds)||0))]})
 }
 // v7: answer-action rollup per (subject,type). Only counts and durations, never content.
-const ACTION_BUCKET={'选择':'edit','输入':'edit','清空':'edit','标记':'flag','存疑':'flag','不会':'mark','蒙猜':'mark','草稿纸':'scratch','数学键盘':'math','跳题':'jump','跳下一题':'jump'}
+const ACTION_BUCKET={'首次选择':'edit','首次输入':'edit','追加选择':'edit','改选':'edit','选择':'edit','输入':'edit','清空':'edit','标记':'flag','存疑':'flag','不会':'mark','蒙猜':'mark','草稿纸':'scratch','数学键盘':'math','跳题':'jump','跳下一题':'jump'}
 export function emitExamActions(env,{s='',questions=[],acts=[]}={}){
  if(!gate(env))return
  const by=new Map()

@@ -32,7 +32,13 @@ type Exam = {
   seconds: number;
 };
 type Ai = { task: string; outcome: string; n: number; ms: number };
-type Game = { game: string; n: number; ok: number; assisted: number; seconds: number };
+type Game = {
+  game: string;
+  n: number;
+  ok: number;
+  assisted: number;
+  seconds: number;
+};
 type Action = {
   s: string;
   type: string;
@@ -108,7 +114,8 @@ const outcomeNames: Record<string, string> = {
   cached: "命中缓存",
   degraded: "降级兜底",
 };
-const rateText = (good: number, n: number) => (n ? Math.round((good / n) * 100) + "%" : "—");
+const rateText = (good: number, n: number) =>
+  n ? Math.round((good / n) * 100) + "%" : "—";
 const paceName = (x: Pace) =>
   [
     subjectNames[x.s] || x.s || "未知学科",
@@ -191,7 +198,8 @@ export function SamplePanel() {
           <summary>九能力表现</summary>
           {r.abilities.map((x, i) => (
             <p key={i}>
-              {abilityNames[x.a] || x.a}　正确 {x.ok}/{x.n}（{rateText(x.ok, x.n)}）
+              {abilityNames[x.a] || x.a}　正确 {x.ok}/{x.n}（
+              {rateText(x.ok, x.n)}）
               {x.n ? `　均 ${Math.round(x.seconds / x.n)} 秒` : ""}
               {x.helped ? `　提示 ${x.helped}` : ""}
               {x.guessed ? `　蒙猜 ${x.guessed}` : ""}
@@ -204,7 +212,8 @@ export function SamplePanel() {
           <summary>趣味训练分项</summary>
           {r.games.map((x, i) => (
             <p key={i}>
-              {gameNames[x.game] || x.game}　正确 {x.ok}/{x.n}（{rateText(x.ok, x.n)}）
+              {gameNames[x.game] || x.game}　正确 {x.ok}/{x.n}（
+              {rateText(x.ok, x.n)}）
               {x.n ? `　均 ${Math.round(x.seconds / x.n)} 秒` : ""}
               {x.assisted ? `　借助提示 ${x.assisted}` : ""}
             </p>
@@ -221,7 +230,9 @@ export function SamplePanel() {
               {x.papers
                 ? `　均 ${Math.round(x.score / x.papers)}/${Math.round(x.total / x.papers)} 分`
                 : ""}
-              {x.questions ? `　均题量 ${Math.round(x.questions / Math.max(1, x.papers))}` : ""}
+              {x.questions
+                ? `　均题量 ${Math.round(x.questions / Math.max(1, x.papers))}`
+                : ""}
               {x.doubts ? `　存疑 ${x.doubts}` : ""}
             </p>
           ))}
@@ -232,7 +243,8 @@ export function SamplePanel() {
           <summary>AI 调用</summary>
           {r.ai.map((x, i) => (
             <p key={i}>
-              {taskNames[x.task] || x.task} · {outcomeNames[x.outcome] || x.outcome}　{x.n} 次
+              {taskNames[x.task] || x.task} ·{" "}
+              {outcomeNames[x.outcome] || x.outcome}　{x.n} 次
               {x.n ? `　均 ${Math.round(x.ms / x.n)} ms` : ""}
             </p>
           ))}
@@ -243,19 +255,61 @@ export function SamplePanel() {
           <summary>作答动作</summary>
           {r.actions.map((x, i) => (
             <p key={i}>
-              {subjectNames[x.s] || x.s || "未知学科"} · {typeNames[x.type] || x.type}　动作{" "}
-              {x.actions} 次（改答 {x.edits}
+              {subjectNames[x.s] || x.s || "未知学科"} ·{" "}
+              {typeNames[x.type] || x.type}　动作 {x.actions} 次（编辑 {x.edits}
               {x.flags ? `　标记 ${x.flags}` : ""}
               {x.jumps ? `　跳题 ${x.jumps}` : ""}）
               {x.scratch
                 ? `　草稿 ${x.scratch} 次 ${Math.round(x.scratchMs / Math.max(1, x.n))} 秒/题`
                 : ""}
-              {x.math ? `　键盘 ${x.math} 次 ${Math.round(x.mathMs / Math.max(1, x.n))} 秒/题` : ""}
+              {x.math
+                ? `　键盘 ${x.math} 次 ${Math.round(x.mathMs / Math.max(1, x.n))} 秒/题`
+                : ""}
             </p>
           ))}
         </details>
       ) : null}
       {r.version ? <p aria-hidden="true">采样版本 v{r.version}</p> : null}
     </div>
+  );
+}
+
+export function Process({ scope }: { scope: string }) {
+  const sample = useSyncExternalStore(cloud.subscribe, cloud.getState);
+  const rows = sample?.actions?.filter((x) => !scope || x.s === scope) || [];
+  const metrics = [
+    ["edits", "编辑"],
+    ["flags", "标记"],
+    ["jumps", "跳题"],
+    ["scratch", "草稿纸"],
+    ["math", "数学板"],
+  ] as const;
+  const counts = metrics.map(([key]) =>
+    rows.reduce((n, x) => n + (x[key] || 0), 0),
+  );
+  return (
+    <section>
+      <div className="quillRow">
+        <h2>作答过程</h2>
+        <small>云端抽样 · 次</small>
+      </div>
+      {rows.length ? (
+        <>
+          {" "}
+          {metrics.map(([key, name], i) => (
+            <div key={key} className="meter13">
+              <span>{name}</span>
+              <progress max={Math.max(...counts, 1)} value={counts[i]} />
+              <b>{counts[i]}</b>
+            </div>
+          ))}
+          <small>
+            同题可有多次操作，次数不表示做错。选中学科后仅展示该学科样本。
+          </small>
+        </>
+      ) : (
+        <p>{sample ? "当前范围没有可用动作样本。" : "正在读取动作记录…"}</p>
+      )}
+    </section>
   );
 }

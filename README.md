@@ -1,6 +1,6 @@
-> **网页端 10.2.0 开发存档**　[本轮清单与续开发入口](CHECKLIST-10.2.md) · [场景截图](verification/shots-10.2/) · [分阶段验证](verification/results-10.2.txt)
+> **10.3.0**　[版本说明与部署顺序](RELEASE-10.3.md) · [本地验证](verification/results-10.3.txt)
 >
-> 从 10.0 更新仅需替换前端。保留现有 API 和 D1，无需 SQL。源码包内 dist 是已构建的静态站点，直接部署其内容即可。若连接源码仓库构建，使用 Node 24、构建命令 `npm run build:web`、输出目录 `dist`。
+> 已有实例先检查作答日志表。若缺少 exam_actions，请备份后执行 database/upgrade-10.2-actions.sql，再依次更新 API 和前端。
 
 # 拾页 · Study Atlas
 

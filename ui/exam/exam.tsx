@@ -1,3 +1,5 @@
+import { Replay } from "./process";
+import { Coach, review } from "../coach/coach";
 import { memo } from "react";
 import { Rich } from "./rich";
 import { Button } from "../kit/button";
@@ -370,6 +372,7 @@ export function Score(m: Result) {
             </p>
           </section>
         )}
+        <Replay key={m.id} id={m.id} />
         {m.details.map((d) => (
           <section key={d.i} className="resultitem" id={"r" + d.i}>
             <Review data={d} />
@@ -423,6 +426,20 @@ export function Review({ data: d }: { data: ReviewItem }) {
           <strong>{d.answer}</strong>
         </div>
       </div>
+      <Coach
+        label="AI 复盘这道题"
+        request={review(
+          "依据标准答案和解析，给出解题步骤与复练建议，缺失信息不推测",
+          [
+            "题干 " + d.stem,
+            ...d.options.slice(0, 6).map(([k, v]) => k + " " + v),
+            "作答 " + d.chosen,
+            "标准答案 " + d.answer,
+            d.why && "解析 " + d.why,
+            d.pair && "犹豫选项 " + d.pair,
+          ],
+        )}
+      />
       {d.pair && <p>曾在 {d.pair} 之间犹豫</p>}
       {d.why && (
         <>

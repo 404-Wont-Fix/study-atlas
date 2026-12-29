@@ -2539,7 +2539,7 @@ var init_fsrs_7 = __esm({
 });
 
 // backend/learning/analytics.js
-var VERSION = true ? "10.2.0" : "dev";
+var VERSION = true ? "10.3.0" : "dev";
 var windowStart = 0;
 var writes = 0;
 function emit(env, kind, count = 1, correct = 0, seconds = 0) {
@@ -2615,7 +2615,7 @@ function emitGame(env, { game = "", ok = false, assisted = false, seconds = 0 } 
     Math.max(0, Math.min(600, Number(seconds) || 0))
   ] });
 }
-var ACTION_BUCKET = { "\u9009\u62E9": "edit", "\u8F93\u5165": "edit", "\u6E05\u7A7A": "edit", "\u6807\u8BB0": "flag", "\u5B58\u7591": "flag", "\u4E0D\u4F1A": "mark", "\u8499\u731C": "mark", "\u8349\u7A3F\u7EB8": "scratch", "\u6570\u5B66\u952E\u76D8": "math", "\u8DF3\u9898": "jump", "\u8DF3\u4E0B\u4E00\u9898": "jump" };
+var ACTION_BUCKET = { "\u9996\u6B21\u9009\u62E9": "edit", "\u9996\u6B21\u8F93\u5165": "edit", "\u8FFD\u52A0\u9009\u62E9": "edit", "\u6539\u9009": "edit", "\u9009\u62E9": "edit", "\u8F93\u5165": "edit", "\u6E05\u7A7A": "edit", "\u6807\u8BB0": "flag", "\u5B58\u7591": "flag", "\u4E0D\u4F1A": "mark", "\u8499\u731C": "mark", "\u8349\u7A3F\u7EB8": "scratch", "\u6570\u5B66\u952E\u76D8": "math", "\u8DF3\u9898": "jump", "\u8DF3\u4E0B\u4E00\u9898": "jump" };
 function emitExamActions(env, { s = "", questions = [], acts = [] } = {}) {
   if (!gate(env)) return;
   const by = /* @__PURE__ */ new Map();
@@ -5509,7 +5509,7 @@ var EVENT_COLUMNS = ["event_key", "batch", "session_id", "round_id", "entry_type
 function eventInsert() {
   return `INSERT INTO word_events(${EVENT_COLUMNS.join(",")}) SELECT ${EVENT_COLUMNS.map((c) => `value->>'${c}'`).join(",")} FROM json_each(?)`;
 }
-var tables = ["subjects", "points", "attempts", "responses", "tasks", "audit", "system_meta", "doubts", "vocabulary", "exam_clock", "exam_plans", "exam_pin", "learning_batches", "day_marks", "lesson_notes", "word_path", "study_receipt", "papers", "reviews", "corrections", "word_ability", "word_meta", "word_events", "learning_sessions", "learner_settings", "phrases", "phrase_ability", "word_forms", "word_contexts", "vocabulary_occurrences", "event_evidence", "game_attempts", "repair_events"];
+var tables = ["subjects", "points", "attempts", "responses", "tasks", "audit", "system_meta", "doubts", "vocabulary", "exam_clock", "exam_plans", "exam_pin", "learning_batches", "day_marks", "lesson_notes", "word_path", "study_receipt", "papers", "reviews", "corrections", "word_ability", "word_meta", "word_events", "learning_sessions", "learner_settings", "phrases", "phrase_ability", "word_forms", "word_contexts", "vocabulary_occurrences", "event_evidence", "game_attempts", "repair_events", "response_clock", "exam_actions"];
 var app_default = {
   async fetch(req, env) {
     const url = new URL(req.url), origin = req.headers.get("Origin");
@@ -5525,7 +5525,7 @@ var app_default = {
       }
       if (req.method === "OPTIONS") return reply({});
       check(allow(req.headers.get("CF-Connecting-IP") || "local"), "\u8BF7\u6C42\u9891\u7E41\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5", 429);
-      if (url.pathname === "/" || url.pathname === "/api/health") return reply({ service: "study-atlas-api", version: "1.0", api: 1, release: "8.3.0" });
+      if (url.pathname === "/" || url.pathname === "/api/health") return reply({ service: "study-atlas-api", version: "1.0", api: 1, release: "10.3.0" });
       check(url.pathname.startsWith("/api/"), "\u63A5\u53E3\u4E0D\u5B58\u5728", 404);
       const post = req.method === "POST";
       check(post || req.method === "GET", "\u65B9\u6CD5\u65E0\u6548", 405);
@@ -5629,9 +5629,14 @@ var app_default = {
           filters.push("EXISTS(SELECT 1 FROM json_each(question,'$.tags') WHERE value=?)");
           args.push(k);
         }
+        const process = param("process") === "1";
         const fields = isAI ? "id,i,p,v,q,c,earned,chosen,substr(question->>'stem',1,180) stem,question->'$.tags' tags,question->'$.a' answer" : "id,i,p,v,q,c,earned,chosen,pair,created,question,json_extract(groups_md,'$.'||json_quote(json_extract(question,'$.g'))) material";
         const size = isAI ? 6 : 10;
-        const rows = await all("SELECT " + fields + " FROM v_ai_attempt_details WHERE " + filters.join(" AND ") + " ORDER BY seq DESC,i LIMIT ? OFFSET ?", ...args, size + 1, off);
+        const processFields = process ? `,(SELECT seconds FROM response_clock r WHERE r.id=d.id AND r.i=d.i) AS seconds,
+        (SELECT min(at) FROM exam_actions r WHERE r.id=d.id AND r.i=d.i AND kind IN ('\u9996\u6B21\u9009\u62E9','\u9996\u6B21\u8F93\u5165')) AS firstAnswer,
+        (SELECT sum(kind='\u6539\u9009') FROM exam_actions r WHERE r.id=d.id AND r.i=d.i) AS revisions,
+        (SELECT sum(ms) FROM exam_actions r WHERE r.id=d.id AND r.i=d.i AND kind IN ('\u6570\u5B66\u952E\u76D8','\u8349\u7A3F\u7EB8')) AS toolMs` : "";
+        const rows = await all("SELECT " + fields + processFields + " FROM v_ai_attempt_details d WHERE " + filters.join(" AND ") + " ORDER BY seq DESC,i LIMIT ? OFFSET ?", ...args, size + 1, off);
         return reply({ rows: rows.slice(0, size), next: rows.length > size ? off + size : null });
       }
       if (!isAI && path === "repair" && post) {
@@ -6065,6 +6070,9 @@ var app_default = {
         const exam = "SELECT date(created,'+8 hours') day,s,count(*) exams,sum(n) n,sum(good) good,sum(guesses) guessed,sum(unknowns) unknowns FROM history WHERE (?='' OR s=?) GROUP BY day,s";
         const grade = "SELECT question->>'t' type,count(*) n,sum(earned>0) good,sum(earned>0 AND c='unmarked') solo,sum(c='guessed') guessed,sum(c='unknown') unknowns FROM v_ai_attempt_details WHERE (?='' OR s=?) AND date(created,'+8 hours')>=? GROUP BY type";
         const batch = await db.batch([
+          stmt(`SELECT CASE WHEN w.entry_type='phrase' THEN '\u77ED\u8BED'||w.kind ELSE w.kind END kind,count(*) covered,sum(w.solo) independent
+        FROM word_events w JOIN event_evidence e USING(event_key)
+        WHERE w.day BETWEEN ? AND ? AND w.source IS NOT 'legacy_import' AND (?='' OR ?=(SELECT s FROM subjects WHERE name='\u82F1\u8BED')) GROUP BY 1`, from, current, s, s),
           stmt(exam, s, s),
           stmt(grade, s, s, from),
           stmt("SELECT s,j.key day,sum(j.value) seconds FROM exam_clock JOIN attempts USING(id) JOIN papers USING(p,v),json_each(days) j WHERE (?='' OR s=?) GROUP BY s,j.key", s, s),
@@ -6086,8 +6094,8 @@ var app_default = {
           stmt("SELECT CAST(strftime('%H',d.created,'+8 hours') AS INTEGER)/6 slot,count(*) n,sum(d.earned>0) good,sum(coalesce(rc.seconds,0)) seconds FROM v_ai_attempt_details d LEFT JOIN response_clock rc ON rc.id=d.id AND rc.i=d.i WHERE (?='' OR d.s=?) AND date(d.created,'+8 hours')>=? GROUP BY slot ORDER BY slot", s, s, from),
           stmt("SELECT count(*) n,sum(earned>0) good,sum(c='guessed') guessed,sum(c='guessed' AND earned>0) lucky,sum(c='guessed' AND earned=0) guessWrong,sum(c='unknown') unknowns,sum(flag=1) flagged,sum(flag=1 AND earned>0) flaggedGood,sum(c='unmarked' AND earned=0) wrong FROM v_ai_attempt_details WHERE (?='' OR s=?) AND date(created,'+8 hours')>=?", s, s, from)
         ]);
-        const [exams, types, clock, tools, points, hard, [words], marks, [papers], [done], solo, hours, errors4, change4, tags, pace, wrongOpts, doubts, hourExam, [quality]] = batch.map((x) => x.results);
-        return reply({ hours, errors4, change4, current, from, prior, exams, types, clock, tools, points, hard, words, marks, ...papers, ...done, solo, tags, pace, wrongOpts, doubts, hourExam, quality });
+        const [evidence, exams, types, clock, tools, points, hard, [words], marks, [papers], [done], solo, hours, errors4, change4, tags, pace, wrongOpts, doubts, hourExam, [quality]] = batch.map((x) => x.results);
+        return reply({ evidence, hours, errors4, change4, current, from, prior, exams, types, clock, tools, points, hard, words, marks, ...papers, ...done, solo, tags, pace, wrongOpts, doubts, hourExam, quality });
       }
       if (path === "calendar" && !post) {
         const month = param("month") || current.slice(0, 7);
@@ -6581,7 +6589,9 @@ var app_default = {
           q.acts++;
           q.first = q.first === null ? r.at : Math.min(q.first, r.at);
           q.last = q.last === null ? r.at : Math.max(q.last, r.at);
-          if (["\u9009\u62E9", "\u8F93\u5165", "\u6E05\u7A7A"].includes(r.kind)) q.edits++;
+          if (["\u9996\u6B21\u9009\u62E9", "\u9996\u6B21\u8F93\u5165"].includes(r.kind)) q.firstAnswer ??= r.at;
+          if (r.kind === "\u6539\u9009") q.revisions = (q.revisions || 0) + 1;
+          if (["\u9996\u6B21\u9009\u62E9", "\u9996\u6B21\u8F93\u5165", "\u8FFD\u52A0\u9009\u62E9", "\u6539\u9009", "\u9009\u62E9", "\u8F93\u5165", "\u6E05\u7A7A"].includes(r.kind)) q.edits++;
           else if (["\u6807\u8BB0", "\u5B58\u7591"].includes(r.kind)) q.flags++;
           else if (r.kind === "\u8DF3\u9898" || r.kind === "\u8DF3\u4E0B\u4E00\u9898") q.jumps++;
           else if (r.kind === "\u8349\u7A3F\u7EB8") {
@@ -6594,7 +6604,7 @@ var app_default = {
         }
         return reply({
           exam: { id: a.id, p: a.p, s: a.s, v: a.v, seconds: a.seconds, created: a.created },
-          questions: clock.map((c) => ({ i: c.i, seconds: c.seconds, status: (grades2.find((g) => g.i === c.i) || {}).c || "", earned: (grades2.find((g) => g.i === c.i) || {}).earned || 0, flagged: !!(grades2.find((g) => g.i === c.i) || {}).flag, ...by[c.i] || { acts: 0, edits: 0, flags: 0, jumps: 0, scratch: 0, scratchMs: 0, math: 0, mathMs: 0, first: null, last: null } })),
+          questions: grades2.map((g) => ({ i: g.i, seconds: clock.find((c) => c.i === g.i)?.seconds ?? null, status: g.c, earned: g.earned, flagged: !!g.flag, firstAnswer: null, revisions: 0, ...by[g.i] || { acts: 0, edits: 0, flags: 0, jumps: 0, scratch: 0, scratchMs: 0, math: 0, mathMs: 0, first: null, last: null } })).sort((a2, b) => a2.i - b.i),
           events: rows.slice(0, 800)
         });
       }
@@ -6634,7 +6644,7 @@ var app_default = {
       }
       if (path === "backup-manifest" && !isAI && !post) {
         const pages = await db.batch(tables.map((t) => stmt("SELECT * FROM " + t + " ORDER BY rowid LIMIT 16")));
-        return reply({ tables, version: "8.3.0", data: Object.fromEntries(tables.map((t, i) => [t, pages[i].results])) });
+        return reply({ tables, version: "10.3.0", data: Object.fromEntries(tables.map((t, i) => [t, pages[i].results])) });
       }
       if (path === "export") {
         const table = param("table");

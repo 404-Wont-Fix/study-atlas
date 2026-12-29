@@ -379,6 +379,15 @@ function draw(){
  const {queue,index,streak}=round,q=queue[index]
  selected=null
  if(!q)return recap()
+ // Restore old saves where two identical letters referenced the same physical tile.
+ if(!q.result&&['letters','parts'].includes(q.g)&&new Set(q.used).size!==q.used.length){
+  const used=[]
+  for(const i of q.used){
+   const free=used.includes(i)?q.tiles.findIndex((v,j)=>v===q.tiles[i]&&!used.includes(j)):i
+   if(free>=0)used.push(free)
+  }
+  q.used=used;save()
+ }
  if(!begin){begin=Date.now();active=0}
  if(q.g==='sentence')return frame('星轨列车 · 句子排序','','sentence','inGame')
  if(q.g==='letters')return frame('机械打字机',null,q.g,'inGame')
@@ -485,6 +494,7 @@ async function play(a,n,b){
   if(!q.target.some(([w,m])=>q.left[selected]===w&&q.tiles[n]===m)){q.help=true;b.classList.add('miss');setTimeout(()=>b.classList.remove('miss'),480);save();throw Error('配对不正确，再想想。')}
   q.tip='';q.used.push([selected,n]);if(q.used.length===q.tiles.length)return finish(q,true)
  }else if(a==='tile'){
+  if(q.used.includes(n))return
   if(q.target.length===1){
    if(q.correct&&q.mark!=null&&q.tiles[n]==='需修改'&&q.target[0]==='需修改'&&q.cue.split(' ')[q.mark]===q.correct.split(' ')[q.mark]){
     q.tip='判断正确，但圈出的词没有错。找找与主语不搭配的动词。';q.help=true;save();return draw()
@@ -796,7 +806,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='play'){if(dedicatedRail&&v!=='sentence')menu();else await start(v)}
   else await play(a,+v,b)
  }catch(e){const note=document.querySelector('#practiceNote');if(note){note.textContent=(section==='inGame'&&round.queue[round.index]?.result&&!round.queue[round.index].synced?'已保存在本机。联网后点「保存并继续」重试。 ':'')+e.message;note.scrollIntoView({block:'nearest'})}else toast(e.message)}
- finally{clearTimeout(loading);b.removeAttribute('aria-busy');b.disabled=false;choosing=false}
+ finally{clearTimeout(loading);if(b.hasAttribute('aria-busy')){b.removeAttribute('aria-busy');b.disabled=false}choosing=false}
 },true)
 
 document.addEventListener('click',e=>{

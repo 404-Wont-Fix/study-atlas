@@ -1,0 +1,39 @@
+.studio .atlasCoach {
+  margin-block: 12px;
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  color: var(--ink);
+  font-size: 14px;
+}
+.studio .atlasCoach > button {
+  width: 100%;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  padding: 9px 11px;
+  border: 1px dashed var(--line);
+  border-radius: 9px;
+  background: var(--m-secondary);
+  font-weight: 700;
+}
+.atlasCoach > button:after {
+  content: "＋";
+  margin-left: auto;
+}
+.atlasCoach > button[aria-expanded="true"]:after {
+  content: "−";
+}
+.atlasCoach li {
+  margin: 7px 0;
+  list-style: disc inside;
+}
+.studio .atlasCoach div button {
+  background: #475735;
+  color: #fff8dc;
+  padding: 8px 14px;
+  border-radius: 7px;
+}

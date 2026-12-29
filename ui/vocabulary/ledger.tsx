@@ -1,3 +1,4 @@
+import { Coach } from "../coach/coach";
 import { Volume2 } from "lucide-react";
 type Word = { id: string; word: string; meaning: string };
 export type LedgerPage = {
@@ -149,6 +150,39 @@ export function Ledger(m: LedgerPage) {
                 {w.skills.map((k) => (
                   <small key={k}>{k}　</small>
                 ))}
+                {w.meaning && /^[a-z][a-z' -]{0,47}$/i.test(w.word) && (
+                  <>
+                    <Coach
+                      label="AI 记忆提示"
+                      request={{
+                        task: "hint",
+                        input: {
+                          word: w.word,
+                          meaning: w.meaning.slice(0, 160),
+                        },
+                      }}
+                    />
+                    <Coach
+                      label="AI 情境例句"
+                      request={{
+                        task: "context",
+                        input: {
+                          word: w.word,
+                          meaning: w.meaning.slice(0, 160),
+                        },
+                      }}
+                    />
+                  </>
+                )}
+                {w.example && w.example.length <= 700 && (
+                  <Coach
+                    label="AI 翻译原句"
+                    request={{
+                      task: "translation",
+                      input: { text: w.example },
+                    }}
+                  />
+                )}
                 <p>{w.dates}</p>
                 <div className="row">
                   {Object.entries({
