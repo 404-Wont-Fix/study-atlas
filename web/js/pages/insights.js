@@ -20,7 +20,7 @@ async function insights(){
 }
 async function hydrateAE(gen){
  let r
- try{r=await api('analytics-shadow?days='+timeSpan)}catch{}
+ try{r=await api('analytics-shadow?days='+timeSpan)}catch{r={status:'offline'}}
  if(gen!==ixGeneration||page!==5)return
  Atlas.setSample(r||{status:'unavailable'})
 }

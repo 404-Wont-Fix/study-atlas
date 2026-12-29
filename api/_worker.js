@@ -2626,11 +2626,11 @@ async function remoteUsage(env, days) {
     try {
       const ask = (sql) => fetch("https://api.cloudflare.com/client/v4/accounts/" + account + "/analytics_engine/sql", {
         method: "POST",
-        redirect: "error",
+        redirect: "manual",
         signal: AbortSignal.timeout(4e3),
         headers: { Authorization: "Bearer " + token },
         body: sql
-      }).then((r) => r.ok ? r.json() : Promise.reject());
+      }).then((r) => r.ok ? r.json() : r.text().then((t) => Promise.reject(Error("AE HTTP " + r.status + " " + String(t).replace(/\s+/g, " ").slice(0, 120)))));
       const where = `WHERE timestamp >= NOW() - INTERVAL '${days}' DAY`;
       const [usage, pace] = await Promise.all([
         ask(`SELECT blob2 AS kind, SUM(_sample_interval * double1) AS events FROM ${dataset} ${where} AND blob1='v1' GROUP BY blob2 LIMIT 12 FORMAT JSON`),
@@ -2642,12 +2642,18 @@ async function remoteUsage(env, days) {
         rows: (usage.data || []).map((x) => ({ kind: String(x.kind), events: num(x.events) })),
         pace: (pace.data || []).map((x) => ({ s: String(x.s || ""), type: String(x.type || ""), status: String(x.status || ""), n: num(x.n), good: num(x.good), seconds: num(x.seconds), pts: num(x.pts), possible: num(x.possible), guessed: num(x.guessed), unknown: num(x.unknown) }))
       };
-    } catch {
-      return { status: "unavailable" };
+    } catch (e) {
+      const text2 = String(e?.message || e);
+      const timeout = e?.name === "TimeoutError" || /abort|timeout/i.test(text2);
+      return { status: "unavailable", reason: timeout ? "timeout" : /HTTP 403/.test(text2) ? "denied" : /HTTP/.test(text2) ? "http" : "query", detail: text2.replace(/\s+/g, " ").slice(0, 140) };
     }
   })();
-  snapshots.set(key, { until: Date.now() + 9e5, value });
-  return value;
+  const tracked = value.then((v) => {
+    if (v.status !== "sampled") snapshots.delete(key);
+    return v;
+  });
+  snapshots.set(key, { until: Date.now() + 9e5, value: tracked });
+  return tracked;
 }
 
 // backend/learning/abilities.js

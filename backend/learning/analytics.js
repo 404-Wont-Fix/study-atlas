@@ -70,25 +70,32 @@ export async function remoteUsage(env,days){
  const {AE_ACCOUNT:account,AE_DATASET:dataset,AE_TOKEN:token}=env
  if(!/^[a-f0-9]{32}$/.test(account||'')||!/^atlas_(qa|prod)_[a-z0-9_]+$/.test(dataset||'')||
    !dataset.startsWith('atlas_'+env.AE_STAGE+'_')||!token||![7,28,90].includes(days))return {status:'unconfigured'}
- const key=account+'/'+dataset+'/'+days
- const hit=snapshots.get(key)
- if(hit?.until>Date.now())return hit.value
- const value=(async()=>{
-  try{
-   const ask=(sql)=>fetch('https://api.cloudflare.com/client/v4/accounts/'+account+'/analytics_engine/sql',{
-    method:'POST',redirect:'error',signal:AbortSignal.timeout(4000),headers:{Authorization:'Bearer '+token},body:sql
-   }).then(r=>r.ok?r.json():Promise.reject())
-   const where=`WHERE timestamp >= NOW() - INTERVAL '${days}' DAY`
-   const [usage,pace]=await Promise.all([
-    ask(`SELECT blob2 AS kind, SUM(_sample_interval * double1) AS events FROM ${dataset} ${where} AND blob1='v1' GROUP BY blob2 LIMIT 12 FORMAT JSON`),
-    ask(`SELECT blob2 AS s, blob3 AS type, blob4 AS status, SUM(_sample_interval * double1) AS n, SUM(_sample_interval * double2) AS good, SUM(_sample_interval * double3) AS seconds, SUM(_sample_interval * double4) AS pts, SUM(_sample_interval * double5) AS possible, SUM(_sample_interval * double6) AS guessed, SUM(_sample_interval * double7) AS unknown FROM ${dataset} ${where} AND blob1='v2' GROUP BY blob2,blob3,blob4 LIMIT 60 FORMAT JSON`)
-   ])
-   const num=n=>Math.round(Number(n)||0)
-   return {status:'sampled',
-    rows:(usage.data||[]).map(x=>({kind:String(x.kind),events:num(x.events)})),
-    pace:(pace.data||[]).map(x=>({s:String(x.s||''),type:String(x.type||''),status:String(x.status||''),n:num(x.n),good:num(x.good),seconds:num(x.seconds),pts:num(x.pts),possible:num(x.possible),guessed:num(x.guessed),unknown:num(x.unknown)}))}
-  }catch{return {status:'unavailable'}}
- })()
- snapshots.set(key,{until:Date.now()+900000,value})
- return value
+  const key=account+'/'+dataset+'/'+days
+  const hit=snapshots.get(key)
+  if(hit?.until>Date.now())return hit.value
+  const value=(async()=>{
+   try{
+    // Workers 运行时只支持 follow/manual（error 需要额外兼容标记），手动模式同样能拦住重定向。
+    const ask=(sql)=>fetch('https://api.cloudflare.com/client/v4/accounts/'+account+'/analytics_engine/sql',{
+     method:'POST',redirect:'manual',signal:AbortSignal.timeout(4000),headers:{Authorization:'Bearer '+token},body:sql
+    }).then(r=>r.ok?r.json():r.text().then(t=>Promise.reject(Error('AE HTTP '+r.status+' '+String(t).replace(/\s+/g,' ').slice(0,120)))))
+    const where=`WHERE timestamp >= NOW() - INTERVAL '${days}' DAY`
+    const [usage,pace]=await Promise.all([
+     ask(`SELECT blob2 AS kind, SUM(_sample_interval * double1) AS events FROM ${dataset} ${where} AND blob1='v1' GROUP BY blob2 LIMIT 12 FORMAT JSON`),
+     ask(`SELECT blob2 AS s, blob3 AS type, blob4 AS status, SUM(_sample_interval * double1) AS n, SUM(_sample_interval * double2) AS good, SUM(_sample_interval * double3) AS seconds, SUM(_sample_interval * double4) AS pts, SUM(_sample_interval * double5) AS possible, SUM(_sample_interval * double6) AS guessed, SUM(_sample_interval * double7) AS unknown FROM ${dataset} ${where} AND blob1='v2' GROUP BY blob2,blob3,blob4 LIMIT 60 FORMAT JSON`)
+    ])
+    const num=n=>Math.round(Number(n)||0)
+    return {status:'sampled',
+     rows:(usage.data||[]).map(x=>({kind:String(x.kind),events:num(x.events)})),
+     pace:(pace.data||[]).map(x=>({s:String(x.s||''),type:String(x.type||''),status:String(x.status||''),n:num(x.n),good:num(x.good),seconds:num(x.seconds),pts:num(x.pts),possible:num(x.possible),guessed:num(x.guessed),unknown:num(x.unknown)}))}
+   }catch(e){
+    const text=String(e?.message||e)
+    const timeout=e?.name==='TimeoutError'||/abort|timeout/i.test(text)
+    return {status:'unavailable',reason:timeout?'timeout':/HTTP 403/.test(text)?'denied':/HTTP/.test(text)?'http':'query',detail:text.replace(/\s+/g,' ').slice(0,140)}
+   }
+  })()
+  // 失败结果不入缓存，重试会真正重新查询；成功结果缓存 15 分钟。
+  const tracked=value.then(v=>{if(v.status!=='sampled')snapshots.delete(key);return v})
+  snapshots.set(key,{until:Date.now()+900000,value:tracked})
+  return tracked
 }

@@ -54,13 +54,23 @@ assert.deepEqual(paced.find(x=>x.blobs[2]==='single').doubles,[1,1,5,1,1,0,0])
 assert.equal((await remoteUsage({},7)).status,'disabled')
 const original=globalThis.fetch
 try{
- let calls=0
- globalThis.fetch=async()=>{calls++;return Response.json({data:[{kind:'study',events:'3'}]})}
+ let calls=0,tries=0,redirects=[]
+ globalThis.fetch=async(_url,init)=>{calls++;redirects.push(init?.redirect);return Response.json({data:[{kind:'study',events:'3'}]})}
  const cfg={ANALYTICS_READ:'true',AE_ACCOUNT:'a'.repeat(32),AE_STAGE:'qa',AE_DATASET:'atlas_qa_v1',AE_TOKEN:'fixture'}
  for(let i=0;i<2;i++)assert.equal((await remoteUsage(cfg,7)).rows[0].events,3)
-  assert.equal(calls,2)
- assert.equal((await remoteUsage({...cfg,AE_STAGE:'prod'},7)).status,'unconfigured')
-}finally{globalThis.fetch=original}
+   assert.equal(calls,2)
+  // Workers 只接受 follow/manual；error 会直接抛 "Invalid redirect value"。
+  assert.deepEqual([...new Set(redirects)],['manual'])
+  assert.equal((await remoteUsage({...cfg,AE_STAGE:'prod'},7)).status,'unconfigured')
+  // 失败结果不缓存：重试必须真的重新查询，并给出可读原因。
+  tries=0
+  globalThis.fetch=async()=>{tries++;return new Response('denied',{status:403})}
+  const denied=await remoteUsage(cfg,28)
+  assert.equal(denied.status,'unavailable')
+  assert.equal(denied.reason,'denied')
+  await remoteUsage(cfg,28)
+  assert.equal(tries,4)
+ }finally{globalThis.fetch=original}
 const now=Math.floor(Date.now()/1000)
 const period=new Date().toISOString().slice(0,10)
 db.prepare("INSERT INTO ai_budget(scope,period,limit_neurons,concurrency) VALUES('app',?,7000,3)").run(period)
