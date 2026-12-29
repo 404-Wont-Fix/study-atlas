@@ -341,6 +341,18 @@ CREATE TABLE IF NOT EXISTS exam_clock(id TEXT PRIMARY KEY REFERENCES attempts(id
 CREATE INDEX IF NOT EXISTS clock_by_date ON attempts(created);
 CREATE TABLE IF NOT EXISTS response_clock(id TEXT NOT NULL,i INTEGER NOT NULL,seconds INTEGER NOT NULL CHECK(seconds>=0 AND seconds<=86400),PRIMARY KEY(id,i),FOREIGN KEY(id,i) REFERENCES responses(id,i) ON DELETE CASCADE);
 CREATE INDEX IF NOT EXISTS response_clock_by_id ON response_clock(id);
+-- 作答动作日志（D1 权威）：只记动作种类、题号、相对时间与持续时长，不记任何作答内容。
+CREATE TABLE IF NOT EXISTS exam_actions(
+ id TEXT NOT NULL,
+ seq INTEGER NOT NULL,
+ i INTEGER NOT NULL,
+ at INTEGER NOT NULL CHECK(at>=0 AND at<=86400),
+ kind TEXT NOT NULL CHECK(length(kind) BETWEEN 1 AND 24),
+ ms INTEGER NOT NULL DEFAULT 0 CHECK(ms>=0 AND ms<=600000),
+ PRIMARY KEY(id,seq),
+ FOREIGN KEY(id) REFERENCES attempts(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS exam_actions_by_id ON exam_actions(id,i);
 CREATE VIEW IF NOT EXISTS study_events AS
  SELECT batch,kind,j.value->>'day' day,j.value->>'key' item,j.value->>'ok' ok,j.value->>'fresh' fresh,j.value->>'seconds' seconds,j.value->>'solo' solo
  FROM learning_batches,json_each(events) j;

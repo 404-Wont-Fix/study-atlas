@@ -12,12 +12,52 @@ type Pace = {
   guessed?: number;
   unknown?: number;
 };
+type Ability = {
+  a: string;
+  n: number;
+  ok: number;
+  solo: number;
+  seconds: number;
+  retry: number;
+  helped: number;
+  guessed: number;
+};
+type Exam = {
+  s: string;
+  papers: number;
+  score: number;
+  total: number;
+  questions: number;
+  doubts: number;
+  seconds: number;
+};
+type Ai = { task: string; outcome: string; n: number; ms: number };
+type Game = { game: string; n: number; ok: number; assisted: number; seconds: number };
+type Action = {
+  s: string;
+  type: string;
+  n: number;
+  actions: number;
+  edits: number;
+  flags: number;
+  jumps: number;
+  scratch: number;
+  scratchMs: number;
+  math: number;
+  mathMs: number;
+};
 type Sample = {
   status: string;
   reason?: string;
   detail?: string;
+  version?: string;
   rows?: { kind: string; events: number }[];
   pace?: Pace[];
+  abilities?: Ability[];
+  exams?: Exam[];
+  ai?: Ai[];
+  games?: Game[];
+  actions?: Action[];
 };
 const typeNames: Record<string, string> = {
   single: "单选",
@@ -39,6 +79,36 @@ const subjectNames: Record<string, string> = {
   english: "英语",
   chinese: "语文",
 };
+const abilityNames: Record<string, string> = {
+  meaning_en_zh: "英选中",
+  meaning_zh_en: "中选英",
+  context: "句中词义",
+  audio_meaning: "听音选义",
+  audio_word: "听音选词",
+  spelling: "字母补全",
+  recall: "独立回忆",
+  dictation: "听写",
+  phonics: "自然拼读",
+};
+const gameNames: Record<string, string> = {
+  chunk: "词块补全",
+  parts: "单词拼图",
+  letters: "字母拼图",
+  pairs: "中英配对",
+  sentence: "句子排序",
+  choice: "近形辨析",
+};
+const taskNames: Record<string, string> = {
+  example: "例句校验",
+  context: "语境改写",
+  translation: "翻译评分",
+};
+const outcomeNames: Record<string, string> = {
+  ok: "成功",
+  cached: "命中缓存",
+  degraded: "降级兜底",
+};
+const rateText = (good: number, n: number) => (n ? Math.round((good / n) * 100) + "%" : "—");
 const paceName = (x: Pace) =>
   [
     subjectNames[x.s] || x.s || "未知学科",
@@ -116,6 +186,76 @@ export function SamplePanel() {
           </p>
         ))}
       </details>
+      {r.abilities?.length ? (
+        <details>
+          <summary>九能力表现</summary>
+          {r.abilities.map((x, i) => (
+            <p key={i}>
+              {abilityNames[x.a] || x.a}　正确 {x.ok}/{x.n}（{rateText(x.ok, x.n)}）
+              {x.n ? `　均 ${Math.round(x.seconds / x.n)} 秒` : ""}
+              {x.helped ? `　提示 ${x.helped}` : ""}
+              {x.guessed ? `　蒙猜 ${x.guessed}` : ""}
+            </p>
+          ))}
+        </details>
+      ) : null}
+      {r.games?.length ? (
+        <details>
+          <summary>趣味训练分项</summary>
+          {r.games.map((x, i) => (
+            <p key={i}>
+              {gameNames[x.game] || x.game}　正确 {x.ok}/{x.n}（{rateText(x.ok, x.n)}）
+              {x.n ? `　均 ${Math.round(x.seconds / x.n)} 秒` : ""}
+              {x.assisted ? `　借助提示 ${x.assisted}` : ""}
+            </p>
+          ))}
+        </details>
+      ) : null}
+      {r.exams?.length ? (
+        <details>
+          <summary>交卷概况</summary>
+          {r.exams.map((x, i) => (
+            <p key={i}>
+              {subjectNames[x.s] || x.s || "未知学科"}　{x.papers} 份　得分率{" "}
+              {rateText(x.score, x.total)}
+              {x.papers
+                ? `　均 ${Math.round(x.score / x.papers)}/${Math.round(x.total / x.papers)} 分`
+                : ""}
+              {x.questions ? `　均题量 ${Math.round(x.questions / Math.max(1, x.papers))}` : ""}
+              {x.doubts ? `　存疑 ${x.doubts}` : ""}
+            </p>
+          ))}
+        </details>
+      ) : null}
+      {r.ai?.length ? (
+        <details>
+          <summary>AI 调用</summary>
+          {r.ai.map((x, i) => (
+            <p key={i}>
+              {taskNames[x.task] || x.task} · {outcomeNames[x.outcome] || x.outcome}　{x.n} 次
+              {x.n ? `　均 ${Math.round(x.ms / x.n)} ms` : ""}
+            </p>
+          ))}
+        </details>
+      ) : null}
+      {r.actions?.length ? (
+        <details>
+          <summary>作答动作</summary>
+          {r.actions.map((x, i) => (
+            <p key={i}>
+              {subjectNames[x.s] || x.s || "未知学科"} · {typeNames[x.type] || x.type}　动作{" "}
+              {x.actions} 次（改答 {x.edits}
+              {x.flags ? `　标记 ${x.flags}` : ""}
+              {x.jumps ? `　跳题 ${x.jumps}` : ""}）
+              {x.scratch
+                ? `　草稿 ${x.scratch} 次 ${Math.round(x.scratchMs / Math.max(1, x.n))} 秒/题`
+                : ""}
+              {x.math ? `　键盘 ${x.math} 次 ${Math.round(x.mathMs / Math.max(1, x.n))} 秒/题` : ""}
+            </p>
+          ))}
+        </details>
+      ) : null}
+      {r.version ? <p aria-hidden="true">采样版本 v{r.version}</p> : null}
     </div>
   );
 }

@@ -2539,11 +2539,12 @@ var init_fsrs_7 = __esm({
 });
 
 // backend/learning/analytics.js
+var VERSION = true ? "10.2.0" : "dev";
 var windowStart = 0;
 var writes = 0;
 function emit(env, kind, count = 1, correct = 0, seconds = 0) {
   if (!gate(env)) return;
-  send(env, { indexes: [kind], blobs: ["v1", kind], doubles: [count, correct, seconds] });
+  send(env, { indexes: [kind], blobs: ["v1", kind, VERSION], doubles: [count, correct, seconds] });
 }
 function emitExamPace(env, { s = "", questions = [], answers = [] }) {
   if (!gate(env)) return;
@@ -2564,7 +2565,92 @@ function emitExamPace(env, { s = "", questions = [], answers = [] }) {
   }
   for (const [key, a] of Object.entries(by)) {
     const [type, status] = key.split("|");
-    send(env, { indexes: [s || ""], blobs: ["v2", s || "", type, status], doubles: [a.count, a.good, a.seconds, a.pts, a.possible, a.guessed, a.unknown] });
+    send(env, { indexes: [s || ""], blobs: ["v2", s || "", type, status, VERSION], doubles: [a.count, a.good, a.seconds, a.pts, a.possible, a.guessed, a.unknown] });
+  }
+}
+function emitStudyAbilities(env, logs = [], events = []) {
+  if (!gate(env)) return;
+  const by = /* @__PURE__ */ new Map();
+  for (let i = 0; i < logs.length; i++) {
+    const log = logs[i], event = events[i] || {};
+    const ability = String(log.ability || "exposure");
+    const a = by.get(ability) || { n: 0, ok: 0, solo: 0, seconds: 0, retry: 0, helped: 0, guessed: 0 };
+    a.n++;
+    a.ok += Number(log.ok) ? 1 : 0;
+    a.solo += Number(log.solo) ? 1 : 0;
+    a.seconds += Math.max(0, Math.min(86400, Number(log.seconds) || 0));
+    a.retry += log.retry ? 1 : 0;
+    a.helped += event.help ? 1 : 0;
+    a.guessed += event.guess ? 1 : 0;
+    by.set(ability, a);
+  }
+  for (const [ability, a] of by) {
+    send(env, { indexes: [ability], blobs: ["v3", ability, VERSION], doubles: [a.n, a.ok, a.solo, a.seconds, a.retry, a.helped, a.guessed] });
+  }
+}
+function emitExamSummary(env, { s = "", score = 0, total = 0, questions = 0, doubts = 0, seconds = 0 } = {}) {
+  if (!gate(env)) return;
+  send(env, { indexes: [s || ""], blobs: ["v4", s || "", VERSION], doubles: [
+    1,
+    Math.max(0, Number(score) || 0),
+    Math.max(0, Number(total) || 0),
+    Math.max(0, Number(questions) || 0),
+    Math.max(0, Number(doubts) || 0),
+    Math.max(0, Math.min(86400, Number(seconds) || 0))
+  ] });
+}
+function emitAI(env, { task = "", model = "", outcome = "ok", ms = 0 } = {}) {
+  if (!gate(env)) return;
+  send(env, { indexes: [task || "unknown"], blobs: ["v5", task || "unknown", VERSION, String(outcome || "ok").slice(0, 16)], doubles: [
+    1,
+    Math.max(0, Math.min(6e5, Number(ms) || 0))
+  ] });
+}
+function emitGame(env, { game = "", ok = false, assisted = false, seconds = 0 } = {}) {
+  if (!gate(env)) return;
+  send(env, { indexes: [game || "unknown"], blobs: ["v6", game || "unknown", VERSION], doubles: [
+    1,
+    ok ? 1 : 0,
+    assisted ? 1 : 0,
+    Math.max(0, Math.min(600, Number(seconds) || 0))
+  ] });
+}
+var ACTION_BUCKET = { "\u9009\u62E9": "edit", "\u8F93\u5165": "edit", "\u6E05\u7A7A": "edit", "\u6807\u8BB0": "flag", "\u5B58\u7591": "flag", "\u4E0D\u4F1A": "mark", "\u8499\u731C": "mark", "\u8349\u7A3F\u7EB8": "scratch", "\u6570\u5B66\u952E\u76D8": "math", "\u8DF3\u9898": "jump", "\u8DF3\u4E0B\u4E00\u9898": "jump" };
+function emitExamActions(env, { s = "", questions = [], acts = [] } = {}) {
+  if (!gate(env)) return;
+  const by = /* @__PURE__ */ new Map();
+  for (const act of acts) {
+    const q = questions[act.i];
+    if (!q) continue;
+    const type = String(q.t || "single");
+    const r = by.get(type) || { n: 0, actions: 0, edit: 0, flag: 0, jump: 0, scratch: 0, scratchMs: 0, math: 0, mathMs: 0 };
+    r.actions++;
+    const bucket = ACTION_BUCKET[act.k] || "other";
+    if (bucket === "edit") r.edit++;
+    else if (bucket === "flag") r.flag++;
+    else if (bucket === "jump") r.jump++;
+    else if (bucket === "scratch") {
+      r.scratch++;
+      r.scratchMs += Math.max(0, Math.min(6e5, Number(act.m) || 0));
+    } else if (bucket === "math") {
+      r.math++;
+      r.mathMs += Math.max(0, Math.min(6e5, Number(act.m) || 0));
+    }
+    by.set(type, r);
+  }
+  for (const [type, r] of by) {
+    const n = questions.filter((q) => String(q.t || "single") === type).length;
+    send(env, { indexes: [s || ""], blobs: ["v7", s || "", type, VERSION], doubles: [
+      n,
+      r.actions,
+      r.edit,
+      r.flag,
+      r.jump,
+      r.scratch,
+      Math.round(r.scratchMs / 1e3),
+      r.math,
+      Math.round(r.mathMs / 1e3)
+    ] });
   }
 }
 function gate(env) {
@@ -2595,20 +2681,20 @@ async function overview(db, days) {
   const [daily, stats, games, skills, weak, followup, forecast, levels] = await db.batch([
     query("SELECT day,count(*) n,sum(seconds) seconds,sum(ok) good" + where + " GROUP BY day ORDER BY day"),
     query(`SELECT count(DISTINCT day) days,count(DISTINCT session_id) sessions,count(DISTINCT entry_id) words,
- count(*) n,sum(ok) good,sum(CASE WHEN e.event_key IS NOT NULL THEN solo END) independent,sum(seconds) seconds,sum(retry) retries,sum(helped) hints,sum(guessed) guesses,
- sum(CASE WHEN retry=0 THEN ok END) first_good,count(*) FILTER(WHERE retry=0) first_n,count(e.event_key) known,
- (SELECT count(*) FROM word_meta WHERE mastery>=4) mastered,
- (SELECT count(*) FROM word_ability WHERE due>0 AND due<=unixepoch() AND ability IN ('meaning_en_zh','meaning_zh_en','context')) due` + where),
+  count(*) n,sum(ok) good,sum(CASE WHEN e.event_key IS NOT NULL THEN solo END) independent,sum(seconds) seconds,sum(retry) retries,sum(helped) hints,sum(guessed) guesses,
+  sum(CASE WHEN retry=0 THEN ok END) first_good,count(*) FILTER(WHERE retry=0) first_n,count(e.event_key) known,
+  (SELECT count(*) FROM word_meta WHERE mastery>=4) mastered,
+  (SELECT count(*) FROM word_ability WHERE due>0 AND due<=unixepoch() AND ability IN ('meaning_en_zh','meaning_zh_en','context')) due` + where),
     query("SELECT game,count(*) n,sum(ok) good,sum(ok AND NOT assisted) solo,sum(seconds) seconds,sum(assisted) assists FROM game_attempts WHERE day>=? GROUP BY game"),
     query("SELECT ability,count(*) n,sum(ok) good,count(e.event_key) known,sum(CASE WHEN e.event_key IS NOT NULL THEN solo END) independent" + where + " GROUP BY ability ORDER BY avg(ok),n DESC"),
     query("SELECT entry_id id,sum(CASE WHEN e.event_key IS NULL THEN 1-ok ELSE 1-solo END) misses" + where + " GROUP BY entry_id HAVING misses>0 ORDER BY misses DESC LIMIT 30"),
     query(`WITH per_word AS (
-  SELECT word_id,day,max(received) last FROM game_attempts WHERE day>=? GROUP BY word_id,day
- ), next_day AS (
-  SELECT p.word_id,p.day,(SELECT w.solo FROM word_events w JOIN event_evidence e USING(event_key)
-    WHERE w.word_id=p.word_id AND w.day=date(p.day,'+1 day') AND w.ability IN ('meaning_en_zh','meaning_zh_en','context')
-    AND e.retry=0 ORDER BY w.at,w.seq LIMIT 1) AS recalled FROM per_word p
- ) SELECT count(recalled) n,sum(recalled) good FROM next_day`),
+   SELECT word_id,day,max(received) last FROM game_attempts WHERE day>=? GROUP BY word_id,day
+  ), next_day AS (
+   SELECT p.word_id,p.day,(SELECT w.solo FROM word_events w JOIN event_evidence e USING(event_key)
+     WHERE w.word_id=p.word_id AND w.day=date(p.day,'+1 day') AND w.ability IN ('meaning_en_zh','meaning_zh_en','context')
+     AND e.retry=0 ORDER BY w.at,w.seq LIMIT 1) AS recalled FROM per_word p
+  ) SELECT count(recalled) n,sum(recalled) good FROM next_day`),
     db.prepare("SELECT max(0,cast(julianday(date(due,'unixepoch','+8 hours'))-julianday(date('now','+8 hours')) AS INTEGER)) d,count(*) n,count(DISTINCT word_id) words FROM word_ability WHERE due>0 AND due<unixepoch(date('now','+8 hours','+30 days'),'-8 hours') GROUP BY d ORDER BY d"),
     db.prepare("SELECT mastery,count(*) n FROM word_book WHERE seen=1 GROUP BY mastery")
   ]);
@@ -2632,15 +2718,26 @@ async function remoteUsage(env, days) {
         body: sql
       }).then((r) => r.ok ? r.json() : r.text().then((t) => Promise.reject(Error("AE HTTP " + r.status + " " + String(t).replace(/\s+/g, " ").slice(0, 120)))));
       const where = `WHERE timestamp >= NOW() - INTERVAL '${days}' DAY`;
-      const [usage, pace] = await Promise.all([
+      const [usage, pace, ability, exam, ai, game, action] = await Promise.all([
         ask(`SELECT blob2 AS kind, SUM(_sample_interval * double1) AS events FROM ${dataset} ${where} AND blob1='v1' GROUP BY blob2 LIMIT 12 FORMAT JSON`),
-        ask(`SELECT blob2 AS s, blob3 AS type, blob4 AS status, SUM(_sample_interval * double1) AS n, SUM(_sample_interval * double2) AS good, SUM(_sample_interval * double3) AS seconds, SUM(_sample_interval * double4) AS pts, SUM(_sample_interval * double5) AS possible, SUM(_sample_interval * double6) AS guessed, SUM(_sample_interval * double7) AS unknown FROM ${dataset} ${where} AND blob1='v2' GROUP BY blob2,blob3,blob4 LIMIT 60 FORMAT JSON`)
+        ask(`SELECT blob2 AS s, blob3 AS type, blob4 AS status, SUM(_sample_interval * double1) AS n, SUM(_sample_interval * double2) AS good, SUM(_sample_interval * double3) AS seconds, SUM(_sample_interval * double4) AS pts, SUM(_sample_interval * double5) AS possible, SUM(_sample_interval * double6) AS guessed, SUM(_sample_interval * double7) AS unknown FROM ${dataset} ${where} AND blob1='v2' GROUP BY blob2,blob3,blob4 LIMIT 60 FORMAT JSON`),
+        ask(`SELECT blob2 AS a, SUM(_sample_interval * double1) AS n, SUM(_sample_interval * double2) AS ok, SUM(_sample_interval * double3) AS solo, SUM(_sample_interval * double4) AS seconds, SUM(_sample_interval * double5) AS retry, SUM(_sample_interval * double6) AS helped, SUM(_sample_interval * double7) AS guessed FROM ${dataset} ${where} AND blob1='v3' GROUP BY blob2 LIMIT 20 FORMAT JSON`),
+        ask(`SELECT blob2 AS s, SUM(_sample_interval * double2) AS score, SUM(_sample_interval * double3) AS total, SUM(_sample_interval * double1) AS papers, SUM(_sample_interval * double4) AS questions, SUM(_sample_interval * double5) AS doubts, SUM(_sample_interval * double6) AS seconds FROM ${dataset} ${where} AND blob1='v4' GROUP BY blob2 LIMIT 20 FORMAT JSON`),
+        ask(`SELECT blob2 AS task, blob4 AS outcome, SUM(_sample_interval * double1) AS n, SUM(_sample_interval * double2) AS ms FROM ${dataset} ${where} AND blob1='v5' GROUP BY blob2,blob4 LIMIT 20 FORMAT JSON`),
+        ask(`SELECT blob2 AS game, SUM(_sample_interval * double1) AS n, SUM(_sample_interval * double2) AS ok, SUM(_sample_interval * double3) AS assisted, SUM(_sample_interval * double4) AS seconds FROM ${dataset} ${where} AND blob1='v6' GROUP BY blob2 LIMIT 20 FORMAT JSON`),
+        ask(`SELECT blob2 AS s, blob3 AS type, SUM(_sample_interval * double1) AS n, SUM(_sample_interval * double2) AS actions, SUM(_sample_interval * double3) AS edits, SUM(_sample_interval * double4) AS flags, SUM(_sample_interval * double5) AS jumps, SUM(_sample_interval * double6) AS scratch, SUM(_sample_interval * double7) AS scratchMs, SUM(_sample_interval * double8) AS math, SUM(_sample_interval * double9) AS mathMs FROM ${dataset} ${where} AND blob1='v7' GROUP BY blob2,blob3 LIMIT 40 FORMAT JSON`)
       ]);
       const num = (n) => Math.round(Number(n) || 0);
       return {
         status: "sampled",
+        version: VERSION,
         rows: (usage.data || []).map((x) => ({ kind: String(x.kind), events: num(x.events) })),
-        pace: (pace.data || []).map((x) => ({ s: String(x.s || ""), type: String(x.type || ""), status: String(x.status || ""), n: num(x.n), good: num(x.good), seconds: num(x.seconds), pts: num(x.pts), possible: num(x.possible), guessed: num(x.guessed), unknown: num(x.unknown) }))
+        pace: (pace.data || []).map((x) => ({ s: String(x.s || ""), type: String(x.type || ""), status: String(x.status || ""), n: num(x.n), good: num(x.good), seconds: num(x.seconds), pts: num(x.pts), possible: num(x.possible), guessed: num(x.guessed), unknown: num(x.unknown) })),
+        abilities: (ability.data || []).map((x) => ({ a: String(x.a || ""), n: num(x.n), ok: num(x.ok), solo: num(x.solo), seconds: num(x.seconds), retry: num(x.retry), helped: num(x.helped), guessed: num(x.guessed) })),
+        exams: (exam.data || []).map((x) => ({ s: String(x.s || ""), papers: num(x.papers), score: num(x.score), total: num(x.total), questions: num(x.questions), doubts: num(x.doubts), seconds: num(x.seconds) })),
+        ai: (ai.data || []).map((x) => ({ task: String(x.task || ""), outcome: String(x.outcome || ""), n: num(x.n), ms: num(x.ms) })),
+        games: (game.data || []).map((x) => ({ game: String(x.game || ""), n: num(x.n), ok: num(x.ok), assisted: num(x.assisted), seconds: num(x.seconds) })),
+        actions: (action.data || []).map((x) => ({ s: String(x.s || ""), type: String(x.type || ""), n: num(x.n), actions: num(x.actions), edits: num(x.edits), flags: num(x.flags), jumps: num(x.jumps), scratch: num(x.scratch), scratchMs: num(x.scratchMs), math: num(x.math), mathMs: num(x.mathMs) }))
       };
     } catch (e) {
       const text2 = String(e?.message || e);
@@ -5485,8 +5582,10 @@ var app_default = {
       }
       if (path === "ai-service/task" && post && !isAI) {
         try {
+          const started = Date.now();
           const result = await runAITask({ db, env, task: data.task, input: data.input, requestId: data.requestId });
           emit(env, result.degraded ? "ai_degraded" : result.cached ? "ai_cache" : "ai");
+          emitAI(env, { task: data.task, model: result.model || "", outcome: result.degraded ? "degraded" : result.cached ? "cached" : "ok", ms: Date.now() - started });
           return reply(result);
         } catch (e) {
           check(false, e.message, e.status || 500);
@@ -5798,6 +5897,7 @@ var app_default = {
         try {
           await db.batch(ops);
           emit(env, "study", events.length, result.logs.filter((e) => e.solo).length, result.logs.reduce((s, e) => s + e.seconds, 0));
+          emitStudyAbilities(env, result.logs, events);
         } catch (e) {
           if ((await receipt())?.digest !== digest) check(false, "\u540C\u6B65\u672A\u5B8C\u6210\uFF0C\u8BF7\u6838\u5BF9\u8BCD\u5E93\u7248\u672C", 409);
         }
@@ -6438,11 +6538,13 @@ var app_default = {
         check(typeof days === "object" && !Array.isArray(days) && Object.entries(days).every(([d, n]) => realDay(d) && Number.isInteger(n) && n >= 0) && Object.values(days).reduce((a, b2) => a + b2, 0) <= seconds + 1, "\u8BF7\u68C0\u67E5\u6709\u6548\u7B54\u9898\u65F6\u95F4");
         const times = Array.isArray(data.times) ? data.times : null;
         if (times) check(times.length === q.length && times.every((t) => Number.isInteger(t) && t >= 0 && t <= 86400) && times.reduce((a, b2) => a + b2, 0) <= seconds + q.length * 3, "\u8BF7\u68C0\u67E5\u6BCF\u9053\u9898\u7684\u4F5C\u7B54\u65F6\u95F4");
+        const acts = Array.isArray(data.acts) ? data.acts : [];
+        check(acts.length <= 800 && acts.every((x) => x && Number.isInteger(x.i) && x.i >= -1 && x.i < q.length && typeof x.k === "string" && x.k.length >= 1 && x.k.length <= 24 && Number.isInteger(x.m) && x.m >= 0 && x.m <= 6e5 && Number.isInteger(x.at) && x.at >= 0 && x.at <= seconds + 30), "\u8BF7\u68C0\u67E5\u4F5C\u7B54\u52A8\u4F5C\u8BB0\u5F55");
         const h = await hash2(JSON.stringify([p, v, seconds, normalized, ...doubts.length ? [doubts] : []]));
         let old = await first3("SELECT h FROM attempts WHERE id=?", id);
         if (!old) {
           try {
-            await db.batch([stmt("INSERT INTO attempts(id,h,p,v,seconds) SELECT ?,?,?,?,? WHERE ?=(SELECT max(v) FROM papers WHERE p=?)", id, h, p, v, seconds, v, p), stmt("INSERT INTO responses SELECT ?,key,value->>0,value->1,value->>2,value->>3,value->>4 FROM json_each(?)", id, JSON.stringify(normalized)), stmt("INSERT INTO exam_clock VALUES(?,?)", id, JSON.stringify(days)), ...times ? [stmt("INSERT OR IGNORE INTO response_clock(id,i,seconds) SELECT ?,key,value FROM json_each(?)", id, JSON.stringify(times))] : [], ...doubts.length ? [stmt("INSERT INTO doubts SELECT ?,value->>0,value->1 FROM json_each(?)", id, JSON.stringify(doubts))] : []]);
+            await db.batch([stmt("INSERT INTO attempts(id,h,p,v,seconds) SELECT ?,?,?,?,? WHERE ?=(SELECT max(v) FROM papers WHERE p=?)", id, h, p, v, seconds, v, p), stmt("INSERT INTO responses SELECT ?,key,value->>0,value->1,value->>2,value->>3,value->>4 FROM json_each(?)", id, JSON.stringify(normalized)), stmt("INSERT INTO exam_clock VALUES(?,?)", id, JSON.stringify(days)), ...times ? [stmt("INSERT OR IGNORE INTO response_clock(id,i,seconds) SELECT ?,key,value FROM json_each(?)", id, JSON.stringify(times))] : [], ...acts.length ? [stmt("INSERT INTO exam_actions(id,seq,i,at,kind,ms) SELECT ?,CAST(j.key AS INTEGER),CAST(j.value->>'i' AS INTEGER),CAST(j.value->>'at' AS INTEGER),substr(j.value->>'k',1,24),CAST(j.value->>'m' AS INTEGER) FROM json_each(?) j", id, JSON.stringify(acts))] : [], ...doubts.length ? [stmt("INSERT INTO doubts SELECT ?,value->>0,value->1 FROM json_each(?)", id, JSON.stringify(doubts))] : []]);
           } catch (e) {
             old = await first3("SELECT h FROM attempts WHERE id=?", id);
             if (!old) {
@@ -6455,6 +6557,8 @@ var app_default = {
         if (!old) {
           emit(env, "exam", 1, 0, seconds);
           emitExamPace(env, { s: b.s || "", questions: q, answers: q.map((x, i) => ({ c: normalized[i][2], earned: normalized[i][4], seconds: times ? times[i] || 0 : 0 })) });
+          emitExamSummary(env, { s: b.s || "", score: normalized.reduce((sum, x) => sum + (Number(x[4]) || 0), 0), total: q.reduce((sum, x) => sum + (Number(x.pts) || 0), 0), questions: q.length, doubts: doubts.length, seconds });
+          if (acts.length) emitExamActions(env, { s: b.s || "", questions: q, acts });
         }
         return reply({ id });
       }
@@ -6462,6 +6566,37 @@ var app_default = {
         const id = param("id"), a = await first3("SELECT * FROM history WHERE id=?", id);
         check(a, "\u672A\u627E\u5230\u5DF2\u4EA4\u5377\u8BB0\u5F55", 404);
         return reply({ a, doc: JSON.parse((await first3("SELECT doc FROM papers WHERE p=? AND v=?", a.p, a.revision || a.v)).doc), rows: await all("SELECT * FROM grades WHERE id=? ORDER BY i", id), changes: await all("SELECT * FROM corrections WHERE id=?", id) });
+      }
+      if (path === "attempt-actions" && !isAI && !post) {
+        const id = param("id");
+        check(typeof id === "string" && /^[a-f0-9-]{36}$/.test(id), "\u4F5C\u7B54\u7F16\u53F7\u9519\u8BEF");
+        const a = await first3("SELECT id,p,s,v,seconds,created FROM grades WHERE id=? LIMIT 1", id);
+        check(a, "\u672A\u627E\u5230\u5DF2\u4EA4\u5377\u8BB0\u5F55", 404);
+        const rows = await all("SELECT i,at,kind,ms FROM exam_actions WHERE id=? ORDER BY seq", id);
+        const clock = await all("SELECT i,seconds FROM response_clock WHERE id=? ORDER BY i", id);
+        const grades2 = await all("SELECT i,c,earned,flag FROM grades WHERE id=? ORDER BY i", id);
+        const by = {};
+        for (const r of rows) {
+          const q = by[r.i] || (by[r.i] = { i: r.i, acts: 0, edits: 0, flags: 0, jumps: 0, scratch: 0, scratchMs: 0, math: 0, mathMs: 0, first: null, last: null });
+          q.acts++;
+          q.first = q.first === null ? r.at : Math.min(q.first, r.at);
+          q.last = q.last === null ? r.at : Math.max(q.last, r.at);
+          if (["\u9009\u62E9", "\u8F93\u5165", "\u6E05\u7A7A"].includes(r.kind)) q.edits++;
+          else if (["\u6807\u8BB0", "\u5B58\u7591"].includes(r.kind)) q.flags++;
+          else if (r.kind === "\u8DF3\u9898" || r.kind === "\u8DF3\u4E0B\u4E00\u9898") q.jumps++;
+          else if (r.kind === "\u8349\u7A3F\u7EB8") {
+            q.scratch++;
+            q.scratchMs += r.ms;
+          } else if (r.kind === "\u6570\u5B66\u952E\u76D8") {
+            q.math++;
+            q.mathMs += r.ms;
+          }
+        }
+        return reply({
+          exam: { id: a.id, p: a.p, s: a.s, v: a.v, seconds: a.seconds, created: a.created },
+          questions: clock.map((c) => ({ i: c.i, seconds: c.seconds, status: (grades2.find((g) => g.i === c.i) || {}).c || "", earned: (grades2.find((g) => g.i === c.i) || {}).earned || 0, flagged: !!(grades2.find((g) => g.i === c.i) || {}).flag, ...by[c.i] || { acts: 0, edits: 0, flags: 0, jumps: 0, scratch: 0, scratchMs: 0, math: 0, mathMs: 0, first: null, last: null } })),
+          events: rows.slice(0, 800)
+        });
       }
       if (path === "point") return reply(await all("SELECT * FROM evidence WHERE s=? AND k=? ORDER BY seq DESC LIMIT 40", param("s"), param("k")));
       if (path === "mastery") return reply(await all("SELECT * FROM v_ai_mastery ORDER BY s,k LIMIT 101 OFFSET ?", off));
@@ -6491,8 +6626,10 @@ var app_default = {
         check([id, session].every((x) => typeof x === "string" && /^[a-f0-9-]{36}$/.test(x)) && typeof word2 === "string" && word2.length <= 100);
         check(["chunk", "parts", "letters", "pairs", "sentence", "choice", "radio", "court", "town", "letter", "dive", "speed", "story"].includes(game) && typeof ok === "boolean" && typeof assisted === "boolean" && Number.isInteger(seconds) && seconds >= 0 && seconds <= 600);
         const r = await stmt("INSERT OR IGNORE INTO game_attempts(id,session,word_id,game,ok,assisted,seconds,day,received) SELECT ?,?,?,?,?,?,?,date('now','+8 hours'),unixepoch() WHERE EXISTS(SELECT 1 FROM vocabulary WHERE id=?)", id, session, word2, game, +ok, +assisted, seconds, word2).run();
-        if (r.meta.changes) emit(env, "game", 1, +ok, seconds);
-        else check(await first3("SELECT 1 FROM game_attempts WHERE id=? AND word_id=? AND game=? AND ok=? AND session=?", id, word2, game, +ok, session), "\u7EC3\u4E60\u8BB0\u5F55\u51B2\u7A81", 409);
+        if (r.meta.changes) {
+          emit(env, "game", 1, +ok, seconds);
+          emitGame(env, { game, ok, assisted, seconds });
+        } else check(await first3("SELECT 1 FROM game_attempts WHERE id=? AND word_id=? AND game=? AND ok=? AND session=?", id, word2, game, +ok, session), "\u7EC3\u4E60\u8BB0\u5F55\u51B2\u7A81", 409);
         return reply({ ok: true });
       }
       if (path === "backup-manifest" && !isAI && !post) {

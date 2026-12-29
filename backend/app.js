@@ -1,5 +1,5 @@
 // Study Atlas · Cloudflare Pages Functions (advanced mode)
-import {emit,emitExamPace,overview,remoteUsage} from './learning/analytics.js'
+import {emit,emitExamPace,emitStudyAbilities,emitExamSummary,emitExamActions,emitAI,emitGame,overview,remoteUsage} from './learning/analytics.js'
 import {processLearningBatch} from './learning/engine.js'
 import {ABILITIES} from './learning/abilities.js'
 import {ABILITY_LEVEL_LABELS} from './learning/mastery.js'
@@ -96,7 +96,7 @@ export default {
       catch(e){check(false,e.message,e.status||400)}
     }
     if(path==='ai-service/task'&&post&&!isAI){
-      try{const result=await runAITask({db,env,task:data.task,input:data.input,requestId:data.requestId});emit(env,result.degraded?'ai_degraded':result.cached?'ai_cache':'ai');return reply(result)}
+      try{const started=Date.now();const result=await runAITask({db,env,task:data.task,input:data.input,requestId:data.requestId});emit(env,result.degraded?'ai_degraded':result.cached?'ai_cache':'ai');emitAI(env,{task:data.task,model:result.model||'',outcome:result.degraded?'degraded':result.cached?'cached':'ok',ms:Date.now()-started});return reply(result)}
       catch(e){check(false,e.message,e.status||500)}
     }
     const param=k=>url.searchParams.get(k), off=Number(param('offset')||0);
@@ -349,7 +349,7 @@ export default {
       if(wordChanges.length)ops.push(stmt(`INSERT INTO word_path(id,met,last,rev,state) SELECT value->>'id',value->>'met',value->>'last',(value->>'rev')+1,value->'state' FROM json_each(?) WHERE true ON CONFLICT(id) DO UPDATE SET met=excluded.met,last=excluded.last,rev=excluded.rev,state=excluded.state`,JSON.stringify(wordChanges)))
       if(phraseChanges.length)ops.push(stmt(`WITH edits AS (SELECT value j FROM json_each(?)) UPDATE phrases SET seen=j->>'seen',met=j->>'met',last=j->>'last',mastery=j->>'mastery',rev=rev+1,updated=CURRENT_TIMESTAMP FROM edits WHERE phrases.id=j->>'id'`,JSON.stringify(phraseChanges)))
       if(session||round)ops.push(stmt(`INSERT INTO learning_sessions(session_id,started_at,ended_at,plan_json,stats_json,rounds) VALUES(?,?,?,?,?,1) ON CONFLICT(session_id) DO UPDATE SET ended_at=excluded.ended_at,stats_json=excluded.stats_json,rounds=rounds+1`,session||round,now,now,JSON.stringify({version:2,dailyNew:prefs.dailyNew??10,minutes:prefs.dailyMinutes??25,route:data.route==="plan"?"plan":"extra",entryIds:[...wordIds,...phraseIds]}),JSON.stringify(result.reasons)))
-      try{await db.batch(ops);emit(env,'study',events.length,result.logs.filter(e=>e.solo).length,result.logs.reduce((s,e)=>s+e.seconds,0))}catch(e){if((await receipt())?.digest!==digest)check(false,'同步未完成，请核对词库版本',409)}
+      try{await db.batch(ops);emit(env,'study',events.length,result.logs.filter(e=>e.solo).length,result.logs.reduce((s,e)=>s+e.seconds,0));emitStudyAbilities(env,result.logs,events)}catch(e){if((await receipt())?.digest!==digest)check(false,'同步未完成，请核对词库版本',409)}
       return await done4({reasons:result.reasons})
     }
     if(path==='solo-audit'&&!post){
@@ -909,23 +909,49 @@ export default {
       check(typeof days==='object'&&!Array.isArray(days)&&Object.entries(days).every(([d,n])=>realDay(d)&&Number.isInteger(n)&&n>=0)&&Object.values(days).reduce((a,b)=>a+b,0)<=seconds+1,'请检查有效答题时间')
       const times=Array.isArray(data.times)?data.times:null
       if(times)check(times.length===q.length&&times.every(t=>Number.isInteger(t)&&t>=0&&t<=86400)&&times.reduce((a,b)=>a+b,0)<=seconds+q.length*3,'请检查每道题的作答时间')
+      const acts=Array.isArray(data.acts)?data.acts:[]
+      check(acts.length<=800&&acts.every(x=>x&&Number.isInteger(x.i)&&x.i>=-1&&x.i<q.length&&typeof x.k==='string'&&x.k.length>=1&&x.k.length<=24&&Number.isInteger(x.m)&&x.m>=0&&x.m<=600000&&Number.isInteger(x.at)&&x.at>=0&&x.at<=seconds+30),'请检查作答动作记录')
       const h=await hash(JSON.stringify([p,v,seconds,normalized,...(doubts.length?[doubts]:[])]));
       let old=await first('SELECT h FROM attempts WHERE id=?',id);
       if(!old){
         try{
-          await db.batch([stmt('INSERT INTO attempts(id,h,p,v,seconds) SELECT ?,?,?,?,? WHERE ?=(SELECT max(v) FROM papers WHERE p=?)',id,h,p,v,seconds,v,p),stmt("INSERT INTO responses SELECT ?,key,value->>0,value->1,value->>2,value->>3,value->>4 FROM json_each(?)",id,JSON.stringify(normalized)),stmt("INSERT INTO exam_clock VALUES(?,?)",id,JSON.stringify(days)),...(times?[stmt("INSERT OR IGNORE INTO response_clock(id,i,seconds) SELECT ?,key,value FROM json_each(?)",id,JSON.stringify(times))]:[]),...(doubts.length?[stmt("INSERT INTO doubts SELECT ?,value->>0,value->1 FROM json_each(?)",id,JSON.stringify(doubts))]:[])]);
+          await db.batch([stmt('INSERT INTO attempts(id,h,p,v,seconds) SELECT ?,?,?,?,? WHERE ?=(SELECT max(v) FROM papers WHERE p=?)',id,h,p,v,seconds,v,p),stmt("INSERT INTO responses SELECT ?,key,value->>0,value->1,value->>2,value->>3,value->>4 FROM json_each(?)",id,JSON.stringify(normalized)),stmt("INSERT INTO exam_clock VALUES(?,?)",id,JSON.stringify(days)),...(times?[stmt("INSERT OR IGNORE INTO response_clock(id,i,seconds) SELECT ?,key,value FROM json_each(?)",id,JSON.stringify(times))]:[]),...(acts.length?[stmt("INSERT INTO exam_actions(id,seq,i,at,kind,ms) SELECT ?,CAST(j.key AS INTEGER),CAST(j.value->>'i' AS INTEGER),CAST(j.value->>'at' AS INTEGER),substr(j.value->>'k',1,24),CAST(j.value->>'m' AS INTEGER) FROM json_each(?) j",id,JSON.stringify(acts))]:[]),...(doubts.length?[stmt("INSERT INTO doubts SELECT ?,value->>0,value->1 FROM json_each(?)",id,JSON.stringify(doubts))]:[])]);
         }catch(e){
           old=await first('SELECT h FROM attempts WHERE id=?',id);
           if(!old){check((await first('SELECT max(v) v FROM papers WHERE p=?',p)).v===v,'已有新版，请保留草稿并打开新版',409);throw e}
         }
       }
       check(!old||old.h===h,'提交编号冲突，原记录已保留',409);
-      if(!old){emit(env,'exam',1,0,seconds);emitExamPace(env,{s:b.s||'',questions:q,answers:q.map((x,i)=>({c:normalized[i][2],earned:normalized[i][4],seconds:times?times[i]||0:0}))})}return reply({id});
+      if(!old){emit(env,'exam',1,0,seconds);emitExamPace(env,{s:b.s||'',questions:q,answers:q.map((x,i)=>({c:normalized[i][2],earned:normalized[i][4],seconds:times?times[i]||0:0}))});emitExamSummary(env,{s:b.s||'',score:normalized.reduce((sum,x)=>sum+(Number(x[4])||0),0),total:q.reduce((sum,x)=>sum+(Number(x.pts)||0),0),questions:q.length,doubts:doubts.length,seconds});if(acts.length)emitExamActions(env,{s:b.s||'',questions:q,acts})}return reply({id});
     }
     if(path==='result'){
       const id=param('id'),a=await first('SELECT * FROM history WHERE id=?',id);
       check(a,'未找到已交卷记录',404);
       return reply({a,doc:JSON.parse((await first('SELECT doc FROM papers WHERE p=? AND v=?',a.p,a.revision||a.v)).doc),rows:await all('SELECT * FROM grades WHERE id=? ORDER BY i',id),changes:await all('SELECT * FROM corrections WHERE id=?',id)});
+    }
+    if(path==='attempt-actions'&&!isAI&&!post){
+      const id=param('id')
+      check(typeof id==='string'&&/^[a-f0-9-]{36}$/.test(id),'作答编号错误')
+      const a=await first('SELECT id,p,s,v,seconds,created FROM grades WHERE id=? LIMIT 1',id)
+      check(a,'未找到已交卷记录',404)
+      const rows=await all('SELECT i,at,kind,ms FROM exam_actions WHERE id=? ORDER BY seq',id)
+      const clock=await all('SELECT i,seconds FROM response_clock WHERE id=? ORDER BY i',id)
+      const grades=await all('SELECT i,c,earned,flag FROM grades WHERE id=? ORDER BY i',id)
+      const by={}
+      for(const r of rows){
+        const q=by[r.i]||(by[r.i]={i:r.i,acts:0,edits:0,flags:0,jumps:0,scratch:0,scratchMs:0,math:0,mathMs:0,first:null,last:null})
+        q.acts++
+        q.first=q.first===null?r.at:Math.min(q.first,r.at)
+        q.last=q.last===null?r.at:Math.max(q.last,r.at)
+        if(['选择','输入','清空'].includes(r.kind))q.edits++
+        else if(['标记','存疑'].includes(r.kind))q.flags++
+        else if(r.kind==='跳题'||r.kind==='跳下一题')q.jumps++
+        else if(r.kind==='草稿纸'){q.scratch++;q.scratchMs+=r.ms}
+        else if(r.kind==='数学键盘'){q.math++;q.mathMs+=r.ms}
+      }
+      return reply({exam:{id:a.id,p:a.p,s:a.s,v:a.v,seconds:a.seconds,created:a.created},
+        questions:clock.map(c=>({i:c.i,seconds:c.seconds,status:(grades.find(g=>g.i===c.i)||{}).c||'',earned:(grades.find(g=>g.i===c.i)||{}).earned||0,flagged:!!(grades.find(g=>g.i===c.i)||{}).flag,...(by[c.i]||{acts:0,edits:0,flags:0,jumps:0,scratch:0,scratchMs:0,math:0,mathMs:0,first:null,last:null})})),
+        events:rows.slice(0,800)})
     }
     if(path==='point')return reply(await all('SELECT * FROM evidence WHERE s=? AND k=? ORDER BY seq DESC LIMIT 40',param('s'),param('k')));
     if(path==='mastery')return reply(await all('SELECT * FROM v_ai_mastery ORDER BY s,k LIMIT 101 OFFSET ?',off));
@@ -952,7 +978,7 @@ export default {
       check([id,session].every(x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x))&&typeof word==='string'&&word.length<=100)
       check(['chunk','parts','letters','pairs','sentence','choice','radio','court','town','letter','dive','speed','story'].includes(game)&&typeof ok==='boolean'&&typeof assisted==='boolean'&&Number.isInteger(seconds)&&seconds>=0&&seconds<=600)
       const r=await stmt("INSERT OR IGNORE INTO game_attempts(id,session,word_id,game,ok,assisted,seconds,day,received) SELECT ?,?,?,?,?,?,?,date('now','+8 hours'),unixepoch() WHERE EXISTS(SELECT 1 FROM vocabulary WHERE id=?)",id,session,word,game,+ok,+assisted,seconds,word).run()
-      if(r.meta.changes)emit(env,'game',1,+ok,seconds)
+      if(r.meta.changes){emit(env,'game',1,+ok,seconds);emitGame(env,{game,ok,assisted,seconds})}
       else check(await first('SELECT 1 FROM game_attempts WHERE id=? AND word_id=? AND game=? AND ok=? AND session=?',id,word,game,+ok,session),'练习记录冲突',409)
       return reply({ok:true})
     }

@@ -21,7 +21,7 @@ const uuid=()=>crypto.randomUUID()
 const base=Math.floor(Date.now()/1000)-30*86400
 const dayFor=at=>new Date((at+28800)*1000).toISOString().slice(0,10)
 const session=uuid()
-import {remoteUsage,emit,emitExamPace} from '../backend/learning/analytics.js'
+import {remoteUsage,emit,emitExamPace,emitStudyAbilities,emitExamSummary,emitAI,emitGame} from '../backend/learning/analytics.js'
 import {reviewAbility,newAbilityCard} from '../backend/learning/scheduler.js'
 import {getAIStatus} from '../backend/ai/service.js'
 env.ANALYTICS_ENABLED='true'
@@ -51,14 +51,37 @@ const paced=[]
 emitExamPace({ANALYTICS_ENABLED:'true',ANALYTICS:{writeDataPoint:v=>paced.push(v)}},{s:'ds',questions:[{t:'single',pts:1},{t:'fill',pts:2}],answers:[{c:'unmarked',earned:1,seconds:5},{c:'guessed',earned:0,seconds:9}]})
 assert.equal(paced.length,2)
 assert.deepEqual(paced.find(x=>x.blobs[2]==='single').doubles,[1,1,5,1,1,0,0])
+// v3/v4/v5/v6: every point must carry a version blob so releases stay comparable.
+const pool=[]
+const sink={ANALYTICS_ENABLED:'true',ANALYTICS:{writeDataPoint:v=>pool.push(v)}}
+emit(sink,'study',3,2,42)
+emitStudyAbilities(sink,[
+ {ability:'context',ok:1,solo:1,seconds:10,retry:0},
+ {ability:'spelling',ok:0,solo:0,seconds:4,retry:1}
+],[{},{help:true,guess:true}])
+emitExamSummary(sink,{s:'math',score:86,total:110,questions:69,doubts:2,seconds:7200})
+emitAI(sink,{task:'example',model:'fixture',outcome:'ok',ms:1200})
+emitGame(sink,{game:'choice',ok:true,assisted:false,seconds:3})
+const byTag=v=>pool.filter(p=>p.blobs[0]===v)
+assert.ok(pool.every(p=>typeof p.blobs[2]==='string'&&p.blobs[2].length>0),'缺少版本标签')
+assert.deepEqual(byTag('v3').find(p=>p.blobs[1]==='context').doubles,[1,1,1,10,0,0,0])
+assert.deepEqual(byTag('v3').find(p=>p.blobs[1]==='spelling').doubles,[1,0,0,4,1,1,1])
+assert.deepEqual(byTag('v3').map(p=>p.indexes[0]).sort(),['context','spelling'])
+assert.deepEqual(byTag('v4')[0].doubles,[1,86,110,69,2,7200])
+assert.deepEqual(byTag('v4')[0].indexes,['math'])
+assert.deepEqual(byTag('v5')[0].blobs.slice(0,2),['v5','example'])
+assert.equal(byTag('v5')[0].blobs[3],'ok')
+assert.deepEqual(byTag('v5')[0].doubles,[1,1200])
+assert.deepEqual(byTag('v6')[0].indexes,['choice'])
+assert.deepEqual(byTag('v6')[0].doubles,[1,1,0,3])
 assert.equal((await remoteUsage({},7)).status,'disabled')
 const original=globalThis.fetch
 try{
  let calls=0,tries=0,redirects=[]
  globalThis.fetch=async(_url,init)=>{calls++;redirects.push(init?.redirect);return Response.json({data:[{kind:'study',events:'3'}]})}
  const cfg={ANALYTICS_READ:'true',AE_ACCOUNT:'a'.repeat(32),AE_STAGE:'qa',AE_DATASET:'atlas_qa_v1',AE_TOKEN:'fixture'}
- for(let i=0;i<2;i++)assert.equal((await remoteUsage(cfg,7)).rows[0].events,3)
-   assert.equal(calls,2)
+  for(let i=0;i<2;i++)assert.equal((await remoteUsage(cfg,7)).rows[0].events,3)
+   assert.equal(calls,7)
   // Workers 只接受 follow/manual；error 会直接抛 "Invalid redirect value"。
   assert.deepEqual([...new Set(redirects)],['manual'])
   assert.equal((await remoteUsage({...cfg,AE_STAGE:'prod'},7)).status,'unconfigured')
@@ -69,7 +92,7 @@ try{
   assert.equal(denied.status,'unavailable')
   assert.equal(denied.reason,'denied')
   await remoteUsage(cfg,28)
-  assert.equal(tries,4)
+  assert.equal(tries,14)
  }finally{globalThis.fetch=original}
 const now=Math.floor(Date.now()/1000)
 const period=new Date().toISOString().slice(0,10)

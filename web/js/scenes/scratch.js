@@ -21,7 +21,7 @@ let scratchOverlay=null,scratchOverlayCtx=null,scratchFormulaLayer=null,scratchS
 let scratchOn=false,scratchSkin='clear',scratchPaper='rule',scratchTool='pen',scratchColor='ink',scratchWidth=1,scratchHand=false
 let scratchBase={w:0,h:0},scratchView={s:1,ox:0,oy:0,dpr:1,z:1,px:0,py:0},scratchPos=null
 let scratchObjects=[],scratchPoints=0,scratchLive=null,scratchSaveTimer=0,scratchDraftId=''
-let scratchKeys=null,scratchWarnAt=0,scratchQuota=false
+let scratchKeys=null,scratchWarnAt=0,scratchQuota=false,scratchOpenedAt=0
 let scratchSel=[],scratchDrag=null,scratchMarquee=null,scratchAutoPan=null,scratchDragCache=null
 let scratchUndoStack=[],scratchRedoStack=[],scratchClipboard=[]
 let scratchInserting=false,scratchInsertPoint=null,scratchKatexPending=false,scratchKatexCssCache=null
@@ -1598,6 +1598,8 @@ function scratchGripKey(e){
 
 function scratchClose(){
  if(!scratchOn)return
+ if(typeof atlasAct==='function')atlasAct('草稿纸',scratchOpenedAt?Date.now()-scratchOpenedAt:0)
+ scratchOpenedAt=0
  scratchPersistNow()
  clearTimeout(scratchSaveTimer)
  scratchOn=false
@@ -1671,6 +1673,7 @@ function scratchPrepare(id){
 function scratchOpen(){
  if(page!==8)return
  if(typeof D==='undefined'||!D||D.pending)return
+ scratchOpenedAt=Date.now()
  scratchBuild()
  scratchTool='pen'
  scratchColor='ink'

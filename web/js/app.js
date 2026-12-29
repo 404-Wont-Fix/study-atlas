@@ -110,6 +110,10 @@ function activeIndex(){
  return cur?+cur.id.slice(1):D.index
 }
 function averageTime(){const a=Object.values(D?.times||{}).filter(x=>x>0);return a.length?a.reduce((s,x)=>s+x,0)/a.length:0}
+// 作答动作记录：只存动作种类、题号、相对时间与持续时长，不存任何作答内容。
+const actNames={flag:'标记',unknown:'不会',guessed:'蒙猜',clear:'清空',jump:'跳题',nextTodo:'跳下一题',turnExam:'翻页',answerSheet:'答题卡',readRate:'朗读',autoRead:'自动朗读',doubt:'存疑',mode:'视图切换',theme:'主题'}
+function logAct(kind,ms=0,i){if(page!==8||!D||D.pending)return;const at=Math.max(0,Math.round(elapsed||0));D.acts=D.acts||[];if(D.acts.length>=800)return;const idx=Number.isInteger(i)?i:(activeIndex()||0);const last=D.acts[D.acts.length-1];if(last&&last.k===kind&&last.i===idx&&at-last.at<3){last.at=at;last.m=Math.max(last.m,Math.min(600000,Math.round(ms)));return}D.acts.push({i:idx,at,k:String(kind).slice(0,24),m:Math.max(0,Math.min(600000,Math.round(ms)))})}
+window.atlasAct=function(kind,ms){logAct(kind,ms)}
 function heatNumber(){
  const box=$('.exam .numbers');if(!box)return
  const avg=averageTime()
@@ -331,7 +335,7 @@ function confirmSubmit(){
 async function send(){
 if(busy)return;busy=true;let b=$('[data-a=send]');b.disabled=true;b.textContent='提交中…'
 try{
-if(!D.pending){D.seconds=seconds();let {id,p,v,schema,seconds:duration,answers}=D;D.pending={id,p,v,schema,seconds:duration,days:D.days,times:answers.map((_,i)=>Math.max(0,Math.round(D.times?.[i]||0))),answers:answers.map(({pair,...r})=>({...r,c:r.c==='guessed'&&!r.x.length?'unmarked':r.c,...(r.x.length&&pair?.length===2?{pair}:{})}))}}
+if(!D.pending){D.seconds=seconds();let {id,p,v,schema,seconds:duration,answers}=D;D.pending={id,p,v,schema,seconds:duration,days:D.days,times:answers.map((_,i)=>Math.max(0,Math.round(D.times?.[i]||0))),acts:(D.acts||[]).filter(x=>x.i>=0&&x.i<answers.length),answers:answers.map(({pair,...r})=>({...r,c:r.c==='guessed'&&!r.x.length?'unmarked':r.c,...(r.x.length&&pair?.length===2?{pair}:{})}))}}
 await save();let r=await api('attempt',D.pending);if(r.id!==D.id)throw Error('未收到有效回执')
 try{const st=focusStats(),m=JSON.parse(ls.getItem('focusStats')||'{}');m[r.id]=st;ls.setItem('focusStats',JSON.stringify(m))}catch{}
 await local('delete','d:'+D.p+':'+D.v+':'+D.id);if(typeof scratchDiscard==='function')scratchDiscard();$('dialog').close();stop();reset();currentId=r.id;page=9;cache={};await home()
@@ -367,7 +371,7 @@ function items(){
  }),180)
 }
 document.onchange=e=>run(async()=>{let el=e.target,v=el.value,id=el.id
-if(el.dataset.i!=null){let i=+el.dataset.i,r=D.answers[i];if(D.pending)return;r.x=el.type==='radio'?[v]:el.checked?[...r.x,v]:r.x.filter(x=>x!==v);if(r.c==='unknown')r.c='unmarked';D.index=i;repaint(i,el.closest('.option'))}
+if(el.dataset.i!=null){let i=+el.dataset.i,r=D.answers[i];if(D.pending)return;r.x=el.type==='radio'?[v]:el.checked?[...r.x,v]:r.x.filter(x=>x!==v);if(r.c==='unknown')r.c='unmarked';logAct('选择',0,i);D.index=i;repaint(i,el.closest('.option'))}
 if(id==='wordRange'||id==='wordOrder'){if(id==='wordRange')wordFilter=v;else wordSort=v;wordPage=0;return go(10)}if(id==='reqKind')reqKind=v;if(id==='reqCount')reqCount=v;if(id==='reqNum')reqNum=v;if(id==='reqSub')reqSub=v;if(id==='sub'){sub=v;reqSub=v;reset();await go(page===9?2:page)}
 if(id==='filter'){filter=v;leaf=0;await go(page)}if(id==='kind'){kind=v;items()}if(id==='day'){day=v;items()}
 if(id==='theme'){ls.theme=v;theme()}if(id==='mode')ls.mode=v})
@@ -376,6 +380,7 @@ const examActions=new Set(['jump','mode','nextTodo','readRate','autoRead','flag'
 function reportUnhandled(a){console.warn('[atlas] unhandled action: '+a)}
 document.onclick=e=>{let b=e.target.closest('[data-a]');if(!b||busy)return;if(b.dataset.a==='copy')e.preventDefault()
 run(async()=>{let [a,v]=b.dataset.a.split(':'),i=+v
+if(page===8&&D&&!D.pending&&actNames[a])logAct(actNames[a],0,Number.isInteger(i)&&i>=0?i:undefined)
 if(a.startsWith('vx'))return voiceAction6(a,i,b)
 if(a.startsWith('nx'))return nightAction(a,v,b)
 if(a.startsWith('fx'))return folioAction(a,v,b)
@@ -983,6 +988,7 @@ function editBlank(el){
  const i=+el.dataset.blank,r=D.answers[i]
  const x=Array.from($('#q'+i).querySelectorAll('[data-blank]'),v=>v.value)
  r.x=x.some(z=>z.trim())?x:[]
+ logAct('输入',0,i)
  if(r.c==='unknown'&&r.x.length){r.c='unmarked';$('#q'+i+' [data-a^="unknown"]').classList.remove('active')}
  D.index=i;refreshNumber(i);$('#progress').textContent='已答 '+progress(D)+' / '+P.q.length;const mp=$('#mProgress');if(mp)mp.textContent='已答 '+progress(D)+' / '+P.q.length;const mb=$('#mBar');if(mb)mb.style.width=(progress(D)*100/P.q.length)+'%';const mc=$('#mCardCount');if(mc)mc.textContent=progress(D)+'/'+P.q.length;Atlas.markup($('#bar'),bar(progress(D)*100/P.q.length))
  previewBlank(el)

@@ -233,6 +233,7 @@ backend/
 - 负担模拟：`tests/simulate-90-days.mjs` 跑 60/75/85% 三档；同时报告 capped 时间、未处理到期卡（backlog）、完整到期工作量和 L0–L5 分布。
 - Workers AI 服务层见第 10 节；Analytics Engine、真题覆盖、真实考试评估、策略评估、完整语境/易混词系统仍属后续阶段。
 - 8.4 起：`response_clock(id,i,seconds)` 在 D1 权威保存每题作答计时；提交时随 `times` 数组写入（幂等，不进 digest）。AE 追加 v2 采样聚合（按学科/题型/状态写 `count/good/seconds/pts/possible/guessed/unknown`），`/analytics-shadow` 同时返回 v1 用量与 v2 节奏；学习统计页改为数据大屏，默认走 D1 精确聚合，AE 面板仅显示采样趋势。
+- 10.2 起：AE 写入点扩到 v3–v7（九能力、交卷概况、AI 调用、趣味训练分项、作答动作），每条点第 3 个 blob 为应用版本（构建时从 `package.json` 注入），`/analytics-shadow` 一次返回 7 段聚合。作答动作另存 D1 权威表 `exam_actions(id,seq,i,at,kind,ms)`（迁移 `database/upgrade-10.2-actions.sql`），只记动作种类/题号/相对时间/持续时长，不记内容；交卷随 `acts` 数组写入，`GET /attempt-actions?id=` 返回逐题用时、状态与动作汇总，供 AI 按固定 schema 查询。
 
 ## 10. AI 服务层
 
