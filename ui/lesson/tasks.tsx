@@ -57,6 +57,9 @@ function Learn({ step, words, art, submit }: Props) {
     units = w.info?.parts?.length ? w.info.parts : parts[key] || [];
   const [active, set] = useState(-1),
     [error, warn] = useState(false);
+  const ipa = units.length
+    ? "/" + units.map((u) => u[1].replaceAll("/", "")).join("") + "/"
+    : "";
   function play(i: number, all = false) {
     set(i);
     warn(false);
@@ -76,32 +79,65 @@ function Learn({ step, words, art, submit }: Props) {
     );
   }
   return (
-    <>
-      <Picture svg={art[key]} />
-      <h1>{w.word}</h1>
-      <h2>{w.meaning}</h2>
-      <Voice text={w.word} />
-      {units.length > 0 && (
-        <>
-          <div className="lx-row">
-            {units.map(([g, s], i) => (
-              <button
-                key={i}
-                aria-pressed={i === active}
-                onClick={() => play(i)}
-              >
-                {g} · {s}
-              </button>
-            ))}
-            <button onClick={() => play(0, true)}>逐音拼读</button>
+    <div className="lx-learn">
+      <div className="lx-learn-main">
+        <div className="lx-pic-circle">
+          {art[key] ? (
+            <Picture svg={art[key]} />
+          ) : (
+            <span className="lx-bigword">{w.word}</span>
+          )}
+        </div>
+        <h1 className="lx-word">{w.word}</h1>
+        <Voice text={w.word} />
+        {units.length > 0 && (
+          <div className="lx-parts">
+            <div className="lx-row">
+              {units.map(([g, s], i) => (
+                <button
+                  key={i}
+                  aria-pressed={i === active}
+                  onClick={() => play(i)}
+                >
+                  {g} · {s}
+                </button>
+              ))}
+              <button onClick={() => play(0, true)}>逐音拼读</button>
+            </div>
+            {error && <small>该音暂缺独立录音，请听整词</small>}
           </div>
-          {error && <small>该音暂缺独立录音，请听整词</small>}
-        </>
-      )}
-      <button className="lx-go" onClick={() => submit("", true, false, "")}>
-        记住了，继续
-      </button>
-    </>
+        )}
+      </div>
+      <div className="lx-learn-side">
+        <span className="lx-tag">已揭晓</span>
+        <h2 className="lx-meaning">{w.meaning}</h2>
+        {ipa && <p className="lx-ipa">{ipa}</p>}
+        {w.verifiedContext && (
+          <div className="lx-sentence">
+            <span className="lx-tag">在句子里听</span>
+            <div className="lx-line">
+              <Picture svg={art.cat} />
+              <div>
+                <button
+                  className="lx-link"
+                  aria-label="朗读例句"
+                  onClick={() => speak(w.verifiedContext!.sentence)}
+                >
+                  <Volume2 />
+                </button>
+                <span>{w.verifiedContext.sentence}</span>
+              </div>
+            </div>
+          </div>
+        )}
+        <div className="lx-learn-foot">
+          <small>点英文可再听一次</small>
+          <button className="lx-go" onClick={() => submit("", true, false, "")}>
+            记住了，继续
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 function Match({ step, words, submit }: Props) {
@@ -316,9 +352,9 @@ function Question({ step, words, art, submit }: Props) {
   const w = words.find((x) => x.id === step.id)!,
     m = step.mode,
     [help, hint] = useState(false),
-    [value, set] = useState("");
-  const audio = ["listen", "dictation", "audioMeaning", "gap"].includes(m),
-    zh = ["image", "meaning", "audioMeaning", "context"].includes(m);
+    [value, set] = useState(""),
+    [picked, setPicked] = useState<number | null>(null);
+  const zh = ["image", "meaning", "audioMeaning", "context"].includes(m);
   const answer =
     m === "gap"
       ? w.word[0]
@@ -340,10 +376,11 @@ function Question({ step, words, art, submit }: Props) {
                 (x) =>
                   x.id !== w.id &&
                   x.word.toLowerCase() !== w.word.toLowerCase() &&
-                  x.meaning !== w.meaning,
+                  x.meaning !== w.meaning &&
+                  (m !== "image" || !!art[x.word.toLowerCase()]),
               )
               .map((x) => (zh ? x.meaning : x.word));
-    return shuffle([
+    const list = shuffle([
       answer,
       ...shuffle(
         [...new Set(pool)].filter(
@@ -351,20 +388,62 @@ function Question({ step, words, art, submit }: Props) {
         ),
       ).slice(0, 3),
     ]);
-  }, [w, m, words, answer, zh]);
+    return list.map((text, id) => ({ id, text }));
+  }, [w, m, words, answer, zh, art]);
   const typing = m === "recall" || m === "dictation" || choices.length === 1;
-  const prompt =
-    m === "context"
-      ? w.verifiedContext!.sentence
-      : m === "gap"
-        ? "＿" + w.word.slice(1)
-        : m === "sound"
-          ? w.word + " · " + w.info!.parts![0][0] + " 发什么音？"
-          : audio
-            ? "听一听，写下或选出答案"
-            : zh
-              ? w.word
-              : w.meaning;
+  const long = choices.some(
+    (c) => c.text.length > 9 || /[，。？！,.?!]/.test(c.text),
+  );
+  const title =
+    m === "image"
+      ? "选择对应的图片"
+      : m === "picture"
+        ? "看图片，选单词"
+        : m === "listen"
+          ? "听一听，选单词"
+          : m === "audioMeaning"
+            ? "听一听，选意思"
+            : m === "meaning"
+              ? "选择正确的意思"
+              : m === "reverse"
+                ? "选出对应的英文"
+                : m === "gap"
+                  ? "补上缺少的字母"
+                  : m === "sound"
+                    ? "这个字母发什么音？"
+                    : m === "context"
+                      ? "理解句中的词"
+                      : m === "recall"
+                        ? "回想这个词"
+                        : m === "dictation"
+                          ? "写出听到的单词"
+                          : "";
+  const head =
+    m === "image" || m === "meaning"
+      ? w.word
+      : m === "reverse"
+        ? w.meaning
+        : m === "gap"
+          ? "＿" + w.word.slice(1)
+          : m === "recall"
+            ? w.meaning
+            : "";
+  const sentence = m === "context" ? w.verifiedContext!.sentence : "";
+  const showVoice = [
+    "image",
+    "meaning",
+    "listen",
+    "audioMeaning",
+    "gap",
+    "dictation",
+    "context",
+    "sound",
+  ].includes(m);
+  const pictureOf = (text: string) => {
+    const target = words.find((x) => x.meaning === text);
+    return target ? art[target.word.toLowerCase()] : undefined;
+  };
+  const mainPicture = m === "picture" ? art[w.word.toLowerCase()] : undefined;
   function check(t: string) {
     submit(
       t,
@@ -373,11 +452,45 @@ function Question({ step, words, art, submit }: Props) {
       w.word + " · " + w.meaning + (m === "sound" ? " · " + answer : ""),
     );
   }
+  function choose(i: number) {
+    setPicked((old) => (old === i ? null : i));
+  }
+  const hintRow = (
+    <>
+      {help ? (
+        <small>
+          {w.word} · {w.meaning}
+        </small>
+      ) : (
+        <button className="lx-link" onClick={() => hint(true)}>
+          需要提示
+        </button>
+      )}
+      {!typing && (
+        <button className="lx-link" onClick={() => check("")}>
+          暂时不会
+        </button>
+      )}
+    </>
+  );
   return (
     <>
-      <h2>{prompt}</h2>
-      {(audio || zh || m === "sound") && (
-        <Voice text={m === "context" ? prompt : w.word} />
+      {title && <h1 className="lx-title">{title}</h1>}
+      {m === "sound" ? (
+        <>
+          <h2 className="lx-word">
+            <u>{w.word[0]}</u>
+            {w.word.slice(1)}
+          </h2>
+          <Voice text={w.word} />
+        </>
+      ) : (
+        head && <h2 className="lx-word">{head}</h2>
+      )}
+      {sentence && <p>{sentence}</p>}
+      {mainPicture && <Picture svg={mainPicture} />}
+      {showVoice && m !== "sound" && (
+        <Voice text={m === "context" ? sentence : w.word} />
       )}
       {typing ? (
         <form
@@ -400,29 +513,50 @@ function Question({ step, words, art, submit }: Props) {
           </button>
         </form>
       ) : (
-        <div className="lx-grid">
-          {choices.map((t) => (
-            <button key={t} onClick={() => check(t)}>
-              {m === "image" && (
-                <Picture
-                  svg={
-                    art[words.find((x) => x.meaning === t)!.word.toLowerCase()]
-                  }
-                />
-              )}{" "}
-              {t}
-            </button>
-          ))}
-        </div>
+        <>
+          {m === "image" || m === "picture" ? (
+            <div className="lx-grid lx-pics">
+              {choices.map((c, i) => {
+                const svg = m === "image" ? pictureOf(c.text) : undefined;
+                return (
+                  <button
+                    key={c.id}
+                    className={picked === i ? "lx-picked" : ""}
+                    aria-pressed={picked === i}
+                    onClick={() => choose(i)}
+                  >
+                    {svg ? <Picture svg={svg} /> : c.text}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className={long ? "lx-stack" : "lx-grid"}>
+              {choices.map((c, i) => (
+                <button
+                  key={c.id}
+                  className={picked === i ? "lx-picked" : ""}
+                  aria-pressed={picked === i}
+                  onClick={() => choose(i)}
+                >
+                  {c.text}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="lx-row">{hintRow}</div>
+          <button
+            className="lx-go"
+            disabled={picked === null}
+            onClick={() => {
+              if (picked !== null) check(choices[picked].text);
+            }}
+          >
+            检查
+          </button>
+        </>
       )}
-      {help ? (
-        <p>
-          {w.word} · {w.meaning}
-        </p>
-      ) : (
-        <button onClick={() => hint(true)}>需要提示</button>
-      )}
-      <button onClick={() => check("")}>暂时不会</button>
+      {typing && <div className="lx-row">{hintRow}</div>}
     </>
   );
 }
@@ -431,6 +565,7 @@ export const plugins = {
   match: Match,
   story: Dialogue,
   image: Question,
+  picture: Question,
   meaning: Question,
   reverse: Question,
   listen: Question,

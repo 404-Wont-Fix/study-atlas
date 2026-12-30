@@ -31,6 +31,7 @@ export type Story = {
 export type Mode =
   | "learn"
   | "image"
+  | "picture"
   | "meaning"
   | "reverse"
   | "listen"
@@ -62,6 +63,23 @@ export type Scene = {
 export const kinds = {
   learn: "初识",
   image: "英选中",
+  picture: "中选英",
+  meaning: "英选中",
+  reverse: "中选英",
+  listen: "听音选词",
+  audioMeaning: "听音选义",
+  gap: "拼写",
+  recall: "独立回忆",
+  dictation: "听写",
+  context: "句中词义",
+  sound: "自然拼读",
+  match: "听音选词",
+  story: "互动故事",
+};
+export const labels: Record<Mode, string> = {
+  learn: "初识",
+  image: "图词辨认",
+  picture: "看图选词",
   meaning: "英选中",
   reverse: "中选英",
   listen: "听音选词",

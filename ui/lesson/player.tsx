@@ -1,10 +1,10 @@
 import { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
-import { X, Leaf, CheckCircle, RefreshCw } from "lucide-react";
+import { X, CheckCircle, RefreshCw } from "lucide-react";
 import {
   course,
   fromScene,
-  kinds,
+  labels,
   record,
   type Word,
   type Step,
@@ -14,6 +14,7 @@ import {
   type MatchEvidence,
 } from "./course";
 import { artwork } from "./art";
+import { stop } from "./audio";
 import { Task } from "./tasks";
 import "./player.css";
 // Classic host supplies its authenticated request function and data-source namespace.
@@ -49,7 +50,15 @@ export function openLesson() {
   dialog.setAttribute("aria-label", "互动学词");
   document.body.append(dialog);
   const root = createRoot(dialog);
+  const fit = () => {
+    const rail = document.querySelector("aside.indexRail");
+    const w = rail ? Math.round(rail.getBoundingClientRect().width) : 0;
+    dialog.style.left = window.innerWidth > 900 && w ? w + "px" : "0px";
+  };
+  fit();
+  window.addEventListener("resize", fit);
   dialog.onclose = () => {
+    window.removeEventListener("resize", fit);
     root.unmount();
     dialog.remove();
   };
@@ -331,31 +340,30 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
   return (
     <div className="lx-shell">
       <header>
-        <button aria-label="关闭" onClick={close}>
+        <button
+          aria-label="关闭"
+          onClick={() => {
+            stop();
+            close();
+          }}
+        >
           <X />
         </button>
+        <div className="lx-crumb">
+          <b>拾页英语</b>
+          <span>/ {s ? labels[s.mode] : "互动学词"}</span>
+        </div>
         <progress
-          value={run ? run.index + Number(!!f) : 0}
+          value={run ? Math.min(run.index + 1, run.steps.length) : 0}
           max={run?.steps.length || 1}
         />
         <b>
-          {run?.index ?? 0} / {run?.steps.length ?? 0}
+          {run ? Math.min(run.index + 1, run.steps.length) : 0} /{" "}
+          {run?.steps.length ?? 0}
         </b>
       </header>
       <main ref={main}>
-        <aside className="lx-desktop-aside" aria-label="本轮学习信息">
-          <div className="lx-aside-mark"><Leaf /></div>
-          <p>拾页英语</p>
-          <strong>专注完成这一小步</strong>
-          <span>{run?.words.length || 0} 个词 · 今日目标 {run?.goal ?? "…"}</span>
-          <div className="lx-aside-rule" />
-          <small>听一听、想一想，再选择最确定的答案。</small>
-        </aside>
-        <div className="lx-stage">
-        <small>
-          <Leaf /> 拾页英语　{run?.words.length || 0} 词 · 每日新词目标{" "}
-          {run?.goal ?? "…"}
-        </small>
+        <div className={"lx-stage" + (s ? " lx-mode-" + s.mode : "")}>
         {!run ? (
           busy ? (
             <h2>读取今日计划…</h2>
@@ -410,10 +418,13 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
           </>
         ) : (
           <>
-            <b>
-              {s.retry ? "错题回练 · " : ""}
-              {kinds[s.mode]}　连对 {run.combo}
-            </b>
+            <div className="lx-meta">
+              <span className="lx-tag">
+                {s.retry ? "错题回练 · " : ""}
+                {labels[s.mode]}
+              </span>
+              <span>连对 {run.combo}</span>
+            </div>
             {f ? (
               <section className={f.ok ? "lx-ok" : "lx-no"}>
                 <CheckCircle />
@@ -460,9 +471,11 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
             )}
           </>
         )}
-        {note && <p className="lx-note" role="status">{note}</p>}
         </div>
       </main>
+      <footer className="lx-foot">
+        {note && <p className="lx-note" role="status">{note}</p>}
+      </footer>
     </div>
   );
 }
