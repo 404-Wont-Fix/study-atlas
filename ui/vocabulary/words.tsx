@@ -89,8 +89,8 @@ export function WordRoom(m: Plan) {
     p = s.plan;
   return (
     <section className="depot5 study10">
-      <div className="front10">
-        <div>
+      <div className="front10 home10">
+        <div className="home10-body">
           <Badge>
             <Feather /> {m.day}
           </Badge>
@@ -114,33 +114,70 @@ export function WordRoom(m: Plan) {
                   ? "翻卡初识　→　词义匹配　→　拼写与听写"
                   : "先复习到期的词，再练习容易出错的部分。"}
           </p>
-          <div className="row">
+          <div className="home10-goal">
+            <span>今日新词</span>
+            <b>
+              {m.done} <small>/ {m.goal}</small>
+            </b>
+          </div>
+          <div
+            className="home10-bar"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={m.goal}
+            aria-valuenow={m.done}
+          >
+            <i
+              style={{
+                width:
+                  (m.goal ? Math.min(100, (100 * m.done) / m.goal) : 0) + "%",
+              }}
+            />
+          </div>
+          {s.due > 0 && (
+            <p className="home10-due">
+              <CalendarClock /> 还有 {s.due} 个词到期
+              {s.recent?.[0] ? `，先复习 ${s.recent[0].word}` : ""}
+            </p>
+          )}
+          <div className="home10-actions">
             {m.paused ? (
-              <>
-                <Button data-a={m.folio ? "fxResume" : "libResume"}>
-                  继续本轮 <ArrowRight />
-                </Button>
-                <Button variant="outline" data-a={m.folio ? "fxEnd" : "libEnd"}>
-                  提前结算
-                </Button>
-              </>
+              <Button size="lg" data-a={m.folio ? "fxResume" : "libResume"}>
+                继续本轮 <ArrowRight />
+              </Button>
             ) : s.total ? (
-              <>
-                <Button data-a="wcStart" size="lg">
-                  {m.action}
-                  <ArrowRight />
-                </Button>
-                <Button data-a="nxPlan" variant="outline" size="lg">
-                  按今日计划开始
-                </Button>
-                {p?.suggestReview && (
-                  <Button data-a="nxReviewFirst">先复习积压词</Button>
-                )}
-              </>
+              <Button data-a="wcStart" size="lg">
+                {m.action}
+                <ArrowRight />
+              </Button>
             ) : (
-              <Button data-a="wcAdd">添加第一个词</Button>
+              <Button size="lg" data-a="wcAdd">
+                添加第一个词
+              </Button>
             )}
-            <Button variant="outline" onClick={() => openLesson()}><Stars />互动学词</Button>
+          </div>
+          <div className="home10-links">
+            {m.paused ? (
+              <Button variant="ghost" data-a={m.folio ? "fxEnd" : "libEnd"}>
+                提前结算
+              </Button>
+            ) : (
+              s.total && (
+                <>
+                  <Button variant="ghost" data-a="nxPlan">
+                    按今日计划开始
+                  </Button>
+                  {p?.suggestReview && (
+                    <Button variant="ghost" data-a="nxReviewFirst">
+                      先复习积压词
+                    </Button>
+                  )}
+                </>
+              )
+            )}
+            <Button variant="ghost" onClick={() => openLesson()}>
+              <Stars />互动学词
+            </Button>
             {(!m.paused || m.folio) && (
               <Button variant="ghost" data-a="fxPlan">
                 自定路线
