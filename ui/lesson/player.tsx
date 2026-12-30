@@ -466,6 +466,12 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
                 step={s}
                 words={run.words}
                 art={art}
+                next={
+                  run.steps[run.index + 1] &&
+                  run.steps[run.index + 1].mode !== s.mode
+                    ? labels[run.steps[run.index + 1].mode]
+                    : undefined
+                }
                 submit={submit}
               />
             )}

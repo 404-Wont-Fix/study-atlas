@@ -414,6 +414,83 @@ dialog.lx {
   flex-direction: column;
   gap: 6px;
 }
+.lx .lx-sub {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  flex-wrap: wrap;
+  color: var(--lx-ink-soft);
+  font-size: 18px;
+}
+.lx .lx-target {
+  border-bottom: 3px dotted var(--lx-teal);
+}
+.lx .lx-between {
+  width: 100%;
+  justify-content: space-between;
+}
+.lx .lx-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--lx-olive-ink);
+  background: var(--lx-olive);
+}
+.lx .lx-segments {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.lx .lx-seg {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 70px;
+  padding: 8px 4px;
+}
+.lx .lx-seg-check {
+  position: absolute;
+  top: 5px;
+  right: 8px;
+  font-size: 13px;
+  color: var(--lx-olive);
+}
+.lx .lx-seg b {
+  font: 700 22px/1 "PT Serif", Georgia, serif;
+}
+.lx .lx-seg span {
+  font-size: 14px;
+  color: var(--lx-ink-soft);
+}
+.lx .lx-seg[aria-pressed="true"] {
+  border-color: var(--lx-olive);
+  background: color-mix(in oklab, var(--lx-olive) 16%, var(--lx-paper-in));
+  box-shadow: 0 2px 0 var(--lx-olive-dark);
+}
+.lx .lx-wide {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.lx .lx-wide svg {
+  width: 18px;
+  height: 18px;
+}
+.lx .lx-hint {
+  width: 100%;
+  padding-top: 10px;
+  border-top: 1px dashed var(--lx-line);
+  font-size: 14px;
+  color: var(--lx-ink-soft);
+  text-align: left;
+}
 .lx .lx-learn-side {
   display: flex;
   flex-direction: column;

@@ -1,11 +1,12 @@
 import { useState, useEffect, useMemo } from "react";
-import { Volume2, Turtle } from "lucide-react";
+import { Volume2, Turtle, Play } from "lucide-react";
 import { shuffle, type Word, type Step, type MatchEvidence } from "./course";
 import { playPart, speak, stop } from "./audio";
 export type Props = {
   step: Step;
   words: Word[];
   art: Record<string, string>;
+  next?: string;
   submit: (
     actual: string,
     ok: boolean,
@@ -51,15 +52,22 @@ const parts: Record<string, string[][]> = {
     ["p", "p"],
   ],
 };
-function Learn({ step, words, art, submit }: Props) {
+function Learn({ step, words, art, submit, next }: Props) {
   const w = words.find((x) => x.id === step.id)!,
     key = w.word.toLowerCase(),
     units = w.info?.parts?.length ? w.info.parts : parts[key] || [];
-  const [active, set] = useState(-1),
+  const [active, set] = useState(0),
     [error, warn] = useState(false);
   const ipa = units.length
     ? "/" + units.map((u) => u[1].replaceAll("/", "")).join("") + "/"
     : "";
+  const vowels = ["æ", "ʌ", "ɪ", "e", "ɒ", "ʊ", "ə", "ɜ", "ɑ", "ɔ", "i", "u"];
+  const focus = Math.max(
+    0,
+    units.findIndex((u) => vowels.includes(u[1].replaceAll("/", ""))),
+  );
+  const target = units[focus]?.[0] ?? "";
+  const at = target ? w.word.indexOf(target) : -1;
   function play(i: number, all = false) {
     set(i);
     warn(false);
@@ -68,7 +76,7 @@ function Learn({ step, words, art, submit }: Props) {
       () => {
         if (all && i + 1 < units.length) play(i + 1, true);
         else {
-          set(-1);
+          set(i);
           if (all) speak(w.word);
         }
       },
@@ -88,52 +96,70 @@ function Learn({ step, words, art, submit }: Props) {
             <span className="lx-bigword">{w.word}</span>
           )}
         </div>
-        <h1 className="lx-word">{w.word}</h1>
-        <Voice text={w.word} />
-        {units.length > 0 && (
-          <div className="lx-parts">
-            <div className="lx-row">
-              {units.map(([g, s], i) => (
-                <button
-                  key={i}
-                  aria-pressed={i === active}
-                  onClick={() => play(i)}
-                >
-                  {g} · {s}
-                </button>
-              ))}
-              <button onClick={() => play(0, true)}>逐音拼读</button>
-            </div>
-            {error && <small>该音暂缺独立录音，请听整词</small>}
-          </div>
-        )}
+        <h1 className="lx-word">
+          {at >= 0 ? (
+            <>
+              {w.word.slice(0, at)}
+              <span className="lx-target">{target}</span>
+              {w.word.slice(at + target.length)}
+            </>
+          ) : (
+            w.word
+          )}
+        </h1>
+        <p className="lx-sub">
+          {ipa && <span>{ipa}</span>}
+          {ipa && <span> · </span>}
+          <span>{w.meaning}</span>
+        </p>
       </div>
       <div className="lx-learn-side">
-        <span className="lx-tag">已揭晓</span>
-        <h2 className="lx-meaning">{w.meaning}</h2>
-        {ipa && <p className="lx-ipa">{ipa}</p>}
-        {w.verifiedContext && (
-          <div className="lx-sentence">
-            <span className="lx-tag">在句子里听</span>
-            <div className="lx-line">
-              <Picture svg={art.cat} />
-              <div>
-                <button
-                  className="lx-link"
-                  aria-label="朗读例句"
-                  onClick={() => speak(w.verifiedContext!.sentence)}
-                >
-                  <Volume2 />
-                </button>
-                <span>{w.verifiedContext.sentence}</span>
-              </div>
-            </div>
+        <div className="lx-row lx-between">
+          <span className="lx-tag">逐音点读</span>
+          {units.length > 0 && (
+            <span className="lx-chip">
+              {active >= 0 ? `第 ${active + 1} 个音` : "逐音"}
+            </span>
+          )}
+        </div>
+        {units.length > 0 ? (
+          <div className="lx-segments">
+            {units.map(([g, s], i) => (
+              <button
+                key={i}
+                className="lx-seg"
+                aria-pressed={i === active}
+                onClick={() => play(i)}
+              >
+                <b>{g}</b>
+                <span>{s.startsWith("/") ? s : "/" + s + "/"}</span>
+                {i === active && <span className="lx-seg-check">✓</span>}
+              </button>
+            ))}
           </div>
+        ) : (
+          <p className="lx-hint">该词暂无拆分录音，先听整词。</p>
         )}
+        {units.length > 0 && (
+          <button className="lx-wide" onClick={() => play(0, true)}>
+            <Play /> 拆开听
+          </button>
+        )}
+        <button
+          className="lx-wide"
+          onClick={() => {
+            set(-1);
+            speak(w.word);
+          }}
+        >
+          <Volume2 /> 听完整单词
+        </button>
+        {error && <small>该音暂缺独立录音，请听整词</small>}
+        <div className="lx-hint">点字母块单独听。播放时左边同步标出位置。</div>
         <div className="lx-learn-foot">
-          <small>点英文可再听一次</small>
+          <small>{next ? `下一步 ${next}` : "继续下一题"}</small>
           <button className="lx-go" onClick={() => submit("", true, false, "")}>
-            记住了，继续
+            开始练习
           </button>
         </div>
       </div>
