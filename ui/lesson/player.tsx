@@ -11,6 +11,7 @@ import {
   type Plan,
   type Story,
   type Scene,
+  type MatchEvidence,
 } from "./course";
 import { artwork } from "./art";
 import { Task } from "./tasks";
@@ -63,7 +64,8 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
     [note, notify] = useState(""),
     [saved, finish] = useState(false);
   const alive = useRef(true),
-    started = useRef(Date.now());
+    started = useRef(Date.now()),
+    main = useRef<HTMLElement>(null);
   function store(r: Run) {
     if (!alive.current || owner !== prefix) return;
     try {
@@ -154,17 +156,40 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
   }, []);
   useEffect(() => {
     started.current = Date.now();
-    document.querySelector(".lx main")?.scrollTo(0, 0);
+    main.current?.scrollTo(0, 0);
   }, [run?.index]);
   const s = run?.steps[run.index];
-  function submit(actual: string, ok: boolean, help: boolean, answer: string) {
+  function submit(
+    actual: string,
+    ok: boolean,
+    help: boolean,
+    answer: string,
+    evidence?: MatchEvidence[],
+  ) {
     if (!run || !s || run.feedback || busy) return;
     const w = run.words.find((x) => x.id === s.id)!;
     const r = { ...run, steps: [...run.steps], events: [...run.events] };
-    if (s.mode !== "match" && s.mode !== "story")
+    if (s.mode === "match") {
+      for (const item of evidence || []) {
+        const matchWord = run.words.find((x) => x.id === item.id);
+        if (matchWord)
+          r.events.push(
+            record(
+              { ...s, id: item.id, retry: item.retry },
+              matchWord,
+              item.input,
+              item.ok,
+              help,
+              Date.now() - started.current,
+              r.date,
+            ),
+          );
+      }
+    } else if (s.mode !== "story") {
       r.events.push(
         record(s, w, actual, ok, help, Date.now() - started.current, r.date),
       );
+    }
     if (!answer) {
       r.index++;
       store(r);
@@ -317,7 +342,16 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
           {run?.index ?? 0} / {run?.steps.length ?? 0}
         </b>
       </header>
-      <main>
+      <main ref={main}>
+        <aside className="lx-desktop-aside" aria-label="本轮学习信息">
+          <div className="lx-aside-mark"><Leaf /></div>
+          <p>拾页英语</p>
+          <strong>专注完成这一小步</strong>
+          <span>{run?.words.length || 0} 个词 · 今日目标 {run?.goal ?? "…"}</span>
+          <div className="lx-aside-rule" />
+          <small>听一听、想一想，再选择最确定的答案。</small>
+        </aside>
+        <div className="lx-stage">
         <small>
           <Leaf /> 拾页英语　{run?.words.length || 0} 词 · 每日新词目标{" "}
           {run?.goal ?? "…"}
@@ -426,7 +460,8 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
             )}
           </>
         )}
-        {note && <p role="status">{note}</p>}
+        {note && <p className="lx-note" role="status">{note}</p>}
+        </div>
       </main>
     </div>
   );

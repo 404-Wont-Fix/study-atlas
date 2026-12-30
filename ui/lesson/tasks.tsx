@@ -1,12 +1,18 @@
 import { useState, useEffect, useMemo } from "react";
 import { Volume2, Turtle } from "lucide-react";
-import { shuffle, type Word, type Step } from "./course";
+import { shuffle, type Word, type Step, type MatchEvidence } from "./course";
 import { playPart, speak, stop } from "./audio";
 export type Props = {
   step: Step;
   words: Word[];
   art: Record<string, string>;
-  submit: (actual: string, ok: boolean, help: boolean, answer: string) => void;
+  submit: (
+    actual: string,
+    ok: boolean,
+    help: boolean,
+    answer: string,
+    evidence?: MatchEvidence[],
+  ) => void;
 };
 function Picture({ svg }: { svg?: string }) {
   return svg ? (
@@ -104,22 +110,36 @@ function Match({ step, words, submit }: Props) {
     [pick, set] = useState(""),
     [done, save] = useState<string[]>([]),
     [miss, mark] = useState(false),
+    [evidence, addEvidence] = useState<MatchEvidence[]>([]),
     [help, hint] = useState(false),
     [msg, note] = useState("");
   const word = (id: string) => words.find((w) => w.id === id)!;
   function choose(id: string) {
-    if (word(id).meaning !== word(pick).meaning) {
+    const correct = word(id).meaning === word(pick).meaning;
+    const pair = word(id).word;
+    if (!correct) {
       mark(true);
+      addEvidence((old) => [...old, { id: pick, input: pair, ok: false }]);
       note("再听一次，试试另一个意思");
       return;
     }
     const used = id;
     const next = [...done, pick, "r" + used];
+    const nextEvidence = [
+      ...evidence,
+      {
+        id: pick,
+        input: pair,
+        ok: true,
+        retry: evidence.some((x) => x.id === pick && !x.ok),
+      },
+    ];
     save(next);
+    addEvidence(nextEvidence);
     set("");
     note("配对成功");
     if (next.length === group.length * 2)
-      submit("", !miss, help, "全部配对完成");
+      submit("", !miss, help, "全部配对完成", nextEvidence);
   }
   return (
     <>

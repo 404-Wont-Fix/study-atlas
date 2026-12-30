@@ -80,6 +80,18 @@ await call("ai/words", {
 });
 const { course, record, fromScene } = await import("../ui/lesson/course.ts");
 const { validateScenePlan } = await import("../backend/learning/scenes.js");
+const matchEvent = record(
+  { mode: "match", id: "cup" },
+  { id: "cup", word: "cup", meaning: "杯子", rev: 0, tries: 0 },
+  "cup",
+  true,
+  false,
+  1200,
+  "2026-12-30",
+);
+assert.equal(matchEvent.kind, "听音选词");
+assert.equal(matchEvent.ability, "audio_word");
+assert.equal(matchEvent.input, "cup");
 const plan = await call("study/plan");
 const sample = { ...plan, date: "2026-12-30" };
 const { words: deck, steps } = course(sample, { cup: "svg" });

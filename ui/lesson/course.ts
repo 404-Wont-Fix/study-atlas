@@ -50,6 +50,12 @@ export type Step = {
   line?: number;
   group?: string[];
 };
+export type MatchEvidence = {
+  id: string;
+  input: string;
+  ok: boolean;
+  retry?: boolean;
+};
 export type Scene = {
   nodes: { template: string; plugins: string[]; data: { word?: string } }[];
 };
@@ -203,7 +209,7 @@ export function record(
   ms: number,
   day: string,
 ) {
-  const kind = kinds[s.mode];
+  const kind = s.mode === "match" ? kinds.listen : kinds[s.mode];
   return {
     entryType: "word",
     id: w.id,
@@ -227,6 +233,7 @@ export function record(
     help,
     guess: false,
     retry: !!s.retry,
+    ability: s.mode === "match" ? "audio_word" : undefined,
     questionId: crypto.randomUUID(),
   };
 }
