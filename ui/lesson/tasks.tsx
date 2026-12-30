@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { Volume2, Turtle, Play } from "lucide-react";
+import { Volume2, Turtle, Play, Ear } from "lucide-react";
 import { shuffle, type Word, type Step, type MatchEvidence } from "./course";
 import { playPart, speak, stop } from "./audio";
 export type Props = {
@@ -27,17 +27,20 @@ function Picture({ svg }: { svg?: string }) {
 function Voice({ text }: { text: string }) {
   const [error, set] = useState(false);
   return (
-    <div className="lx-row">
+    <div className="lx-voice">
       <button
-        aria-label="朗读"
+        className="lx-voice-btn"
         onClick={() => speak(text, 0.93, () => set(true))}
       >
         <Volume2 /> 朗读
       </button>
-      <button onClick={() => speak(text, 0.64, () => set(true))}>
+      <button
+        className="lx-voice-btn"
+        onClick={() => speak(text, 0.64, () => set(true))}
+      >
         <Turtle /> 慢速
       </button>
-      {error && <small>设备无法朗读，可查看提示</small>}
+      {error && <small className="lx-voice-err">设备无法朗读，可查看提示</small>}
     </div>
   );
 }
@@ -51,11 +54,18 @@ function Wave() {
     </span>
   );
 }
-function AudioCard({ text }: { text: string }) {
+function AudioCard({
+  text,
+  caption,
+}: {
+  text: string;
+  caption?: string;
+}) {
   return (
     <div className="lx-audio-card">
       <Wave />
       <Voice text={text} />
+      {caption && <small className="lx-audio-caption">{caption}</small>}
     </div>
   );
 }
@@ -115,7 +125,7 @@ function Learn({ step, words, art, submit, next }: Props) {
             <span className="lx-bigword">{w.word}</span>
           )}
         </div>
-        <h1 className="lx-word">
+        <h2 className="lx-word">
           {at >= 0 ? (
             <>
               {w.word.slice(0, at)}
@@ -125,7 +135,7 @@ function Learn({ step, words, art, submit, next }: Props) {
           ) : (
             w.word
           )}
-        </h1>
+        </h2>
         <p className="lx-sub">
           {ipa && <span>{ipa}</span>}
           {ipa && <span> · </span>}
@@ -134,7 +144,7 @@ function Learn({ step, words, art, submit, next }: Props) {
       </div>
       <div className="lx-learn-side">
         <div className="lx-row lx-between">
-          <span className="lx-tag">逐音点读</span>
+          <span className="lx-side-title">逐音点读</span>
           {units.length > 0 && (
             <span className="lx-chip">
               {active >= 0 ? `第 ${active + 1} 个音` : "逐音"}
@@ -159,26 +169,33 @@ function Learn({ step, words, art, submit, next }: Props) {
         ) : (
           <p className="lx-hint">该词暂无拆分录音，先听整词。</p>
         )}
-        {units.length > 0 && (
-          <button className="lx-wide" onClick={() => play(0, true)}>
-            <Play /> 拆开听
-          </button>
+        {units.length > 0 && active >= 0 && !error && (
+          <p className="lx-playing">
+            <Volume2 /> 正在听第 {active + 1} 个音
+          </p>
         )}
-        <button
-          className="lx-wide"
-          onClick={() => {
-            set(-1);
-            speak(w.word);
-          }}
-        >
-          <Volume2 /> 听完整单词
-        </button>
+        <div className="lx-row lx-two">
+          {units.length > 0 && (
+            <button className="lx-outline" onClick={() => play(0, true)}>
+              <Play /> 拆开听
+            </button>
+          )}
+          <button
+            className="lx-outline"
+            onClick={() => {
+              set(-1);
+              speak(w.word);
+            }}
+          >
+            <Volume2 /> 听整词
+          </button>
+        </div>
         {error && <small>该音暂缺独立录音，请听整词</small>}
         <div className="lx-hint">点字母块单独听。播放时左边同步标出位置。</div>
         <div className="lx-learn-foot">
           <small>{next ? `下一步 ${next}` : "继续下一题"}</small>
           <button className="lx-go" onClick={() => submit("", true, false, "")}>
-            开始练习
+            {units.length > 0 ? "去试一试 →" : "记住了，继续 →"}
           </button>
         </div>
       </div>
@@ -195,6 +212,7 @@ function Match({ step, words, submit }: Props) {
     [help, hint] = useState(false),
     [msg, note] = useState("");
   const word = (id: string) => words.find((w) => w.id === id)!;
+  const pairs = done.filter((d) => !d.startsWith("r")).length;
   function choose(id: string) {
     const correct = word(id).meaning === word(pick).meaning;
     const pair = word(id).word;
@@ -222,43 +240,99 @@ function Match({ step, words, submit }: Props) {
     if (next.length === group.length * 2)
       submit("", !miss, help, "全部配对完成", nextEvidence);
   }
+  const current = pick || group[0];
   return (
-    <>
-      <h2>先听左边，再选中文</h2>
-      <div className="lx-grid">
-        {[group, right].map((col, i) => (
-          <div key={i}>
-            {col.map((id, n) => (
-              <button
-                key={id}
-                disabled={done.includes(i ? "r" + id : id) || (!!i && !pick)}
-                aria-pressed={!i && pick === id}
-                onClick={() =>
-                  i
-                    ? choose(id)
-                    : (set(id),
-                      speak(word(id).word, 0.92, () =>
-                        note("朗读不可用，请显示英文"),
-                      ))
-                }
-              >
-                {i ? (
-                  word(id).meaning
-                ) : help || done.includes(id) ? (
-                  word(id).word
-                ) : (
-                  <>
-                    <Volume2 /> 音频 {n + 1}
-                  </>
-                )}
-              </button>
-            ))}
-          </div>
-        ))}
+    <div className="lx-match">
+      <div className="lx-audio-card lx-match-hero">
+        <Wave />
+        <Voice text={word(current).word} />
+        <small className="lx-audio-caption">Listen carefully.</small>
       </div>
-      <small role="status">{msg}</small>
-      <button onClick={() => hint(true)}>显示英文</button>
-    </>
+      <div className="lx-match-board">
+        <div className="lx-match-heads">
+          <span>听发音</span>
+          <span>选意思</span>
+        </div>
+        <div className="lx-match-grid">
+          {[group, right].map((col, i) => (
+            <div key={i} className="lx-match-col">
+              {col.map((id) => {
+                const matched = done.includes(i ? "r" + id : id);
+                return (
+                  <button
+                    key={id}
+                    className={
+                      "lx-match-item" + (matched ? " lx-match-done" : "")
+                    }
+                    disabled={matched}
+                    aria-pressed={!i && pick === id}
+                    onClick={() =>
+                      i
+                        ? pick
+                          ? choose(id)
+                          : note("先点左边的发音")
+                        : (set(id),
+                          speak(word(id).word, 0.92, () =>
+                            note("朗读不可用，请显示英文"),
+                          ))
+                    }
+                  >
+                    {i ? (
+                      <>
+                        {word(id).meaning}
+                        {matched && <span className="lx-tick">✓</span>}
+                      </>
+                    ) : help || matched ? (
+                      <>
+                        {word(id).word}
+                        {matched && <span className="lx-tick">✓</span>}
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 /> <Wave />
+                      </>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="lx-match-side">
+        <div className="lx-match-side-head">
+          <Ear /> 配对进度
+        </div>
+        <p className="lx-match-count">
+          {pairs} / {group.length}
+        </p>
+        <div className="lx-match-bar">
+          <i style={{ width: (pairs / group.length) * 100 + "%" }} />
+        </div>
+        <p className="lx-match-now">
+          {pick ? `正在听第 ${group.indexOf(pick) + 1} 个声音` : "点左边的发音开始"}
+        </p>
+        <Voice text={word(current).word} />
+        <small className="lx-audio-caption">可以重听。配好的卡片留在原位。</small>
+        {!help && (
+          <button className="lx-outline lx-wide" onClick={() => hint(true)}>
+            显示英文
+          </button>
+        )}
+        <button className="lx-outline lx-wide">现在不方便听 🔊</button>
+      </div>
+      <div className="lx-match-mobile">
+        {!help && (
+          <button className="lx-outline" onClick={() => hint(true)}>
+            显示英文
+          </button>
+        )}
+        <button className="lx-outline">现在不方便听 🔊</button>
+      </div>
+      <small role="status" className="lx-match-msg">
+        {msg || "点同一个声音可以再听一次"}
+      </small>
+    </div>
   );
 }
 function Dialogue({ step, art, submit }: Props) {
@@ -275,9 +349,8 @@ function Dialogue({ step, art, submit }: Props) {
       [line, story],
     );
   return (
-    <>
-      <h2>{story.title}</h2>
-      <p>{story.intro}</p>
+    <div className="lx-story">
+      <p className="lx-story-intro">{story.intro}</p>
       {story.lines.slice(0, n + 1).map((l, i) => (
         <div className="lx-line" key={i}>
           <Picture svg={art[l.who === "A" ? "cat" : "guest"]} />
@@ -367,7 +440,7 @@ function Dialogue({ step, art, submit }: Props) {
             查看中文
           </button>
           <button className="lx-go" onClick={() => submit("", true, help, "")}>
-            下一句
+            继续
           </button>
         </>
       ) : (
@@ -390,7 +463,7 @@ function Dialogue({ step, art, submit }: Props) {
           ))}
         </>
       )}
-    </>
+    </div>
   );
 }
 function Question({ step, words, art, submit, locked }: Props) {
@@ -400,7 +473,7 @@ function Question({ step, words, art, submit, locked }: Props) {
     [value, set] = useState(""),
     [picked, setPicked] = useState<number | null>(null);
   const zh = ["image", "meaning", "audioMeaning", "context"].includes(m);
-  const audioMode = ["listen", "audioMeaning", "dictation"].includes(m);
+  const audioMode = ["listen", "audioMeaning"].includes(m);
   const answer =
     m === "gap"
       ? w.word[0]
@@ -440,44 +513,24 @@ function Question({ step, words, art, submit, locked }: Props) {
   const long = choices.some(
     (c) => c.text.length > 9 || /[，。？！,.?!]/.test(c.text),
   );
-  const title =
-    m === "image"
-      ? "选择对应的图片"
-      : m === "picture"
-        ? "看图片，选单词"
-        : m === "listen"
-          ? "听一听，选单词"
-          : m === "audioMeaning"
-            ? "听一听，选意思"
-            : m === "meaning"
-              ? "选择正确的意思"
-              : m === "reverse"
-                ? "选出对应的英文"
-                : m === "gap"
-                  ? "补上缺少的字母"
-                  : m === "sound"
-                    ? "这个字母发什么音？"
-                    : m === "context"
-                      ? "理解句中的词"
-                      : m === "recall"
-                        ? "回想这个词"
-                        : m === "dictation"
-                          ? "写出听到的单词"
-                          : "";
   const head =
     m === "image" || m === "meaning"
       ? w.word
-      : m === "reverse"
+      : m === "picture"
         ? w.meaning
-        : m === "gap"
-          ? "＿" + w.word.slice(1)
-          : m === "recall"
-            ? w.meaning
-            : "";
+        : m === "reverse"
+          ? w.meaning
+          : m === "gap"
+            ? "＿" + w.word.slice(1)
+            : m === "recall"
+              ? w.meaning
+              : "";
   const sentence = m === "context" ? w.verifiedContext!.sentence : "";
   const showVoice = [
     "image",
     "meaning",
+    "reverse",
+    "picture",
     "listen",
     "audioMeaning",
     "gap",
@@ -504,7 +557,7 @@ function Question({ step, words, art, submit, locked }: Props) {
   const hintRow = (
     <>
       {help ? (
-        <small>
+        <small className="lx-help-shown">
           {w.word} · {w.meaning}
         </small>
       ) : (
@@ -533,36 +586,41 @@ function Question({ step, words, art, submit, locked }: Props) {
       .filter(Boolean)
       .join(" ");
   };
-  return (
-    <>
-      {title && <h1 className="lx-title">{title}</h1>}
-      {m === "gap" ? (
-        <div className="lx-gap-card">
-          <AudioCard text={w.word} />
-          <div className="lx-slot">
-            <span className="lx-blank">＿</span>
-            <b>{w.word.slice(1)}</b>
-            <small>空位可以放下一组字母</small>
-          </div>
-        </div>
-      ) : audioMode ? (
+  const prompt =
+    m === "gap" ? (
+      <div className="lx-prompt-card">
         <AudioCard text={w.word} />
-      ) : m === "sound" ? (
-        <>
-          <h2 className="lx-word">
-            <u>{w.word[0]}</u>
-            {w.word.slice(1)}
-          </h2>
-          <Voice text={w.word} />
-        </>
-      ) : (
-        <>
-          {head && <h2 className="lx-word">{head}</h2>}
-          {sentence && <p>{sentence}</p>}
-          {mainPicture && <Picture svg={mainPicture} />}
-          {showVoice && <Voice text={m === "context" ? sentence : w.word} />}
-        </>
-      )}
+        <div className="lx-slot">
+          <span className="lx-blank">＿</span>
+          <b>{w.word.slice(1)}</b>
+        </div>
+        <small className="lx-slot-hint">空位可以放下一组字母</small>
+      </div>
+    ) : audioMode ? (
+      <AudioCard text={w.word} caption="再听几次也可以" />
+    ) : m === "sound" ? (
+      <div className="lx-prompt-card">
+        <h2 className="lx-word">
+          <u>{w.word[0]}</u>
+          {w.word.slice(1)}
+        </h2>
+        <Voice text={w.word} />
+      </div>
+    ) : (
+      <div className="lx-prompt-card">
+        {head && <h2 className="lx-word">{head}</h2>}
+        {sentence && <p className="lx-sentence-text">{sentence}</p>}
+        {mainPicture && (
+          <div className="lx-pic-main">
+            <Picture svg={mainPicture} />
+          </div>
+        )}
+        {showVoice && <Voice text={m === "context" ? sentence : w.word} />}
+      </div>
+    );
+  return (
+    <div className={"lx-q lx-q-" + m}>
+      {prompt}
       {typing ? (
         <form
           onSubmit={(e) => {
@@ -585,6 +643,7 @@ function Question({ step, words, art, submit, locked }: Props) {
               检查
             </button>
           )}
+          {!locked && <div className="lx-row">{hintRow}</div>}
         </form>
       ) : (
         <>
@@ -608,7 +667,11 @@ function Question({ step, words, art, submit, locked }: Props) {
           ) : (
             <div
               className={
-                m === "gap" ? "lx-letters" : long ? "lx-stack" : "lx-grid"
+                m === "gap"
+                  ? "lx-letters"
+                  : long || m === "meaning" || m === "reverse"
+                    ? "lx-stack"
+                    : "lx-grid"
               }
             >
               {choices.map((c, i) => (
@@ -624,7 +687,12 @@ function Question({ step, words, art, submit, locked }: Props) {
               ))}
             </div>
           )}
-          {!locked && <div className="lx-row">{hintRow}</div>}
+          {!locked && <div className="lx-opt-foot">{hintRow}</div>}
+          {audioMode && !locked && (
+            <button className="lx-wide lx-outline">
+              现在不方便听 🔊
+            </button>
+          )}
           {!locked && (
             <button
               className="lx-go"
@@ -638,8 +706,7 @@ function Question({ step, words, art, submit, locked }: Props) {
           )}
         </>
       )}
-      {typing && !locked && <div className="lx-row">{hintRow}</div>}
-    </>
+    </div>
   );
 }
 export const plugins = {

@@ -92,6 +92,22 @@ export const labels: Record<Mode, string> = {
   match: "听音配对",
   story: "互动故事",
 };
+export const titles: Record<Mode, string> = {
+  learn: "认识这个词",
+  image: "选择对应的图片",
+  picture: "看图片，选单词",
+  meaning: "选一个意思",
+  reverse: "选出对应的英文",
+  listen: "你听到了哪个单词？",
+  audioMeaning: "你听到了哪个意思？",
+  gap: "补上缺少的字母",
+  recall: "回想这个词",
+  dictation: "写出听到的单词",
+  context: "理解句中的词",
+  sound: "这个字母发什么音？",
+  match: "先听左边，再选中文",
+  story: "互动故事",
+};
 const modes: Record<string, Mode> = {
   meaning_en_zh: "meaning",
   meaning_zh_en: "reverse",

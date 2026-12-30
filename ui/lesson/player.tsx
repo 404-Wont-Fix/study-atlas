@@ -1,10 +1,22 @@
 import { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
-import { X, CheckCircle, RefreshCw, Volume2 } from "lucide-react";
+import {
+  X,
+  CheckCircle,
+  RefreshCw,
+  Volume2,
+  BookOpen,
+  Ear,
+  AudioLines,
+  PenLine,
+  MessageCircle,
+  Trophy,
+} from "lucide-react";
 import {
   course,
   fromScene,
   labels,
+  titles,
   record,
   type Word,
   type Step,
@@ -47,6 +59,22 @@ type Manifest = {
 };
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "请检查网络后重试";
+const modeIcon: Record<string, typeof BookOpen> = {
+  learn: BookOpen,
+  image: BookOpen,
+  picture: BookOpen,
+  meaning: BookOpen,
+  reverse: BookOpen,
+  listen: Ear,
+  audioMeaning: Ear,
+  match: Ear,
+  gap: PenLine,
+  recall: PenLine,
+  dictation: PenLine,
+  context: BookOpen,
+  sound: AudioLines,
+  story: MessageCircle,
+};
 export function openLesson() {
   if (document.getElementById("atlas-native-lesson")) return;
   const dialog = document.createElement("dialog");
@@ -378,10 +406,29 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
           )
         ) : !s ? (
           <>
-            <h1>本轮完成</h1>
-            <h2>
-              首次独立答对 {run.correct} / {run.total}
-            </h2>
+            <div className="lx-settle-card">
+              <span className={"lx-settle-sync " + (saved ? "on" : "off")}>
+                {saved ? "已同步" : "待同步"}
+              </span>
+              <span className="lx-settle-trophy" aria-hidden="true">
+                <Trophy />
+              </span>
+              <h1>这组练完了！</h1>
+              <p className="lx-settle-score">
+                {run.correct} / {run.total}
+              </p>
+              <p className="lx-settle-cap">首次独立答对</p>
+              <div className="lx-settle-rows">
+                <div>
+                  <span>错题回练</span>
+                  <b>{run.events.filter((e) => e.retry).length} 题</b>
+                </div>
+                <div>
+                  <span>本轮连对</span>
+                  <b>{run.combo} 题</b>
+                </div>
+              </div>
+            </div>
             {!saved && !busy && (
               <button onClick={() => sync(run)}>
                 <RefreshCw /> 重试同步
@@ -426,11 +473,18 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
           <>
             <div className="lx-meta">
               <span className="lx-tag">
+                {(() => {
+                  const Icon = modeIcon[s.mode] || BookOpen;
+                  return <Icon />;
+                })()}
                 {s.retry ? "错题回练 · " : ""}
                 {labels[s.mode]}
               </span>
-              <span>连对 {run.combo}</span>
+              <span className="lx-combo">连对 {run.combo}</span>
             </div>
+            <h1 className="lx-title">
+              {s.mode === "story" && s.story ? s.story.title : titles[s.mode]}
+            </h1>
             <Task
               key={run.index}
               step={s}
