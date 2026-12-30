@@ -1,0 +1,428 @@
+import { useState, useEffect, useMemo } from "react";
+import { Volume2, Turtle } from "lucide-react";
+import { shuffle, type Word, type Step } from "./course";
+import { playPart, speak, stop } from "./audio";
+export type Props = {
+  step: Step;
+  words: Word[];
+  art: Record<string, string>;
+  submit: (actual: string, ok: boolean, help: boolean, answer: string) => void;
+};
+function Picture({ svg }: { svg?: string }) {
+  return svg ? (
+    <img
+      alt=""
+      src={"data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg)}
+    />
+  ) : null;
+}
+function Voice({ text }: { text: string }) {
+  const [error, set] = useState(false);
+  return (
+    <div className="lx-row">
+      <button
+        aria-label="朗读"
+        onClick={() => speak(text, 0.93, () => set(true))}
+      >
+        <Volume2 /> 朗读
+      </button>
+      <button onClick={() => speak(text, 0.64, () => set(true))}>
+        <Turtle /> 慢速
+      </button>
+      {error && <small>设备无法朗读，可查看提示</small>}
+    </div>
+  );
+}
+const parts: Record<string, string[][]> = {
+  cat: [
+    ["c", "k"],
+    ["a", "æ"],
+    ["t", "t"],
+  ],
+  cup: [
+    ["c", "k"],
+    ["u", "ʌ"],
+    ["p", "p"],
+  ],
+};
+function Learn({ step, words, art, submit }: Props) {
+  const w = words.find((x) => x.id === step.id)!,
+    key = w.word.toLowerCase(),
+    units = w.info?.parts?.length ? w.info.parts : parts[key] || [];
+  const [active, set] = useState(-1),
+    [error, warn] = useState(false);
+  function play(i: number, all = false) {
+    set(i);
+    warn(false);
+    playPart(
+      units[i][1],
+      () => {
+        if (all && i + 1 < units.length) play(i + 1, true);
+        else {
+          set(-1);
+          if (all) speak(w.word);
+        }
+      },
+      () => {
+        set(-1);
+        warn(true);
+      },
+    );
+  }
+  return (
+    <>
+      <Picture svg={art[key]} />
+      <h1>{w.word}</h1>
+      <h2>{w.meaning}</h2>
+      <Voice text={w.word} />
+      {units.length > 0 && (
+        <>
+          <div className="lx-row">
+            {units.map(([g, s], i) => (
+              <button
+                key={i}
+                aria-pressed={i === active}
+                onClick={() => play(i)}
+              >
+                {g} · {s}
+              </button>
+            ))}
+            <button onClick={() => play(0, true)}>逐音拼读</button>
+          </div>
+          {error && <small>该音暂缺独立录音，请听整词</small>}
+        </>
+      )}
+      <button className="lx-go" onClick={() => submit("", true, false, "")}>
+        记住了，继续
+      </button>
+    </>
+  );
+}
+function Match({ step, words, submit }: Props) {
+  const group = step.group!,
+    right = useMemo(() => shuffle(group), [group]),
+    [pick, set] = useState(""),
+    [done, save] = useState<string[]>([]),
+    [miss, mark] = useState(false),
+    [help, hint] = useState(false),
+    [msg, note] = useState("");
+  const word = (id: string) => words.find((w) => w.id === id)!;
+  function choose(id: string) {
+    if (word(id).meaning !== word(pick).meaning) {
+      mark(true);
+      note("再听一次，试试另一个意思");
+      return;
+    }
+    const used = id;
+    const next = [...done, pick, "r" + used];
+    save(next);
+    set("");
+    note("配对成功");
+    if (next.length === group.length * 2)
+      submit("", !miss, help, "全部配对完成");
+  }
+  return (
+    <>
+      <h2>先听左边，再选中文</h2>
+      <div className="lx-grid">
+        {[group, right].map((col, i) => (
+          <div key={i}>
+            {col.map((id, n) => (
+              <button
+                key={id}
+                disabled={done.includes(i ? "r" + id : id) || (!!i && !pick)}
+                aria-pressed={!i && pick === id}
+                onClick={() =>
+                  i
+                    ? choose(id)
+                    : (set(id),
+                      speak(word(id).word, 0.92, () =>
+                        note("朗读不可用，请显示英文"),
+                      ))
+                }
+              >
+                {i ? (
+                  word(id).meaning
+                ) : help || done.includes(id) ? (
+                  word(id).word
+                ) : (
+                  <>
+                    <Volume2 /> 音频 {n + 1}
+                  </>
+                )}
+              </button>
+            ))}
+          </div>
+        ))}
+      </div>
+      <small role="status">{msg}</small>
+      <button onClick={() => hint(true)}>显示英文</button>
+    </>
+  );
+}
+function Dialogue({ step, art, submit }: Props) {
+  const story = step.story!,
+    n = step.line!,
+    line = story.lines[n],
+    tiles = line?.mode === "tiles";
+  const [chosen, set] = useState<number[]>([]),
+    [hint, show] = useState(""),
+    [help, mark] = useState(false);
+  const tokens = line?.say.match(/[a-z]+/gi) || [],
+    options = useMemo(
+      () => shuffle(line ? tokens : story.options),
+      [line, story],
+    );
+  return (
+    <>
+      <h2>{story.title}</h2>
+      <p>{story.intro}</p>
+      {story.lines.slice(0, n + 1).map((l, i) => (
+        <div className="lx-line" key={i}>
+          <Picture svg={art[l.who === "A" ? "cat" : "guest"]} />
+          <div>
+            <button aria-label="朗读整句" onClick={() => speak(l.say)}>
+              <Volume2 />
+            </button>
+            {i === n && tiles
+              ? "听音后排列词块"
+              : l.say.split(/([a-z]+)/i).map((t, j) =>
+                  /[a-z]/i.test(t) ? (
+                    <button
+                      className="lx-word"
+                      key={j}
+                      onClick={() => {
+                        speak(t);
+                        show(t + " · " + story.gloss[t.toLowerCase()]);
+                        mark(true);
+                      }}
+                    >
+                      {t}
+                    </button>
+                  ) : (
+                    t
+                  ),
+                )}
+          </div>
+          <Picture svg={art[l.prop]} />
+        </div>
+      ))}
+      <small>{hint}</small>
+      {tiles ? (
+        <>
+          <div className="lx-row">
+            {chosen.map((id, i) => (
+              <button
+                key={id}
+                onClick={() => set(chosen.filter((_, j) => i !== j))}
+              >
+                {options[id]}
+              </button>
+            ))}
+          </div>
+          <div className="lx-row">
+            {options.map((t, i) => (
+              <button
+                key={i}
+                disabled={chosen.includes(i)}
+                onClick={() => set([...chosen, i])}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={() => {
+              show(line.say);
+              mark(true);
+            }}
+          >
+            显示英文
+          </button>
+          <button
+            className="lx-go"
+            disabled={!chosen.length}
+            onClick={() => {
+              const text = chosen.map((i) => options[i]).join(" ");
+              submit(
+                text,
+                text.toLowerCase() === tokens.join(" ").toLowerCase(),
+                help,
+                line.say + " · " + line.zh,
+              );
+            }}
+          >
+            检查
+          </button>
+        </>
+      ) : line ? (
+        <>
+          <button
+            onClick={() => {
+              show(line.zh);
+              mark(true);
+            }}
+          >
+            查看中文
+          </button>
+          <button className="lx-go" onClick={() => submit("", true, help, "")}>
+            下一句
+          </button>
+        </>
+      ) : (
+        <>
+          <h3>{story.ask}</h3>
+          {options.map((t) => (
+            <button
+              key={t}
+              onClick={() =>
+                submit(
+                  t,
+                  t === story.options[0],
+                  help,
+                  story.options[0] + " · " + story.why,
+                )
+              }
+            >
+              {t}
+            </button>
+          ))}
+        </>
+      )}
+    </>
+  );
+}
+function Question({ step, words, art, submit }: Props) {
+  const w = words.find((x) => x.id === step.id)!,
+    m = step.mode,
+    [help, hint] = useState(false),
+    [value, set] = useState("");
+  const audio = ["listen", "dictation", "audioMeaning", "gap"].includes(m),
+    zh = ["image", "meaning", "audioMeaning", "context"].includes(m);
+  const answer =
+    m === "gap"
+      ? w.word[0]
+      : m === "sound"
+        ? w.info!.parts![0][1]
+        : zh
+          ? w.meaning
+          : w.word;
+  const choices = useMemo(() => {
+    const pool =
+      m === "gap"
+        ? ["b", "m", "t", "c", "p"]
+        : m === "sound"
+          ? ["k", "s", "p", "t"].map((x) =>
+              answer.startsWith("/") ? "/" + x + "/" : x,
+            )
+          : words
+              .filter(
+                (x) =>
+                  x.id !== w.id &&
+                  x.word.toLowerCase() !== w.word.toLowerCase() &&
+                  x.meaning !== w.meaning,
+              )
+              .map((x) => (zh ? x.meaning : x.word));
+    return shuffle([
+      answer,
+      ...shuffle(
+        [...new Set(pool)].filter(
+          (x) => x.toLowerCase() !== answer.toLowerCase(),
+        ),
+      ).slice(0, 3),
+    ]);
+  }, [w, m, words, answer, zh]);
+  const typing = m === "recall" || m === "dictation" || choices.length === 1;
+  const prompt =
+    m === "context"
+      ? w.verifiedContext!.sentence
+      : m === "gap"
+        ? "＿" + w.word.slice(1)
+        : m === "sound"
+          ? w.word + " · " + w.info!.parts![0][0] + " 发什么音？"
+          : audio
+            ? "听一听，写下或选出答案"
+            : zh
+              ? w.word
+              : w.meaning;
+  function check(t: string) {
+    submit(
+      t,
+      t.trim().toLowerCase() === answer.toLowerCase(),
+      help,
+      w.word + " · " + w.meaning + (m === "sound" ? " · " + answer : ""),
+    );
+  }
+  return (
+    <>
+      <h2>{prompt}</h2>
+      {(audio || zh || m === "sound") && (
+        <Voice text={m === "context" ? prompt : w.word} />
+      )}
+      {typing ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            check(value);
+          }}
+        >
+          <input
+            aria-label="答案"
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            placeholder={zh ? "输入中文释义" : "输入英文"}
+            value={value}
+            onChange={(e) => set(e.target.value)}
+          />
+          <button className="lx-go" disabled={!value.trim()}>
+            检查
+          </button>
+        </form>
+      ) : (
+        <div className="lx-grid">
+          {choices.map((t) => (
+            <button key={t} onClick={() => check(t)}>
+              {m === "image" && (
+                <Picture
+                  svg={
+                    art[words.find((x) => x.meaning === t)!.word.toLowerCase()]
+                  }
+                />
+              )}{" "}
+              {t}
+            </button>
+          ))}
+        </div>
+      )}
+      {help ? (
+        <p>
+          {w.word} · {w.meaning}
+        </p>
+      ) : (
+        <button onClick={() => hint(true)}>需要提示</button>
+      )}
+      <button onClick={() => check("")}>暂时不会</button>
+    </>
+  );
+}
+export const plugins = {
+  learn: Learn,
+  match: Match,
+  story: Dialogue,
+  image: Question,
+  meaning: Question,
+  reverse: Question,
+  listen: Question,
+  audioMeaning: Question,
+  gap: Question,
+  recall: Question,
+  dictation: Question,
+  context: Question,
+  sound: Question,
+};
+export function Task(props: Props) {
+  useEffect(() => () => stop(), []);
+  const Plugin = plugins[props.step.mode];
+  return <Plugin {...props} />;
+}

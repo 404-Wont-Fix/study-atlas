@@ -115,25 +115,35 @@ export default {
     if(path==='ai-service/config'&&post&&!isAI){      try{return reply({ok:true,config:await updateAIConfig({db,env,data})})}
       catch(e){check(false,e.message,e.status||400)}
     }
+    async function activeLessonCatalog(){
+      const exists=await first("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lesson_catalog'")
+      const rows=exists?await all('SELECT id,kind,enabled FROM lesson_catalog'):[]
+      const enabled=(kind,id)=>!rows.some(row=>row.kind===kind&&row.id===id&&!row.enabled)
+      const plugins=pluginManifest().filter(x=>enabled('plugin',x.id))
+      const templates=sceneManifest().filter(x=>enabled('scene',x.id)).map(x=>({...x,plugins:x.plugins.filter(id=>enabled('plugin',id))}))
+      return {templates,plugins}
+    }
     if(path==='ai-service/task'&&post&&!isAI){
       try{
         const started=Date.now();
         let taskInput=data.input;
+        if(data.task==='story'){
+          const {templates,plugins}=await activeLessonCatalog()
+          if(!templates.some(x=>x.id==='story-node')||!['talk','tiles'].every(id=>plugins.some(x=>x.id===id)))
+            return reply({result:null,reason:'故事或词块插件已停用'})
+        }
         if(data.task==='scene'){
-          const exists=await first("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lesson_catalog'");
-          let templates=sceneManifest(),plugins=pluginManifest();
-          if(exists){
-            const rows=await all("SELECT id,kind,version,label,definition FROM lesson_catalog WHERE enabled=1");
-            const configuredTemplates=rows.filter(x=>x.kind==='scene').map(x=>({id:x.id,version:x.version,label:x.label,...json(x.definition,{})}));
-            const configuredPlugins=rows.filter(x=>x.kind==='plugin').map(x=>({id:x.id,version:x.version,label:x.label,...json(x.definition,{})}));
-            if(configuredTemplates.length)templates=configuredTemplates;
-            if(configuredPlugins.length)plugins=configuredPlugins;
-          }
+          const catalog=await activeLessonCatalog()
+          const supports=(kind,id)=>!Array.isArray(data.input?.[kind])||data.input[kind].some(x=>x?.id===id)
+          const plugins=catalog.plugins.filter(x=>supports('plugins',x.id))
+          const templates=catalog.templates.filter(x=>supports('templates',x.id)).map(x=>({...x,plugins:x.plugins.filter(id=>plugins.some(p=>p.id===id))})).filter(x=>x.plugins.length)
+          if(!templates.length)return reply({result:null,reason:'无可用练习模板'})
           const requestedWords=Array.isArray(data.input?.words)?data.input.words.slice(0,20):[];
           const requestedAssets=Array.isArray(data.input?.assets)?data.input.assets.slice(0,64):[];
           const words=requestedWords.length?await all('SELECT word,meaning FROM word_book WHERE lower(word) IN(SELECT lower(value->>\'word\') FROM json_each(?))',JSON.stringify(requestedWords)):[];
-          const assets=requestedAssets.length?await all('SELECT asset,svg FROM lesson_svg WHERE asset IN(SELECT value->>\'asset\' FROM json_each(?)) AND length(svg)<50000',JSON.stringify(requestedAssets)):[];
-          taskInput={words:words.map(x=>({word:x.word,zh:x.meaning})),templates,plugins,assets};
+          const ids=requestedAssets.map(x=>typeof x==='string'?x:x?.asset)
+          const assets=ids.length&&await first("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lesson_svg'")?await all('SELECT asset FROM lesson_svg WHERE asset IN(SELECT value FROM json_each(?))',JSON.stringify(ids)):[]
+          taskInput={words:words.map(x=>({word:x.word,zh:x.meaning,miss:requestedWords.some(w=>w.word.toLowerCase()===x.word.toLowerCase()&&w.miss)})),templates,plugins,assets}
         }
         const result=await runAITask({db,env,task:data.task,input:taskInput,requestId:data.requestId});
         emit(env,result.degraded?'ai_degraded':result.cached?'ai_cache':'ai');emitAI(env,{task:data.task,model:result.model||'',outcome:result.degraded?'degraded':result.cached?'cached':'ok',ms:Date.now()-started});return reply(result)
@@ -415,7 +425,7 @@ export default {
       const achievements=[
         {id:'first-step',label:'第一步',description:'完成第一次有效练习',unlocked:Number(stats?.n)>0},
         {id:'ten-words',label:'十词启程',description:'练习过 10 个不同单词',unlocked:Number(stats?.words)>=10},
-        {id:'seven-days',label:'连续一周',description:'累计学习 7 个不同日期',unlocked:Number(stats?.days)>=7},
+        {id:'seven-days',label:'连续一周',description:'连续学习 7 天',unlocked:Number(streak?.best_days)>=7},
         {id:'hundred-answers',label:'百题磨练',description:'完成 100 次练习',unlocked:Number(stats?.n)>=100},
         {id:'independent-ten',label:'独立回忆',description:'独立答对 10 次',unlocked:Number(stats?.solo)>=10},
       ]
@@ -430,7 +440,8 @@ export default {
       const already=await first('SELECT 1 FROM learning_rewards WHERE day=? AND kind=? AND source=?',day,'study_day',source)
       if(already)return reply({ok:true,currentDays:Number(previous?.current_days)||0,bestDays:Number(previous?.best_days)||0,totalDays:Number(previous?.total_days)||0,xp:Number(previous?.xp)||0,duplicate:true})
       const last=previous?.last_day||''
-      const gap=last?Math.round((Date.parse(day)-Date.parse(last))/86400000):0
+      const gap=last?Math.round((Date.parse(day)-Date.parse(last))/86400000):null
+      check(realDay(day)&&day<=current&&(!last||day>=last),'签到日期无效',409)
       const currentDays=gap===1?Number(previous.current_days||0)+1:gap===0?Number(previous.current_days||0):1
       const xp=Math.max(0,Number(previous?.xp)||0)+10
       await db.batch([
@@ -459,7 +470,10 @@ export default {
     if(path==='lesson/catalog'&&!post){
       const exists=await first("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lesson_catalog'")
       if(!exists)return reply({rows:[],templates:sceneManifest(),plugins:pluginManifest()})
-      const rows=await all('SELECT * FROM lesson_catalog WHERE enabled=1 ORDER BY kind,id')
+      const rows=await all('SELECT * FROM lesson_catalog ORDER BY kind,id')
+      for(const [kind,items] of [['scene',sceneManifest()],['plugin',pluginManifest()]])for(const {id,label,version,...definition} of items){
+        if(!rows.some(x=>x.id===id))rows.push({kind,id,label,version,enabled:1,definition:JSON.stringify(definition)})
+      }
       return reply({rows:rows.map(x=>({...x,definition:json(x.definition,{})})),templates:sceneManifest(),plugins:pluginManifest()})
     }
     if(path==='lesson/catalog'&&post&&!isAI){
@@ -474,15 +488,7 @@ export default {
       await db.batch(list.map(item=>stmt('INSERT INTO lesson_catalog(id,kind,version,label,definition,enabled) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET kind=excluded.kind,version=excluded.version,label=excluded.label,definition=excluded.definition,enabled=excluded.enabled,updated=CURRENT_TIMESTAMP',item.id,item.kind,item.version,item.label,JSON.stringify(item.definition),item.enabled===false?0:1)))
       return reply({ok:true})
     }
-    if(path==='lesson/scenes'&&!post){
-      const exists=await first("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lesson_catalog'")
-      if(!exists)return reply({templates:sceneManifest(),plugins:pluginManifest()})
-      const rows=await all("SELECT id,kind,version,label,definition FROM lesson_catalog WHERE enabled=1 ORDER BY kind,id")
-      const builtTemplates=sceneManifest(),builtPlugins=pluginManifest()
-      const templates=rows.filter(x=>x.kind==='scene').map(x=>({id:x.id,version:x.version,label:x.label,...json(x.definition,{})}))
-      const plugins=rows.filter(x=>x.kind==='plugin').map(x=>({id:x.id,version:x.version,label:x.label,...json(x.definition,{})}))
-      return reply({templates:templates.length?templates:builtTemplates,plugins:plugins.length?plugins:builtPlugins})
-    }
+    if(path==='lesson/scenes'&&!post)return reply(await activeLessonCatalog())
     if(path==='lesson/scene-plan'&&!post){
       const words=await all('SELECT id,word,meaning FROM word_book WHERE seen=1 ORDER BY last DESC,seq LIMIT 20')
       return reply(deterministicScenePlan(words))
@@ -490,15 +496,7 @@ export default {
     if(path==='lesson/scene-plan'&&post&&!isAI){
       const words=await all('SELECT id,word,meaning FROM word_book WHERE id IN(SELECT value FROM json_each(?))',JSON.stringify(Array.isArray(data.wordIds)?data.wordIds.slice(0,20):[]))
       const assets=await all("SELECT asset FROM lesson_svg WHERE asset IN(SELECT value FROM json_each(?))",JSON.stringify(Array.isArray(data.assetIds)?data.assetIds.slice(0,64):[])).catch(()=>[])
-      const exists=await first("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lesson_catalog'")
-      let templates=sceneManifest(),plugins=pluginManifest()
-      if(exists){
-        const rows=await all("SELECT id,kind,version,label,definition FROM lesson_catalog WHERE enabled=1")
-        const configuredTemplates=rows.filter(x=>x.kind==='scene').map(x=>({id:x.id,version:x.version,label:x.label,...json(x.definition,{})}))
-        const configuredPlugins=rows.filter(x=>x.kind==='plugin').map(x=>({id:x.id,version:x.version,label:x.label,...json(x.definition,{})}))
-        if(configuredTemplates.length)templates=configuredTemplates
-        if(configuredPlugins.length)plugins=configuredPlugins
-      }
+      const {templates,plugins}=await activeLessonCatalog()
       return reply(validateScenePlan(data.plan,{words,assets,templates,plugins}))
     }
     if(path==='lesson/knowledge'&&!post){

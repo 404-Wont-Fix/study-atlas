@@ -1,0 +1,232 @@
+export type Word = {
+  id: string;
+  word: string;
+  meaning: string;
+  rev: number;
+  tries: number;
+  verifiedContext?: { id: string; sentence: string };
+  info?: { parts?: string[][] };
+};
+export type Plan = {
+  date: string;
+  settings: { dailyNew: number };
+  items: { id: string; bucket: string; ability: string; row: Word | null }[];
+};
+export type Line = {
+  who: string;
+  say: string;
+  zh: string;
+  mode: "read" | "tiles";
+  prop: string;
+};
+export type Story = {
+  title: string;
+  intro: string;
+  lines: Line[];
+  gloss: Record<string, string>;
+  ask: string;
+  options: string[];
+  why: string;
+};
+export type Mode =
+  | "learn"
+  | "image"
+  | "meaning"
+  | "reverse"
+  | "listen"
+  | "audioMeaning"
+  | "gap"
+  | "recall"
+  | "dictation"
+  | "context"
+  | "sound"
+  | "match"
+  | "story";
+export type Step = {
+  mode: Mode;
+  id: string;
+  retry?: boolean;
+  story?: Story;
+  line?: number;
+  group?: string[];
+};
+export type Scene = {
+  nodes: { template: string; plugins: string[]; data: { word?: string } }[];
+};
+export const kinds = {
+  learn: "初识",
+  image: "英选中",
+  meaning: "英选中",
+  reverse: "中选英",
+  listen: "听音选词",
+  audioMeaning: "听音选义",
+  gap: "拼写",
+  recall: "独立回忆",
+  dictation: "听写",
+  context: "句中词义",
+  sound: "自然拼读",
+  match: "听音配对",
+  story: "互动故事",
+};
+const modes: Record<string, Mode> = {
+  meaning_en_zh: "meaning",
+  meaning_zh_en: "reverse",
+  audio_word: "listen",
+  audio_meaning: "audioMeaning",
+  spelling: "gap",
+  recall: "recall",
+  dictation: "dictation",
+  context: "context",
+  phonics: "sound",
+};
+export function shuffle<T>(values: T[]) {
+  const a = [...values];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+export function course(p: Plan, art: Record<string, string>) {
+  const review =
+    !p.settings.dailyNew || new Date(p.date + "T12:00Z").getUTCDay() === 0;
+  const words: Word[] = [],
+    steps: Step[] = [],
+    seen = new Set<string>(),
+    fresh: string[] = [];
+  // Reserve up to two places for due reviews in a large intake.
+  const due = p.items.filter((x) => x.bucket !== "new");
+  const items = [
+    ...due.slice(0, 2),
+    ...p.items.filter((x) => x.bucket === "new"),
+    ...due.slice(2),
+  ];
+  for (const { id, row, bucket, ability } of items) {
+    if (
+      !row?.word ||
+      !row.meaning ||
+      !id ||
+      (bucket === "new" &&
+        (review ||
+          fresh.length >= p.settings.dailyNew ||
+          fresh.includes(id))) ||
+      seen.has(id + "|" + ability)
+    )
+      continue;
+    if (!words.some((x) => x.id === id)) {
+      if (words.length >= 8) continue;
+      words.push({ ...row, id });
+    }
+    seen.add(id + "|" + ability);
+    if (bucket === "new") {
+      fresh.push(id);
+      steps.push({ id, mode: "learn" });
+    } else {
+      let mode = modes[ability] || "meaning";
+      if (mode === "context" && !row.verifiedContext) mode = "meaning";
+      if (mode === "sound" && !row.info?.parts?.[0]?.[1]) mode = "gap";
+      steps.push({ id, mode });
+    }
+  }
+  for (const id of fresh) {
+    const w = words.find((x) => x.id === id)!;
+    steps.push({ id, mode: art[w.word.toLowerCase()] ? "image" : "meaning" });
+  }
+  for (const id of fresh) steps.push({ id, mode: "listen" });
+  // Transfer a shared initial sound only between words already in this batch.
+  const initial = (w: Word) =>
+    w.info?.parts?.[0] ??
+    (["cat", "cup", "cake", "coffee"].includes(w.word.toLowerCase())
+      ? ["c", "k"]
+      : undefined);
+  for (const w of words) {
+    const unit = initial(w);
+    if (
+      !unit ||
+      unit[0].length !== 1 ||
+      !unit[1] ||
+      !w.word.toLowerCase().startsWith(unit[0].toLowerCase())
+    )
+      continue;
+    if (
+      !words.some(
+        (other) => other.id !== w.id && initial(other)?.[1] === unit[1],
+      )
+    )
+      continue;
+    if (!steps.some((s) => s.id === w.id && s.mode === "gap"))
+      steps.push({ id: w.id, mode: "gap" });
+  }
+  if (words.length >= 2)
+    steps.push({
+      mode: "match",
+      id: words[0].id,
+      group: words.slice(0, 4).map((x) => x.id),
+    });
+  return { words, steps, review };
+}
+export function fromScene(
+  scene: Scene,
+  words: Word[],
+  art: Record<string, string>,
+) {
+  const out: Step[] = [];
+  for (const node of scene.nodes.slice(0, 12)) {
+    const w = words.find(
+      (x) => x.word.toLowerCase() === node.data.word?.toLowerCase(),
+    );
+    if (!w) continue;
+    for (const plugin of node.plugins) {
+      if (plugin === "listen" && node.template === "audio-choice")
+        out.push({ id: w.id, mode: "listen" });
+      if (plugin === "image" && node.template === "word-picture")
+        out.push({
+          id: w.id,
+          mode: art[w.word.toLowerCase()] ? "image" : "meaning",
+        });
+      if (
+        plugin === "gap" &&
+        node.template === "phonics-lab" &&
+        /^[a-z]+$/i.test(w.word)
+      )
+        out.push({ id: w.id, mode: "gap" });
+    }
+  }
+  return out.slice(0, 12);
+}
+export function record(
+  s: Step,
+  w: Word,
+  actual: string,
+  ok: boolean,
+  help: boolean,
+  ms: number,
+  day: string,
+) {
+  const kind = kinds[s.mode];
+  return {
+    entryType: "word",
+    id: w.id,
+    base: w.tries,
+    rev: w.rev,
+    kind,
+    contextId: s.mode === "context" ? w.verifiedContext?.id : undefined,
+    part: s.mode === "sound" ? 0 : undefined,
+    input: (s.mode === "sound"
+      ? actual
+      : ok
+        ? w.word
+        : actual.toLowerCase() === w.word.toLowerCase()
+          ? ""
+          : actual
+    ).slice(0, 200),
+    seconds: Math.min(600, Math.round(ms / 1000)),
+    durationMs: ms,
+    at: Math.floor(Date.now() / 1000),
+    day,
+    help,
+    guess: false,
+    retry: !!s.retry,
+    questionId: crypto.randomUUID(),
+  };
+}

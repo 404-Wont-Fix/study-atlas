@@ -1,3 +1,4 @@
+import {openLesson} from "../lesson/player";
 import parse from "html-react-parser";
 import { Machine, type Typing } from "./machine";
 import {
@@ -139,7 +140,7 @@ export function WordRoom(m: Plan) {
             ) : (
               <Button data-a="wcAdd">添加第一个词</Button>
             )}
-            <Button variant="outline" onClick={() => window.dispatchEvent(new Event("atlas-lesson"))}><Stars />互动学词</Button>
+            <Button variant="outline" onClick={() => openLesson()}><Stars />互动学词</Button>
             {(!m.paused || m.folio) && (
               <Button variant="ghost" data-a="fxPlan">
                 自定路线

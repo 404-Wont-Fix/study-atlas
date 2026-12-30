@@ -1,3 +1,5 @@
+> **当前交付 11.0.0-alpha.2**　请先看 [开发审查、已完成项与验收](Alpha2-开发与验收.md)。下文中旧播放器和独立预览说明仅适用于历史版本。
+
 > **10.3.0**　[版本说明与部署顺序](RELEASE-10.3.md) · [本地验证](verification/results-10.3.txt)
 >
 > 已有实例先检查作答日志表。若缺少 exam_actions，请备份后执行 database/upgrade-10.2-actions.sql，再依次更新 API 和前端。

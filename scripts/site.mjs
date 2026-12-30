@@ -4,7 +4,7 @@ import { transformSync } from "esbuild";
 import { createHash } from "node:crypto";
 cpSync("web", "dist", {
   recursive: true,
-  filter: (p) => normalize(p) !== normalize("web/js"),
+  filter: (p) => !["web/js", "web/lesson"].map(x => normalize(x)).includes(normalize(p)),
 });
 const read = (p) => readFileSync(p, "utf8");
 const VERSION = JSON.parse(read("package.json")).version || "0";

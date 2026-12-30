@@ -9,7 +9,7 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// node_modules/ts-fsrs/dist/schema-utils-D3LyFZWY.mjs
+// ../src/node_modules/ts-fsrs/dist/schema-utils-D3LyFZWY.mjs
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
 }
@@ -26,11 +26,11 @@ function isNumberArray(value) {
   return true;
 }
 var init_schema_utils_D3LyFZWY = __esm({
-  "node_modules/ts-fsrs/dist/schema-utils-D3LyFZWY.mjs"() {
+  "../src/node_modules/ts-fsrs/dist/schema-utils-D3LyFZWY.mjs"() {
   }
 });
 
-// node_modules/@open-spaced-repetition/srs-kit/dist/esm/schema-DqIdTp8W.js
+// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/schema-DqIdTp8W.js
 function isObject2(value) {
   return !!value && !Array.isArray(value) && typeof value === "object";
 }
@@ -174,7 +174,7 @@ function runMiddlewares(handlers, context, terminal) {
 }
 var emptyRecordPrototype, SRSSchemaError, emptyObjectSchema, numberSchema, dateSchema, desiredRetentionSchema, elapsedDaysSchema, scheduledDaysSchema, fractionalDaysConfigSchema;
 var init_schema_DqIdTp8W = __esm({
-  "node_modules/@open-spaced-repetition/srs-kit/dist/esm/schema-DqIdTp8W.js"() {
+  "../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/schema-DqIdTp8W.js"() {
     emptyRecordPrototype = Object.freeze(/* @__PURE__ */ Object.create(null));
     SRSSchemaError = class SRSSchemaError2 extends Error {
       issues;
@@ -203,7 +203,7 @@ var init_schema_DqIdTp8W = __esm({
   }
 });
 
-// node_modules/@open-spaced-repetition/srs-kit/dist/esm/define-chrono-C3QDeBIF.js
+// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/define-chrono-C3QDeBIF.js
 function defineChronoTimeNormalizer(validate) {
   return defineSchema(validate);
 }
@@ -225,15 +225,15 @@ function defineChrono(definition) {
   };
 }
 var init_define_chrono_C3QDeBIF = __esm({
-  "node_modules/@open-spaced-repetition/srs-kit/dist/esm/define-chrono-C3QDeBIF.js"() {
+  "../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/define-chrono-C3QDeBIF.js"() {
     init_schema_DqIdTp8W();
   }
 });
 
-// node_modules/@open-spaced-repetition/srs-kit/dist/esm/state-NPwq38gs.js
+// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/state-NPwq38gs.js
 var Rating, ratings, grades, ratingSchema, gradeSchema, State, states, stateSchema;
 var init_state_NPwq38gs = __esm({
-  "node_modules/@open-spaced-repetition/srs-kit/dist/esm/state-NPwq38gs.js"() {
+  "../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/state-NPwq38gs.js"() {
     init_schema_DqIdTp8W();
     Rating = Object.freeze({
       Manual: 0,
@@ -273,13 +273,13 @@ var init_state_NPwq38gs = __esm({
   }
 });
 
-// node_modules/@open-spaced-repetition/srs-kit/dist/esm/middleware-DRu8gnqy.js
+// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/middleware-DRu8gnqy.js
 function defineMiddleware(definition) {
   return definition;
 }
 var statsConfigSchema, statsFieldsSchema, schedulerStatsMiddleware;
 var init_middleware_DRu8gnqy = __esm({
-  "node_modules/@open-spaced-repetition/srs-kit/dist/esm/middleware-DRu8gnqy.js"() {
+  "../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/middleware-DRu8gnqy.js"() {
     init_state_NPwq38gs();
     init_schema_DqIdTp8W();
     statsConfigSchema = defineSchema((value) => {
@@ -341,19 +341,19 @@ var init_middleware_DRu8gnqy = __esm({
   }
 });
 
-// node_modules/@open-spaced-repetition/srs-kit/dist/esm/model/index.js
+// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/model/index.js
 function defineModel(definition) {
   return definition;
 }
 var init_model = __esm({
-  "node_modules/@open-spaced-repetition/srs-kit/dist/esm/model/index.js"() {
+  "../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/model/index.js"() {
   }
 });
 
-// node_modules/@open-spaced-repetition/srs-kit/dist/esm/status-aJAVjOeP.js
+// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/status-aJAVjOeP.js
 var scheduleStatuses, scheduleStatusSchema;
 var init_status_aJAVjOeP = __esm({
-  "node_modules/@open-spaced-repetition/srs-kit/dist/esm/status-aJAVjOeP.js"() {
+  "../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/status-aJAVjOeP.js"() {
     init_schema_DqIdTp8W();
     scheduleStatuses = Object.freeze([
       "new",
@@ -364,7 +364,7 @@ var init_status_aJAVjOeP = __esm({
   }
 });
 
-// node_modules/@open-spaced-repetition/srs-kit/dist/esm/scheduler-B7ow3Zw2.js
+// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/scheduler-B7ow3Zw2.js
 function getAttachedValue(target, key) {
   return target[key];
 }
@@ -602,7 +602,7 @@ function defineScheduler(definition) {
 }
 var parsedModelConfigSymbol, parsedCardMemoryStateSymbol, DEFAULT_DESIRED_RETENTION, FORWARD_PREPARE_OPTIONS, ReviewInput, BaseScheduler, emptyMiddlewares;
 var init_scheduler_B7ow3Zw2 = __esm({
-  "node_modules/@open-spaced-repetition/srs-kit/dist/esm/scheduler-B7ow3Zw2.js"() {
+  "../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/scheduler-B7ow3Zw2.js"() {
     init_state_NPwq38gs();
     init_status_aJAVjOeP();
     init_schema_DqIdTp8W();
@@ -935,9 +935,9 @@ var init_scheduler_B7ow3Zw2 = __esm({
   }
 });
 
-// node_modules/@open-spaced-repetition/srs-kit/dist/esm/index.js
+// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/index.js
 var init_esm = __esm({
-  "node_modules/@open-spaced-repetition/srs-kit/dist/esm/index.js"() {
+  "../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/index.js"() {
     init_schema_DqIdTp8W();
     init_middleware_DRu8gnqy();
     init_state_NPwq38gs();
@@ -946,10 +946,10 @@ var init_esm = __esm({
   }
 });
 
-// node_modules/ts-fsrs/dist/schema-BcQtDzN0.mjs
+// ../src/node_modules/ts-fsrs/dist/schema-BcQtDzN0.mjs
 var FSRSMemoryStateSchema;
 var init_schema_BcQtDzN0 = __esm({
-  "node_modules/ts-fsrs/dist/schema-BcQtDzN0.mjs"() {
+  "../src/node_modules/ts-fsrs/dist/schema-BcQtDzN0.mjs"() {
     init_schema_utils_D3LyFZWY();
     init_esm();
     FSRSMemoryStateSchema = defineSchema((value) => {
@@ -962,10 +962,10 @@ var init_schema_BcQtDzN0 = __esm({
   }
 });
 
-// node_modules/ts-fsrs/dist/error.mjs
+// ../src/node_modules/ts-fsrs/dist/error.mjs
 var FSRSError, FSRSValidationError;
 var init_error = __esm({
-  "node_modules/ts-fsrs/dist/error.mjs"() {
+  "../src/node_modules/ts-fsrs/dist/error.mjs"() {
     FSRSError = class FSRSError2 extends Error {
       constructor(message = "FSRS Error") {
         super(message);
@@ -983,10 +983,10 @@ var init_error = __esm({
   }
 });
 
-// node_modules/ts-fsrs/dist/constants-BFd8TK4z.mjs
+// ../src/node_modules/ts-fsrs/dist/constants-BFd8TK4z.mjs
 var FSRS5_DECAY, FSRS5_FACTOR, FSRS5_W17_W18_CEILING, FSRS5_MODEL_BOUNDS, FSRS5_DEFAULT_WEIGHTS, FSRS5ParameterBounds;
 var init_constants_BFd8TK4z = __esm({
-  "node_modules/ts-fsrs/dist/constants-BFd8TK4z.mjs"() {
+  "../src/node_modules/ts-fsrs/dist/constants-BFd8TK4z.mjs"() {
     FSRS5_DECAY = 0.5;
     FSRS5_FACTOR = 19 / 81;
     FSRS5_W17_W18_CEILING = 2;
@@ -1041,14 +1041,14 @@ var init_constants_BFd8TK4z = __esm({
   }
 });
 
-// node_modules/ts-fsrs/dist/fsrs-6-CsW_0HyY.mjs
+// ../src/node_modules/ts-fsrs/dist/fsrs-6-CsW_0HyY.mjs
 function forgetting_curve(decayOrParams, elapsed_days, stability) {
   const { decay, factor } = computeDecayFactor(decayOrParams);
   return roundTo(Math.pow(1 + factor * elapsed_days / stability, decay), 8);
 }
 var FSRS6_DECAY, FSRS6_W17_W18_CEILING, FSRS6_MODEL_BOUNDS, FSRS6_DEFAULT_WEIGHTS, FSRS6ParameterBounds, decaySchema, clipFSRS6Parameters, checkFSRS6Parameters, migrateFSRS6Parameters, fsrs6ConfigSchema, computeDecayFactor, FSRS6Algorithm, createFSRS6Model, FSRS6Model;
 var init_fsrs_6_CsW_0HyY = __esm({
-  "node_modules/ts-fsrs/dist/fsrs-6-CsW_0HyY.mjs"() {
+  "../src/node_modules/ts-fsrs/dist/fsrs-6-CsW_0HyY.mjs"() {
     init_error();
     init_schema_utils_D3LyFZWY();
     init_schema_BcQtDzN0();
@@ -1341,7 +1341,7 @@ var init_fsrs_6_CsW_0HyY = __esm({
   }
 });
 
-// node_modules/ts-fsrs/dist/models/fsrs-3.mjs
+// ../src/node_modules/ts-fsrs/dist/models/fsrs-3.mjs
 var fsrs_3_exports = {};
 __export(fsrs_3_exports, {
   FSRS3Algorithm: () => FSRS3Algorithm,
@@ -1360,7 +1360,7 @@ function forgetting_curve2(elapsed_days, stability) {
 }
 var FSRS3Algorithm, FSRS3_MODEL_BOUNDS, FSRS3_DEFAULT_WEIGHTS, FSRS3ParameterBounds, clipFSRS3Parameters, checkFSRS3Parameters, migrateFSRS3Parameters, fsrs3ConfigSchema, createFSRS3Model, FSRS3Model;
 var init_fsrs_3 = __esm({
-  "node_modules/ts-fsrs/dist/models/fsrs-3.mjs"() {
+  "../src/node_modules/ts-fsrs/dist/models/fsrs-3.mjs"() {
     init_error();
     init_schema_utils_D3LyFZWY();
     init_schema_BcQtDzN0();
@@ -1540,7 +1540,7 @@ var init_fsrs_3 = __esm({
   }
 });
 
-// node_modules/ts-fsrs/dist/models/fsrs-4.mjs
+// ../src/node_modules/ts-fsrs/dist/models/fsrs-4.mjs
 var fsrs_4_exports = {};
 __export(fsrs_4_exports, {
   FSRS4Algorithm: () => FSRS4Algorithm,
@@ -1558,7 +1558,7 @@ function forgetting_curve3(elapsed_days, stability) {
 }
 var FSRS4Algorithm, FSRS4_MODEL_BOUNDS, FSRS4_DEFAULT_WEIGHTS, FSRS4ParameterBounds, clipFSRS4Parameters, checkFSRS4Parameters, migrateFSRS4Parameters, fsrs4ConfigSchema, createFSRS4Model, FSRS4Model;
 var init_fsrs_4 = __esm({
-  "node_modules/ts-fsrs/dist/models/fsrs-4.mjs"() {
+  "../src/node_modules/ts-fsrs/dist/models/fsrs-4.mjs"() {
     init_error();
     init_schema_utils_D3LyFZWY();
     init_schema_BcQtDzN0();
@@ -1747,7 +1747,7 @@ var init_fsrs_4 = __esm({
   }
 });
 
-// node_modules/ts-fsrs/dist/models/fsrs-4dot5.mjs
+// ../src/node_modules/ts-fsrs/dist/models/fsrs-4dot5.mjs
 var fsrs_4dot5_exports = {};
 __export(fsrs_4dot5_exports, {
   FSRS4Dot5Algorithm: () => FSRS4Dot5Algorithm,
@@ -1767,7 +1767,7 @@ function forgetting_curve4(elapsed_days, stability) {
 }
 var FSRS4Dot5_DECAY, FSRS4Dot5_FACTOR, FSRS4Dot5_MODEL_BOUNDS, FSRS4Dot5_DEFAULT_WEIGHTS, FSRS4Dot5ParameterBounds, FSRS4Dot5Algorithm, clipFSRS4Dot5Parameters, checkFSRS4Dot5Parameters, migrateFSRS4Dot5Parameters, fsrs4Dot5ConfigSchema, createFSRS4Dot5Model, FSRS4Dot5Model;
 var init_fsrs_4dot5 = __esm({
-  "node_modules/ts-fsrs/dist/models/fsrs-4dot5.mjs"() {
+  "../src/node_modules/ts-fsrs/dist/models/fsrs-4dot5.mjs"() {
     init_error();
     init_schema_utils_D3LyFZWY();
     init_schema_BcQtDzN0();
@@ -1959,7 +1959,7 @@ var init_fsrs_4dot5 = __esm({
   }
 });
 
-// node_modules/ts-fsrs/dist/models/fsrs-5.mjs
+// ../src/node_modules/ts-fsrs/dist/models/fsrs-5.mjs
 var fsrs_5_exports = {};
 __export(fsrs_5_exports, {
   FSRS5Algorithm: () => FSRS5Algorithm,
@@ -1980,7 +1980,7 @@ function forgetting_curve5(elapsed_days, stability) {
 }
 var FSRS5Algorithm, clipFSRS5Parameters, checkFSRS5Parameters, migrateFSRS5Parameters, fsrs5ConfigSchema, createFSRS5Model, FSRS5Model;
 var init_fsrs_5 = __esm({
-  "node_modules/ts-fsrs/dist/models/fsrs-5.mjs"() {
+  "../src/node_modules/ts-fsrs/dist/models/fsrs-5.mjs"() {
     init_error();
     init_schema_utils_D3LyFZWY();
     init_constants_BFd8TK4z();
@@ -2169,7 +2169,7 @@ var init_fsrs_5 = __esm({
   }
 });
 
-// node_modules/ts-fsrs/dist/models/fsrs-6.mjs
+// ../src/node_modules/ts-fsrs/dist/models/fsrs-6.mjs
 var fsrs_6_exports = {};
 __export(fsrs_6_exports, {
   FSRS6Algorithm: () => FSRS6Algorithm,
@@ -2187,12 +2187,12 @@ __export(fsrs_6_exports, {
   migrateFSRS6Parameters: () => migrateFSRS6Parameters
 });
 var init_fsrs_6 = __esm({
-  "node_modules/ts-fsrs/dist/models/fsrs-6.mjs"() {
+  "../src/node_modules/ts-fsrs/dist/models/fsrs-6.mjs"() {
     init_fsrs_6_CsW_0HyY();
   }
 });
 
-// node_modules/ts-fsrs/dist/models/fsrs-7.mjs
+// ../src/node_modules/ts-fsrs/dist/models/fsrs-7.mjs
 var fsrs_7_exports = {};
 __export(fsrs_7_exports, {
   FSRS7Algorithm: () => FSRS7Algorithm,
@@ -2304,7 +2304,7 @@ function createFSRS7Model(config) {
 }
 var FSRS7_MODEL_BOUNDS, sMin, dMin, dMax, FSRS7ParameterBounds, FSRS7_DEFAULT_WEIGHTS, MIN_T, LOG_MIN_T, DR_MIN, DR_MAX, FSRS7Algorithm, decaySchema2, fsrs7ConfigSchema, FSRS7MemoryStateSchema, FSRS7Model;
 var init_fsrs_7 = __esm({
-  "node_modules/ts-fsrs/dist/models/fsrs-7.mjs"() {
+  "../src/node_modules/ts-fsrs/dist/models/fsrs-7.mjs"() {
     init_error();
     init_schema_utils_D3LyFZWY();
     init_esm();
@@ -2539,7 +2539,7 @@ var init_fsrs_7 = __esm({
 });
 
 // backend/learning/analytics.js
-var VERSION = true ? "11.0.0-alpha.1" : "dev";
+var VERSION = true ? "11.0.0-alpha.2" : "dev";
 var windowStart = 0;
 var writes = 0;
 function emit(env, kind, count = 1, correct = 0, seconds = 0) {
@@ -2873,7 +2873,7 @@ var REASON_LABELS = {
   legacy_unknown: "\u65E7\u8BB0\u5F55"
 };
 
-// node_modules/ts-fsrs/dist/middlewares-BTDACQpv.mjs
+// ../src/node_modules/ts-fsrs/dist/middlewares-BTDACQpv.mjs
 init_schema_utils_D3LyFZWY();
 init_schema_BcQtDzN0();
 init_error();
@@ -3493,12 +3493,12 @@ var schedulerScheduledDaysMiddleware = defineMiddleware({
   }
 });
 
-// node_modules/ts-fsrs/dist/index.mjs
+// ../src/node_modules/ts-fsrs/dist/index.mjs
 init_error();
 init_fsrs_6_CsW_0HyY();
 init_esm();
 
-// node_modules/@open-spaced-repetition/srs-kit/dist/esm/chrono/date/index.js
+// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/chrono/date/index.js
 init_define_chrono_C3QDeBIF();
 init_schema_DqIdTp8W();
 var MS_PER_DAY = 864e5;
@@ -3600,7 +3600,7 @@ function dateDiffInDays(last, cur) {
   return Math.floor((utc2 - utc1) / MS_PER_DAY);
 }
 
-// node_modules/ts-fsrs/dist/index.mjs
+// ../src/node_modules/ts-fsrs/dist/index.mjs
 var Grades = Object.freeze([
   Rating.Again,
   Rating.Hard,
@@ -4610,23 +4610,17 @@ function validateScenePlan(plan, { words = [], assets = [], templates = SCENE_TE
     if (serialized.length > 12e3 || /<script|javascript:|on[a-z]+\s*=/i.test(serialized)) {
       throw Object.assign(new Error("\u573A\u666F\u6570\u636E\u5305\u542B\u4E0D\u5B89\u5168\u5185\u5BB9"), { code: "SCENE_DATA", status: 400 });
     }
-    const refs = [];
-    const walk = (value) => {
-      if (typeof value === "string") refs.push(value);
-      else if (Array.isArray(value)) value.forEach(walk);
-      else if (value && typeof value === "object") Object.values(value).forEach(walk);
+    const walk = (value, field = "") => {
+      if (Array.isArray(value)) return value.forEach((v) => walk(v, field));
+      if (value && typeof value === "object") return Object.entries(value).forEach(([key, v]) => walk(v, key));
+      if (["asset", "assets", "prop", "avatar", "characters", "image"].includes(field)) {
+        if (value && !allowedAssets.has(value) && !["cat", "guest"].includes(value))
+          throw Object.assign(new Error("\u573A\u666F\u5F15\u7528\u4E86\u672A\u6388\u6743\u7D20\u6750"), { code: "SCENE_ASSET", status: 400 });
+      } else if (typeof value === "string" && (field === "word" || /^[a-z][a-z'-]{0,47}$/i.test(value)) && allowedWords.size && !allowedWords.has(value.toLowerCase())) {
+        throw Object.assign(new Error("\u573A\u666F\u5F15\u7528\u4E86\u672A\u6388\u6743\u8BCD\u6C47"), { code: "SCENE_WORD", status: 400 });
+      }
     };
     walk(data);
-    for (const word2 of refs.filter((x) => /^[a-z][a-z'-]{0,47}$/i.test(x))) {
-      if (allowedWords.size && !allowedWords.has(word2.toLowerCase())) {
-        throw Object.assign(new Error("\u573A\u666F\u5F15\u7528\u4E86\u672A\u6388\u6743\u8BCD\u6C47\uFF1A" + word2), { code: "SCENE_WORD", status: 400 });
-      }
-    }
-    for (const asset of refs.filter((x) => /^[a-z][a-z0-9_-]{1,48}$/.test(x))) {
-      if (allowedAssets.size && !allowedAssets.has(asset) && !["cat", "guest"].includes(asset)) {
-        throw Object.assign(new Error("\u573A\u666F\u5F15\u7528\u4E86\u672A\u6388\u6743\u7D20\u6750\uFF1A" + asset), { code: "SCENE_ASSET", status: 400 });
-      }
-    }
     return { id: node.id, template: node.template, version: template.version, plugins: [...node.plugins], data };
   });
   return { version: 1, title: plain2(plan.title || "\u4E92\u52A8\u5B66\u4E60", 80) ? plan.title : "\u4E92\u52A8\u5B66\u4E60", nodes };
@@ -5810,25 +5804,35 @@ var app_default = {
           check(false, e.message, e.status || 400);
         }
       }
+      async function activeLessonCatalog() {
+        const exists = await first3("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lesson_catalog'");
+        const rows = exists ? await all("SELECT id,kind,enabled FROM lesson_catalog") : [];
+        const enabled = (kind, id) => !rows.some((row) => row.kind === kind && row.id === id && !row.enabled);
+        const plugins = pluginManifest().filter((x) => enabled("plugin", x.id));
+        const templates = sceneManifest().filter((x) => enabled("scene", x.id)).map((x) => ({ ...x, plugins: x.plugins.filter((id) => enabled("plugin", id)) }));
+        return { templates, plugins };
+      }
       if (path === "ai-service/task" && post && !isAI) {
         try {
           const started = Date.now();
           let taskInput = data.input;
+          if (data.task === "story") {
+            const { templates, plugins } = await activeLessonCatalog();
+            if (!templates.some((x) => x.id === "story-node") || !["talk", "tiles"].every((id) => plugins.some((x) => x.id === id)))
+              return reply({ result: null, reason: "\u6545\u4E8B\u6216\u8BCD\u5757\u63D2\u4EF6\u5DF2\u505C\u7528" });
+          }
           if (data.task === "scene") {
-            const exists = await first3("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lesson_catalog'");
-            let templates = sceneManifest(), plugins = pluginManifest();
-            if (exists) {
-              const rows = await all("SELECT id,kind,version,label,definition FROM lesson_catalog WHERE enabled=1");
-              const configuredTemplates = rows.filter((x) => x.kind === "scene").map((x) => ({ id: x.id, version: x.version, label: x.label, ...json3(x.definition, {}) }));
-              const configuredPlugins = rows.filter((x) => x.kind === "plugin").map((x) => ({ id: x.id, version: x.version, label: x.label, ...json3(x.definition, {}) }));
-              if (configuredTemplates.length) templates = configuredTemplates;
-              if (configuredPlugins.length) plugins = configuredPlugins;
-            }
+            const catalog = await activeLessonCatalog();
+            const supports = (kind, id) => !Array.isArray(data.input?.[kind]) || data.input[kind].some((x) => x?.id === id);
+            const plugins = catalog.plugins.filter((x) => supports("plugins", x.id));
+            const templates = catalog.templates.filter((x) => supports("templates", x.id)).map((x) => ({ ...x, plugins: x.plugins.filter((id) => plugins.some((p) => p.id === id)) })).filter((x) => x.plugins.length);
+            if (!templates.length) return reply({ result: null, reason: "\u65E0\u53EF\u7528\u7EC3\u4E60\u6A21\u677F" });
             const requestedWords = Array.isArray(data.input?.words) ? data.input.words.slice(0, 20) : [];
             const requestedAssets = Array.isArray(data.input?.assets) ? data.input.assets.slice(0, 64) : [];
             const words = requestedWords.length ? await all("SELECT word,meaning FROM word_book WHERE lower(word) IN(SELECT lower(value->>'word') FROM json_each(?))", JSON.stringify(requestedWords)) : [];
-            const assets = requestedAssets.length ? await all("SELECT asset,svg FROM lesson_svg WHERE asset IN(SELECT value->>'asset' FROM json_each(?)) AND length(svg)<50000", JSON.stringify(requestedAssets)) : [];
-            taskInput = { words: words.map((x) => ({ word: x.word, zh: x.meaning })), templates, plugins, assets };
+            const ids = requestedAssets.map((x) => typeof x === "string" ? x : x?.asset);
+            const assets = ids.length && await first3("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lesson_svg'") ? await all("SELECT asset FROM lesson_svg WHERE asset IN(SELECT value FROM json_each(?))", JSON.stringify(ids)) : [];
+            taskInput = { words: words.map((x) => ({ word: x.word, zh: x.meaning, miss: requestedWords.some((w) => w.word.toLowerCase() === x.word.toLowerCase() && w.miss) })), templates, plugins, assets };
           }
           const result = await runAITask({ db, env, task: data.task, input: taskInput, requestId: data.requestId });
           emit(env, result.degraded ? "ai_degraded" : result.cached ? "ai_cache" : "ai");
@@ -6172,7 +6176,7 @@ var app_default = {
         const achievements = [
           { id: "first-step", label: "\u7B2C\u4E00\u6B65", description: "\u5B8C\u6210\u7B2C\u4E00\u6B21\u6709\u6548\u7EC3\u4E60", unlocked: Number(stats?.n) > 0 },
           { id: "ten-words", label: "\u5341\u8BCD\u542F\u7A0B", description: "\u7EC3\u4E60\u8FC7 10 \u4E2A\u4E0D\u540C\u5355\u8BCD", unlocked: Number(stats?.words) >= 10 },
-          { id: "seven-days", label: "\u8FDE\u7EED\u4E00\u5468", description: "\u7D2F\u8BA1\u5B66\u4E60 7 \u4E2A\u4E0D\u540C\u65E5\u671F", unlocked: Number(stats?.days) >= 7 },
+          { id: "seven-days", label: "\u8FDE\u7EED\u4E00\u5468", description: "\u8FDE\u7EED\u5B66\u4E60 7 \u5929", unlocked: Number(streak?.best_days) >= 7 },
           { id: "hundred-answers", label: "\u767E\u9898\u78E8\u7EC3", description: "\u5B8C\u6210 100 \u6B21\u7EC3\u4E60", unlocked: Number(stats?.n) >= 100 },
           { id: "independent-ten", label: "\u72EC\u7ACB\u56DE\u5FC6", description: "\u72EC\u7ACB\u7B54\u5BF9 10 \u6B21", unlocked: Number(stats?.solo) >= 10 }
         ];
@@ -6187,7 +6191,8 @@ var app_default = {
         const already = await first3("SELECT 1 FROM learning_rewards WHERE day=? AND kind=? AND source=?", day, "study_day", source);
         if (already) return reply({ ok: true, currentDays: Number(previous?.current_days) || 0, bestDays: Number(previous?.best_days) || 0, totalDays: Number(previous?.total_days) || 0, xp: Number(previous?.xp) || 0, duplicate: true });
         const last = previous?.last_day || "";
-        const gap = last ? Math.round((Date.parse(day) - Date.parse(last)) / 864e5) : 0;
+        const gap = last ? Math.round((Date.parse(day) - Date.parse(last)) / 864e5) : null;
+        check(realDay(day) && day <= current && (!last || day >= last), "\u7B7E\u5230\u65E5\u671F\u65E0\u6548", 409);
         const currentDays = gap === 1 ? Number(previous.current_days || 0) + 1 : gap === 0 ? Number(previous.current_days || 0) : 1;
         const xp = Math.max(0, Number(previous?.xp) || 0) + 10;
         await db.batch([
@@ -6216,7 +6221,10 @@ var app_default = {
       if (path === "lesson/catalog" && !post) {
         const exists = await first3("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lesson_catalog'");
         if (!exists) return reply({ rows: [], templates: sceneManifest(), plugins: pluginManifest() });
-        const rows = await all("SELECT * FROM lesson_catalog WHERE enabled=1 ORDER BY kind,id");
+        const rows = await all("SELECT * FROM lesson_catalog ORDER BY kind,id");
+        for (const [kind, items] of [["scene", sceneManifest()], ["plugin", pluginManifest()]]) for (const { id, label, version: version2, ...definition } of items) {
+          if (!rows.some((x) => x.id === id)) rows.push({ kind, id, label, version: version2, enabled: 1, definition: JSON.stringify(definition) });
+        }
         return reply({ rows: rows.map((x) => ({ ...x, definition: json3(x.definition, {}) })), templates: sceneManifest(), plugins: pluginManifest() });
       }
       if (path === "lesson/catalog" && post && !isAI) {
@@ -6231,15 +6239,7 @@ var app_default = {
         await db.batch(list.map((item) => stmt("INSERT INTO lesson_catalog(id,kind,version,label,definition,enabled) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET kind=excluded.kind,version=excluded.version,label=excluded.label,definition=excluded.definition,enabled=excluded.enabled,updated=CURRENT_TIMESTAMP", item.id, item.kind, item.version, item.label, JSON.stringify(item.definition), item.enabled === false ? 0 : 1)));
         return reply({ ok: true });
       }
-      if (path === "lesson/scenes" && !post) {
-        const exists = await first3("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lesson_catalog'");
-        if (!exists) return reply({ templates: sceneManifest(), plugins: pluginManifest() });
-        const rows = await all("SELECT id,kind,version,label,definition FROM lesson_catalog WHERE enabled=1 ORDER BY kind,id");
-        const builtTemplates = sceneManifest(), builtPlugins = pluginManifest();
-        const templates = rows.filter((x) => x.kind === "scene").map((x) => ({ id: x.id, version: x.version, label: x.label, ...json3(x.definition, {}) }));
-        const plugins = rows.filter((x) => x.kind === "plugin").map((x) => ({ id: x.id, version: x.version, label: x.label, ...json3(x.definition, {}) }));
-        return reply({ templates: templates.length ? templates : builtTemplates, plugins: plugins.length ? plugins : builtPlugins });
-      }
+      if (path === "lesson/scenes" && !post) return reply(await activeLessonCatalog());
       if (path === "lesson/scene-plan" && !post) {
         const words = await all("SELECT id,word,meaning FROM word_book WHERE seen=1 ORDER BY last DESC,seq LIMIT 20");
         return reply(deterministicScenePlan(words));
@@ -6247,15 +6247,7 @@ var app_default = {
       if (path === "lesson/scene-plan" && post && !isAI) {
         const words = await all("SELECT id,word,meaning FROM word_book WHERE id IN(SELECT value FROM json_each(?))", JSON.stringify(Array.isArray(data.wordIds) ? data.wordIds.slice(0, 20) : []));
         const assets = await all("SELECT asset FROM lesson_svg WHERE asset IN(SELECT value FROM json_each(?))", JSON.stringify(Array.isArray(data.assetIds) ? data.assetIds.slice(0, 64) : [])).catch(() => []);
-        const exists = await first3("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lesson_catalog'");
-        let templates = sceneManifest(), plugins = pluginManifest();
-        if (exists) {
-          const rows = await all("SELECT id,kind,version,label,definition FROM lesson_catalog WHERE enabled=1");
-          const configuredTemplates = rows.filter((x) => x.kind === "scene").map((x) => ({ id: x.id, version: x.version, label: x.label, ...json3(x.definition, {}) }));
-          const configuredPlugins = rows.filter((x) => x.kind === "plugin").map((x) => ({ id: x.id, version: x.version, label: x.label, ...json3(x.definition, {}) }));
-          if (configuredTemplates.length) templates = configuredTemplates;
-          if (configuredPlugins.length) plugins = configuredPlugins;
-        }
+        const { templates, plugins } = await activeLessonCatalog();
         return reply(validateScenePlan(data.plan, { words, assets, templates, plugins }));
       }
       if (path === "lesson/knowledge" && !post) {

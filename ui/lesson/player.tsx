@@ -1,0 +1,433 @@
+import { useEffect, useState, useRef } from "react";
+import { createRoot } from "react-dom/client";
+import { X, Leaf, CheckCircle, RefreshCw } from "lucide-react";
+import {
+  course,
+  fromScene,
+  kinds,
+  record,
+  type Word,
+  type Step,
+  type Plan,
+  type Story,
+  type Scene,
+} from "./course";
+import { artwork } from "./art";
+import { Task } from "./tasks";
+import "./player.css";
+// Classic host supplies its authenticated request function and data-source namespace.
+declare const prefix: string;
+declare function api<T>(path: string, body?: unknown): Promise<T>;
+type Feedback = { ok: boolean; answer: string; help: boolean };
+type Run = {
+  date: string;
+  goal: number;
+  words: Word[];
+  steps: Step[];
+  index: number;
+  events: ReturnType<typeof record>[];
+  batch: string;
+  combo: number;
+  total: number;
+  correct: number;
+  feedback?: Feedback;
+  inserted?: boolean;
+  syncing?: boolean;
+};
+type Manifest = {
+  templates: { id: string; plugins: string[] }[];
+  plugins: { id: string }[];
+};
+const message = (e: unknown) =>
+  e instanceof Error ? e.message : "请检查网络后重试";
+export function openLesson() {
+  if (document.getElementById("atlas-native-lesson")) return;
+  const dialog = document.createElement("dialog");
+  dialog.id = "atlas-native-lesson";
+  dialog.className = "lx";
+  dialog.setAttribute("aria-label", "互动学词");
+  document.body.append(dialog);
+  const root = createRoot(dialog);
+  dialog.onclose = () => {
+    root.unmount();
+    dialog.remove();
+  };
+  dialog.showModal();
+  root.render(<Player owner={prefix} close={() => dialog.close()} />);
+}
+function Player({ owner, close }: { owner: string; close: () => void }) {
+  const key = owner + "nativeLesson.1";
+  const [run, set] = useState<Run>(),
+    [art, setArt] = useState(artwork),
+    [busy, lock] = useState(true),
+    [note, notify] = useState(""),
+    [saved, finish] = useState(false);
+  const alive = useRef(true),
+    started = useRef(Date.now());
+  function store(r: Run) {
+    if (!alive.current || owner !== prefix) return;
+    try {
+      localStorage.setItem(key, JSON.stringify(r));
+    } catch {
+      notify("本机存储不足，关闭前请先完成同步");
+    }
+    set(r);
+  }
+  async function load() {
+    lock(true);
+    notify("");
+    try {
+      let old: Run | null = null;
+      const raw = localStorage.getItem(key);
+      try {
+        old = raw ? JSON.parse(raw) : null;
+      } catch {
+        if (raw) localStorage.setItem(key + ".invalid", raw);
+      }
+      if (old?.syncing) {
+        set(old);
+        notify("上次提交未确认，请重试同步");
+        return;
+      }
+      const [p, library] = await Promise.all([
+        api<Plan>("study/plan"),
+        api<{ assets: { asset: string; svg: string }[] }>(
+          "lesson/assets",
+        ).catch(() => ({ assets: [] })),
+      ]);
+      const pictures = {
+        ...artwork,
+        ...Object.fromEntries(library.assets.map((a) => [a.asset, a.svg])),
+      };
+      setArt(pictures);
+      const { words, steps, review } = course(p, pictures);
+      if (
+        old &&
+        old.date === p.date &&
+        old.goal === p.settings.dailyNew &&
+        old.words.every((x) =>
+          words.some(
+            (w) => w.id === x.id && w.rev === x.rev && w.tries === x.tries,
+          ),
+        )
+      ) {
+        set(old);
+        return;
+      }
+      if (old?.batch) {
+        localStorage.setItem(key + ".backup." + old.batch, JSON.stringify(old));
+        localStorage.removeItem(key);
+        notify("计划已变化，原进度已在本机备份。");
+      }
+      if (!steps.length) {
+        notify(
+          review
+            ? "今天只复习，暂时没有到期词。"
+            : "今日计划已完成或词库为空。",
+        );
+        return;
+      }
+      store({
+        words,
+        steps,
+        date: p.date,
+        goal: p.settings.dailyNew,
+        index: 0,
+        events: [],
+        total: 0,
+        correct: 0,
+        combo: 0,
+        batch: crypto.randomUUID(),
+      });
+    } catch (e) {
+      notify(message(e));
+    } finally {
+      lock(false);
+    }
+  }
+  useEffect(() => {
+    alive.current = true;
+    void load();
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    started.current = Date.now();
+    document.querySelector(".lx main")?.scrollTo(0, 0);
+  }, [run?.index]);
+  const s = run?.steps[run.index];
+  function submit(actual: string, ok: boolean, help: boolean, answer: string) {
+    if (!run || !s || run.feedback || busy) return;
+    const w = run.words.find((x) => x.id === s.id)!;
+    const r = { ...run, steps: [...run.steps], events: [...run.events] };
+    if (s.mode !== "match" && s.mode !== "story")
+      r.events.push(
+        record(s, w, actual, ok, help, Date.now() - started.current, r.date),
+      );
+    if (!answer) {
+      r.index++;
+      store(r);
+      return;
+    }
+    if (!s.retry) {
+      r.total++;
+      if (ok && !help) r.correct++;
+      if ((!ok || help) && s.mode !== "match" && s.mode !== "story")
+        r.steps.splice(r.index + 3, 0, { ...s, retry: true });
+    }
+    r.combo = ok && !help ? r.combo + 1 : 0;
+    r.feedback = { answer, ok, help };
+    store(r);
+  }
+  async function sync(r: Run) {
+    if (prefix !== owner || busy) return;
+    lock(true);
+    notify("正在同步本轮成绩…");
+    const pending = { ...r, syncing: true };
+    store(pending);
+    try {
+      await api("folio", {
+        batch: r.batch,
+        round: r.batch,
+        session: r.batch,
+        route: "plan",
+        events: r.events,
+      });
+      if (owner !== prefix) return;
+      if (JSON.parse(localStorage.getItem(key) || "null")?.batch === r.batch)
+        localStorage.removeItem(key);
+      finish(true);
+      const reward = await api<{ currentDays: number }>("lesson/rewards", {
+        day: r.date,
+        source: "interactive-lesson",
+      }).catch(() => null);
+      notify(
+        "成绩已同步" +
+          (reward
+            ? " · 连续学习 " + reward.currentDays + " 天"
+            : " · 打卡未确认"),
+      );
+    } catch (e) {
+      notify("未同步 · " + message(e));
+    } finally {
+      lock(false);
+    }
+  }
+  async function generate(task: "scene" | "story") {
+    if (!run || busy || owner !== prefix) return;
+    lock(true);
+    notify("正在按本轮表现编排…");
+    try {
+      const manifest = await api<Manifest>("lesson/scenes");
+      const recent = run.words.filter(
+        (w) =>
+          run.events.some((e) => e.id === w.id) && /^[a-z]+$/i.test(w.word),
+      );
+      const words = recent.map((w) => ({
+        word: w.word.toLowerCase(),
+        meaning: w.meaning.slice(0, 80),
+        miss: run.events.some(
+          (e) =>
+            e.id === w.id &&
+            (e.help ||
+              (e.kind !== "初识" &&
+                e.kind !== "自然拼读" &&
+                e.input !== w.word)),
+        ),
+      }));
+      const enabled = manifest.plugins.map((x) => x.id);
+      const templates = manifest.templates
+        .filter((x) =>
+          ["word-picture", "audio-choice", "phonics-lab"].includes(x.id),
+        )
+        .map((x) => ({
+          ...x,
+          plugins: x.plugins.filter(
+            (id) =>
+              enabled.includes(id) && ["image", "listen", "gap"].includes(id),
+          ),
+        }))
+        .filter((x) => x.plugins.length);
+      if (
+        task === "story" &&
+        (!manifest.templates.some((x) => x.id === "story-node") ||
+          !enabled.includes("talk") ||
+          !enabled.includes("tiles"))
+      )
+        throw Error("故事或词块插件已停用");
+      if (words.length < 2) throw Error("请先练习两个不同的英文单词");
+      if (owner !== prefix || !alive.current) return;
+      const input =
+        task === "story"
+          ? {
+              words: words.map(({ word, meaning, miss }) => ({
+                word,
+                zh: meaning,
+                miss,
+              })),
+              round: run.batch,
+            }
+          : {
+              words,
+              templates,
+              plugins: manifest.plugins.filter((p) =>
+                templates.some((t) => t.plugins.includes(p.id)),
+              ),
+              assets: Object.keys(art),
+            };
+      const res = await api<{ result: Story | Scene; reason?: string }>(
+        "ai-service/task",
+        { task, input, requestId: crypto.randomUUID() },
+      );
+      if (!res.result) throw Error(res.reason || "AI 暂不可用");
+      const data = res.result;
+      const extra: Step[] =
+        "lines" in data
+          ? Array.from({ length: data.lines.length + 1 }, (_, line) => ({
+              mode: "story",
+              id: recent[0].id,
+              story: data,
+              line,
+            }))
+          : fromScene(data, recent, art);
+      if (!extra.length) throw Error("没有适合本轮的题型");
+      const steps = [...run.steps];
+      steps.splice(run.index + 1, 0, ...extra);
+      store({ ...run, steps, inserted: true });
+      notify("已加入下一段练习");
+    } catch (e) {
+      notify(message(e) + "，可继续原计划");
+    } finally {
+      lock(false);
+    }
+  }
+  const f = run?.feedback;
+  return (
+    <div className="lx-shell">
+      <header>
+        <button aria-label="关闭" onClick={close}>
+          <X />
+        </button>
+        <progress
+          value={run ? run.index + Number(!!f) : 0}
+          max={run?.steps.length || 1}
+        />
+        <b>
+          {run?.index ?? 0} / {run?.steps.length ?? 0}
+        </b>
+      </header>
+      <main>
+        <small>
+          <Leaf /> 拾页英语　{run?.words.length || 0} 词 · 每日新词目标{" "}
+          {run?.goal ?? "…"}
+        </small>
+        {!run ? (
+          busy ? (
+            <h2>读取今日计划…</h2>
+          ) : (
+            <button onClick={load}>刷新计划</button>
+          )
+        ) : !s ? (
+          <>
+            <h1>本轮完成</h1>
+            <h2>
+              首次独立答对 {run.correct} / {run.total}
+            </h2>
+            {!saved && !busy && (
+              <button onClick={() => sync(run)}>
+                <RefreshCw /> 重试同步
+              </button>
+            )}
+            {!saved && !busy && (
+              <button
+                onClick={() => {
+                  if (
+                    !window.confirm(
+                      "保留本轮离线副本并重新读取计划？未同步的成绩不会计入正式记录。",
+                    )
+                  )
+                    return;
+                  localStorage.setItem(
+                    key + ".backup." + run.batch,
+                    JSON.stringify(run),
+                  );
+                  localStorage.removeItem(key);
+                  set(undefined);
+                  void load();
+                }}
+              >
+                备份未同步记录并重载
+              </button>
+            )}
+            {saved && (
+              <button
+                className="lx-go"
+                onClick={() => {
+                  set(undefined);
+                  finish(false);
+                  void load();
+                }}
+              >
+                继续下一组
+              </button>
+            )}
+            <button onClick={close}>返回词库</button>
+          </>
+        ) : (
+          <>
+            <b>
+              {s.retry ? "错题回练 · " : ""}
+              {kinds[s.mode]}　连对 {run.combo}
+            </b>
+            {f ? (
+              <section className={f.ok ? "lx-ok" : "lx-no"}>
+                <CheckCircle />
+                <h2>
+                  {f.ok ? (f.help ? "借助提示完成" : "答对了！") : "再记一次"}
+                </h2>
+                <p>{f.answer}</p>
+                {!run.inserted &&
+                  new Set(run.events.map((e) => e.id)).size >= 2 && (
+                    <div className="lx-row">
+                      <button disabled={busy} onClick={() => generate("story")}>
+                        生成互动故事
+                      </button>
+                      <button disabled={busy} onClick={() => generate("scene")}>
+                        AI 加练
+                      </button>
+                    </div>
+                  )}
+                <button
+                  className="lx-go"
+                  disabled={busy}
+                  onClick={() => {
+                    notify("");
+                    const next = {
+                      ...run,
+                      index: run.index + 1,
+                      feedback: undefined,
+                    };
+                    if (next.index === run.steps.length) void sync(next);
+                    else store(next);
+                  }}
+                >
+                  继续
+                </button>
+              </section>
+            ) : (
+              <Task
+                key={run.index}
+                step={s}
+                words={run.words}
+                art={art}
+                submit={submit}
+              />
+            )}
+          </>
+        )}
+        {note && <p role="status">{note}</p>}
+      </main>
+    </div>
+  );
+}
