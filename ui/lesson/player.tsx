@@ -500,10 +500,11 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
               submit={submit}
             />
             {f && (
-              <section
-                className={f.ok ? "lx-ok" : "lx-no"}
-                aria-live="polite"
-              >
+              <div className="lx-fb-dock">
+                <section
+                  className={f.ok ? "lx-ok" : "lx-no"}
+                  aria-live="polite"
+                >
                 <div className="lx-fb-head">
                   {f.ok ? <CheckCircle /> : <X />}
                   <b>
@@ -516,13 +517,17 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
                   <span>{fw?.meaning}</span>
                 </p>
                 <p className="lx-fb-why">
-                  {f.ok
-                    ? f.help
-                      ? "借助提示完成，稍后会再练一次。"
-                      : fw?.info?.parts?.[0]?.[1]
-                        ? `${fw.word} 的开头是 /${fw.info.parts[0][1].replaceAll("/", "")}/。`
-                        : "保持这个节奏。"
-                    : `你选了 ${f.actual || "（未选择）"}，正确答案是 ${f.answer}。`}
+                  {s.mode === "match"
+                    ? f.ok
+                      ? "全部配对完成。"
+                      : "有卡片没配到，再练一次。"
+                    : f.ok
+                      ? f.help
+                        ? "借助提示完成，稍后会再练一次。"
+                        : fw?.info?.parts?.[0]?.[1]
+                          ? `${fw.word} 的开头是 /${fw.info.parts[0][1].replaceAll("/", "")}/。`
+                          : "保持这个节奏。"
+                      : `你选了 ${f.actual || "（未选择）"}，正确答案是 ${f.answer}。`}
                 </p>
                 <button
                   type="button"
@@ -545,25 +550,24 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
                       </button>
                     </div>
                   )}
-              </section>
-            )}
-            {f && (
-              <button
-                className="lx-go"
-                disabled={busy}
-                onClick={() => {
-                  notify("");
-                  const next = {
-                    ...run,
-                    index: run.index + 1,
-                    feedback: undefined,
-                  };
-                  if (next.index === run.steps.length) void sync(next);
-                  else store(next);
-                }}
-              >
-                继续
-              </button>
+                </section>
+                <button
+                  className="lx-go"
+                  disabled={busy}
+                  onClick={() => {
+                    notify("");
+                    const next = {
+                      ...run,
+                      index: run.index + 1,
+                      feedback: undefined,
+                    };
+                    if (next.index === run.steps.length) void sync(next);
+                    else store(next);
+                  }}
+                >
+                  继续
+                </button>
+              </div>
             )}
           </>
         )}

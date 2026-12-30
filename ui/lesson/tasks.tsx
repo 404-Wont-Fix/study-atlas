@@ -238,9 +238,8 @@ function Match({ step, words, submit }: Props) {
     const rest = group.find((g) => !next.includes(g) && !next.includes("r" + g));
     set(rest || "");
     note("配对成功");
-    if (next.length === group.length * 2)
-      submit("", !miss, help, "全部配对完成", nextEvidence);
   }
+  const complete = done.length === group.length * 2;
   const current = pick || group[0];
   return (
     <div className="lx-match">
@@ -328,6 +327,13 @@ function Match({ step, words, submit }: Props) {
       <small role="status" className="lx-match-msg">
         {msg}
       </small>
+      <button
+        className="lx-go"
+        disabled={!complete}
+        onClick={() => submit("", !miss, help, "全部配对完成", evidence)}
+      >
+        检查
+      </button>
     </div>
   );
 }

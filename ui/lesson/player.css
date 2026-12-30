@@ -883,6 +883,11 @@ dialog.lx {
 }
 
 /* 反馈 */
+.lx .lx-fb-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 .lx section {
   display: flex;
   flex-direction: column;
@@ -1088,6 +1093,13 @@ dialog.lx {
   .lx .lx-learn-foot small {
     display: none;
   }
+  .lx .lx-fb-dock {
+    position: sticky;
+    bottom: -1px;
+    margin-top: 4px;
+    padding: 10px 0 2px;
+    background: var(--lx-paper);
+  }
 }
 
 /* 电脑：整页嵌入内容区，保留左侧站点导航 */
@@ -1265,9 +1277,13 @@ dialog.lx {
     margin-top: auto;
   }
   .lx .lx-match-msg {
-    grid-column: 1;
+    grid-column: 1 / -1;
     grid-row: 2;
     text-align: left;
+  }
+  .lx .lx-match > .lx-go {
+    grid-column: 1 / -1;
+    grid-row: 3;
   }
 }
 
