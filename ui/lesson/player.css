@@ -273,6 +273,15 @@ dialog.lx {
 .lx .lx-go:disabled {
   opacity: 0.45;
 }
+.lx .lx-go:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--lx-olive) 88%, #000);
+}
+.lx button[aria-pressed="true"]:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--lx-olive) 16%, var(--lx-paper-in));
+}
+.lx button.lx-link:hover:not(:disabled) {
+  background: transparent;
+}
 .lx .lx-link {
   border: none;
   background: transparent;
@@ -526,17 +535,163 @@ dialog.lx {
   margin-top: auto;
 }
 
+/* 波形、听音卡、拼写槽 */
+.lx-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 48px;
+}
+.lx-wave i {
+  display: block;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--lx-teal);
+}
+.lx-audio-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  border: 1.5px solid var(--lx-line);
+  border-bottom-width: 3px;
+  border-radius: 16px;
+  background: var(--lx-paper-in);
+}
+.lx-gap-card {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  border: 1.5px solid var(--lx-line);
+  border-bottom-width: 3px;
+  border-radius: 16px;
+  background: var(--lx-paper-in);
+}
+.lx-gap-card .lx-audio-card {
+  padding: 0 0 12px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+.lx-slot {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 12px 0 0;
+  border-top: 1px dashed var(--lx-line);
+  font: 700 40px/1.1 "PT Serif", Georgia, serif;
+}
+.lx-slot small {
+  width: 100%;
+  text-align: center;
+  font: 600 13px/1.4 Nunito, sans-serif;
+  color: var(--lx-ink-soft);
+}
+.lx-blank {
+  color: var(--lx-ink-soft);
+  letter-spacing: 2px;
+}
+.lx-letters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+  gap: 10px;
+}
+.lx-letters > button {
+  min-height: 56px;
+  font: 700 20px/1 "PT Serif", Georgia, serif;
+}
+.lx-hint-btn {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: none;
+  border-radius: 999px;
+  color: var(--lx-clay);
+  background: color-mix(in oklab, var(--lx-clay) 14%, var(--lx-paper-in));
+  box-shadow: none;
+  font-size: 14px;
+}
+.lx .lx-right {
+  border-color: var(--lx-ok);
+  box-shadow: 0 2px 0 var(--lx-ok);
+}
+.lx .lx-wrong {
+  border-color: var(--lx-err);
+  background: var(--lx-err-bg);
+  box-shadow: 0 2px 0 var(--lx-err);
+}
+.lx .lx-right,
+.lx .lx-wrong {
+  position: relative;
+}
+.lx .lx-right::after {
+  content: "✓";
+  position: absolute;
+  top: 6px;
+  right: 9px;
+  color: var(--lx-ok);
+  font-weight: 800;
+}
+.lx .lx-wrong::after {
+  content: "✕";
+  position: absolute;
+  top: 6px;
+  right: 9px;
+  color: var(--lx-err);
+  font-weight: 800;
+}
+
 /* 反馈与提示 */
 .lx section {
-  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 16px;
   border-radius: 16px;
   border: 2px solid transparent;
+  text-align: left;
   animation: lx-in 0.18s ease-out;
 }
-.lx section > svg {
-  width: 40px;
-  height: 40px;
-  margin: 0 auto 6px;
+.lx .lx-fb-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lx .lx-fb-head svg {
+  width: 22px;
+  height: 22px;
+}
+.lx .lx-fb-head b {
+  font-size: 18px;
+}
+.lx .lx-fb-head span {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lx-ink-soft);
+}
+.lx .lx-fb-word {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font: 700 22px/1.3 "PT Serif", Georgia, serif;
+}
+.lx .lx-fb-word span {
+  font: 700 14px/1.4 Nunito, sans-serif;
+  color: var(--lx-ink-soft);
+}
+.lx .lx-fb-why {
+  font-size: 15px;
+  color: var(--lx-ink);
+}
+.lx .lx-fb-extra {
+  justify-content: flex-start;
+  gap: 8px;
+}
+.lx .lx-fb-extra button {
+  min-height: 40px;
+  font-size: 13px;
 }
 .lx .lx-ok {
   background: var(--lx-ok-bg);

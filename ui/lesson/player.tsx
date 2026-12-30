@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
-import { X, CheckCircle, RefreshCw } from "lucide-react";
+import { X, CheckCircle, RefreshCw, Volume2 } from "lucide-react";
 import {
   course,
   fromScene,
@@ -14,13 +14,18 @@ import {
   type MatchEvidence,
 } from "./course";
 import { artwork } from "./art";
-import { stop } from "./audio";
+import { stop, speak } from "./audio";
 import { Task } from "./tasks";
 import "./player.css";
 // Classic host supplies its authenticated request function and data-source namespace.
 declare const prefix: string;
 declare function api<T>(path: string, body?: unknown): Promise<T>;
-type Feedback = { ok: boolean; answer: string; help: boolean };
+type Feedback = {
+  ok: boolean;
+  answer: string;
+  help: boolean;
+  actual: string;
+};
 type Run = {
   date: string;
   goal: number;
@@ -211,7 +216,7 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
         r.steps.splice(r.index + 3, 0, { ...s, retry: true });
     }
     r.combo = ok && !help ? r.combo + 1 : 0;
-    r.feedback = { answer, ok, help };
+    r.feedback = { answer, ok, help, actual };
     store(r);
   }
   async function sync(r: Run) {
@@ -337,6 +342,7 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
     }
   }
   const f = run?.feedback;
+  const fw = run?.words.find((x) => x.id === s?.id);
   return (
     <div className="lx-shell">
       <header>
@@ -425,16 +431,58 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
               </span>
               <span>连对 {run.combo}</span>
             </div>
-            {f ? (
-              <section className={f.ok ? "lx-ok" : "lx-no"}>
-                <CheckCircle />
-                <h2>
-                  {f.ok ? (f.help ? "借助提示完成" : "答对了！") : "再记一次"}
-                </h2>
-                <p>{f.answer}</p>
+            <Task
+              key={run.index}
+              step={s}
+              words={run.words}
+              art={art}
+              locked={!!f}
+              next={
+                run.steps[run.index + 1] &&
+                run.steps[run.index + 1].mode !== s.mode
+                  ? labels[run.steps[run.index + 1].mode]
+                  : undefined
+              }
+              submit={submit}
+            />
+            {f && (
+              <section
+                className={f.ok ? "lx-ok" : "lx-no"}
+                aria-live="polite"
+              >
+                <div className="lx-fb-head">
+                  {f.ok ? <CheckCircle /> : <X />}
+                  <b>
+                    {f.ok ? (f.help ? "借助提示完成" : "答对了") : "再记一次"}
+                  </b>
+                  {f.ok && <span>· 连续答对 {run.combo} 题</span>}
+                </div>
+                <p className="lx-fb-word">
+                  {fw?.word}
+                  <span>{fw?.meaning}</span>
+                </p>
+                <p className="lx-fb-why">
+                  {f.ok
+                    ? f.help
+                      ? "借助提示完成，稍后会再练一次。"
+                      : fw?.info?.parts?.[0]?.[1]
+                        ? `${fw.word} 的开头是 /${fw.info.parts[0][1].replaceAll("/", "")}/。`
+                        : "保持这个节奏。"
+                    : `你选了 ${f.actual || "（未选择）"}，正确答案是 ${f.answer}。`}
+                </p>
+                <button
+                  type="button"
+                  className="lx-link"
+                  onClick={() => {
+                    const w = run.words.find((x) => x.id === s.id);
+                    if (w) speak(w.word);
+                  }}
+                >
+                  <Volume2 /> 再听一遍
+                </button>
                 {!run.inserted &&
                   new Set(run.events.map((e) => e.id)).size >= 2 && (
-                    <div className="lx-row">
+                    <div className="lx-row lx-fb-extra">
                       <button disabled={busy} onClick={() => generate("story")}>
                         生成互动故事
                       </button>
@@ -443,37 +491,25 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
                       </button>
                     </div>
                   )}
-                <button
-                  className="lx-go"
-                  disabled={busy}
-                  onClick={() => {
-                    notify("");
-                    const next = {
-                      ...run,
-                      index: run.index + 1,
-                      feedback: undefined,
-                    };
-                    if (next.index === run.steps.length) void sync(next);
-                    else store(next);
-                  }}
-                >
-                  继续
-                </button>
               </section>
-            ) : (
-              <Task
-                key={run.index}
-                step={s}
-                words={run.words}
-                art={art}
-                next={
-                  run.steps[run.index + 1] &&
-                  run.steps[run.index + 1].mode !== s.mode
-                    ? labels[run.steps[run.index + 1].mode]
-                    : undefined
-                }
-                submit={submit}
-              />
+            )}
+            {f && (
+              <button
+                className="lx-go"
+                disabled={busy}
+                onClick={() => {
+                  notify("");
+                  const next = {
+                    ...run,
+                    index: run.index + 1,
+                    feedback: undefined,
+                  };
+                  if (next.index === run.steps.length) void sync(next);
+                  else store(next);
+                }}
+              >
+                继续
+              </button>
             )}
           </>
         )}

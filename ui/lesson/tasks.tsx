@@ -7,6 +7,7 @@ export type Props = {
   words: Word[];
   art: Record<string, string>;
   next?: string;
+  locked?: boolean;
   submit: (
     actual: string,
     ok: boolean,
@@ -37,6 +38,24 @@ function Voice({ text }: { text: string }) {
         <Turtle /> 慢速
       </button>
       {error && <small>设备无法朗读，可查看提示</small>}
+    </div>
+  );
+}
+function Wave() {
+  const bars = [12, 22, 30, 18, 38, 26, 42, 30, 20, 28, 16, 24];
+  return (
+    <span className="lx-wave" aria-hidden="true">
+      {bars.map((h, i) => (
+        <i key={i} style={{ height: h + "px" }} />
+      ))}
+    </span>
+  );
+}
+function AudioCard({ text }: { text: string }) {
+  return (
+    <div className="lx-audio-card">
+      <Wave />
+      <Voice text={text} />
     </div>
   );
 }
@@ -374,13 +393,14 @@ function Dialogue({ step, art, submit }: Props) {
     </>
   );
 }
-function Question({ step, words, art, submit }: Props) {
+function Question({ step, words, art, submit, locked }: Props) {
   const w = words.find((x) => x.id === step.id)!,
     m = step.mode,
     [help, hint] = useState(false),
     [value, set] = useState(""),
     [picked, setPicked] = useState<number | null>(null);
   const zh = ["image", "meaning", "audioMeaning", "context"].includes(m);
+  const audioMode = ["listen", "audioMeaning", "dictation"].includes(m);
   const answer =
     m === "gap"
       ? w.word[0]
@@ -488,7 +508,10 @@ function Question({ step, words, art, submit }: Props) {
           {w.word} · {w.meaning}
         </small>
       ) : (
-        <button className="lx-link" onClick={() => hint(true)}>
+        <button
+          className={m === "gap" ? "lx-hint-btn" : "lx-link"}
+          onClick={() => hint(true)}
+        >
           需要提示
         </button>
       )}
@@ -499,10 +522,32 @@ function Question({ step, words, art, submit }: Props) {
       )}
     </>
   );
+  const optionClass = (i: number, text: string) => {
+    const right = locked && text === answer;
+    const wrong = locked && picked === i && text !== answer;
+    return [
+      picked === i ? "lx-picked" : "",
+      right ? "lx-right" : "",
+      wrong ? "lx-wrong" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+  };
   return (
     <>
       {title && <h1 className="lx-title">{title}</h1>}
-      {m === "sound" ? (
+      {m === "gap" ? (
+        <div className="lx-gap-card">
+          <AudioCard text={w.word} />
+          <div className="lx-slot">
+            <span className="lx-blank">＿</span>
+            <b>{w.word.slice(1)}</b>
+            <small>空位可以放下一组字母</small>
+          </div>
+        </div>
+      ) : audioMode ? (
+        <AudioCard text={w.word} />
+      ) : m === "sound" ? (
         <>
           <h2 className="lx-word">
             <u>{w.word[0]}</u>
@@ -511,18 +556,18 @@ function Question({ step, words, art, submit }: Props) {
           <Voice text={w.word} />
         </>
       ) : (
-        head && <h2 className="lx-word">{head}</h2>
-      )}
-      {sentence && <p>{sentence}</p>}
-      {mainPicture && <Picture svg={mainPicture} />}
-      {showVoice && m !== "sound" && (
-        <Voice text={m === "context" ? sentence : w.word} />
+        <>
+          {head && <h2 className="lx-word">{head}</h2>}
+          {sentence && <p>{sentence}</p>}
+          {mainPicture && <Picture svg={mainPicture} />}
+          {showVoice && <Voice text={m === "context" ? sentence : w.word} />}
+        </>
       )}
       {typing ? (
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            check(value);
+            if (!locked) check(value);
           }}
         >
           <input
@@ -532,11 +577,14 @@ function Question({ step, words, art, submit }: Props) {
             spellCheck={false}
             placeholder={zh ? "输入中文释义" : "输入英文"}
             value={value}
+            disabled={locked}
             onChange={(e) => set(e.target.value)}
           />
-          <button className="lx-go" disabled={!value.trim()}>
-            检查
-          </button>
+          {!locked && (
+            <button className="lx-go" disabled={!value.trim()}>
+              检查
+            </button>
+          )}
         </form>
       ) : (
         <>
@@ -547,9 +595,10 @@ function Question({ step, words, art, submit }: Props) {
                 return (
                   <button
                     key={c.id}
-                    className={picked === i ? "lx-picked" : ""}
+                    className={optionClass(i, c.text)}
                     aria-pressed={picked === i}
-                    onClick={() => choose(i)}
+                    aria-disabled={locked}
+                    onClick={() => !locked && choose(i)}
                   >
                     {svg ? <Picture svg={svg} /> : c.text}
                   </button>
@@ -557,32 +606,39 @@ function Question({ step, words, art, submit }: Props) {
               })}
             </div>
           ) : (
-            <div className={long ? "lx-stack" : "lx-grid"}>
+            <div
+              className={
+                m === "gap" ? "lx-letters" : long ? "lx-stack" : "lx-grid"
+              }
+            >
               {choices.map((c, i) => (
                 <button
                   key={c.id}
-                  className={picked === i ? "lx-picked" : ""}
+                  className={optionClass(i, c.text)}
                   aria-pressed={picked === i}
-                  onClick={() => choose(i)}
+                  aria-disabled={locked}
+                  onClick={() => !locked && choose(i)}
                 >
                   {c.text}
                 </button>
               ))}
             </div>
           )}
-          <div className="lx-row">{hintRow}</div>
-          <button
-            className="lx-go"
-            disabled={picked === null}
-            onClick={() => {
-              if (picked !== null) check(choices[picked].text);
-            }}
-          >
-            检查
-          </button>
+          {!locked && <div className="lx-row">{hintRow}</div>}
+          {!locked && (
+            <button
+              className="lx-go"
+              disabled={picked === null}
+              onClick={() => {
+                if (picked !== null) check(choices[picked].text);
+              }}
+            >
+              检查
+            </button>
+          )}
         </>
       )}
-      {typing && <div className="lx-row">{hintRow}</div>}
+      {typing && !locked && <div className="lx-row">{hintRow}</div>}
     </>
   );
 }
