@@ -235,7 +235,8 @@ function Match({ step, words, submit }: Props) {
     ];
     save(next);
     addEvidence(nextEvidence);
-    set("");
+    const rest = group.find((g) => !next.includes(g) && !next.includes("r" + g));
+    set(rest || "");
     note("配对成功");
     if (next.length === group.length * 2)
       submit("", !miss, help, "全部配对完成", nextEvidence);
@@ -243,11 +244,6 @@ function Match({ step, words, submit }: Props) {
   const current = pick || group[0];
   return (
     <div className="lx-match">
-      <div className="lx-audio-card lx-match-hero">
-        <Wave />
-        <Voice text={word(current).word} />
-        <small className="lx-audio-caption">Listen carefully.</small>
-      </div>
       <div className="lx-match-board">
         <div className="lx-match-heads">
           <span>听发音</span>
@@ -330,7 +326,7 @@ function Match({ step, words, submit }: Props) {
         <button className="lx-outline">现在不方便听 🔊</button>
       </div>
       <small role="status" className="lx-match-msg">
-        {msg || "点同一个声音可以再听一次"}
+        {msg}
       </small>
     </div>
   );

@@ -755,26 +755,29 @@ dialog.lx {
 /* 听音配对 */
 .lx .lx-match {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   width: 100%;
 }
 .lx .lx-match .lx-wave {
-  height: 20px;
+  height: 26px;
 }
 .lx .lx-match .lx-wave i {
-  width: 3px;
+  width: 4px;
 }
 .lx .lx-match-side {
   display: none;
 }
 .lx .lx-match-board {
+  flex: 1;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 8px;
 }
 .lx .lx-match-heads {
-  display: grid;
+  display: none;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
   font-size: 14px;
@@ -787,12 +790,12 @@ dialog.lx {
 .lx .lx-match-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 12px 14px;
 }
 .lx .lx-match-col {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 .lx .lx-match-item {
   position: relative;
@@ -800,14 +803,20 @@ dialog.lx {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 56px;
+  min-height: 80px;
   width: 100%;
+  border-radius: 16px;
+  font-size: 20px;
+  font-weight: 800;
 }
 .lx .lx-match-done {
-  opacity: 0.6;
+  opacity: 0.4;
   box-shadow: none;
-  border-style: dashed;
+  border-color: var(--lx-line);
   background: transparent;
+}
+.lx .lx-match-done .lx-tick {
+  opacity: 0.6;
 }
 .lx .lx-tick {
   color: var(--lx-ok);
@@ -815,14 +824,26 @@ dialog.lx {
 }
 .lx .lx-match-msg {
   text-align: center;
+  font-size: 13px;
 }
 .lx .lx-match-mobile {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 8px;
 }
 .lx .lx-match-mobile > button {
   width: 100%;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--lx-ink-soft);
+  font-size: 14px;
+  font-weight: 700;
+}
+.lx .lx-match-mobile > button:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--lx-line) 26%, transparent);
+  box-shadow: none;
 }
 .lx .lx-match-side-head {
   display: inline-flex;
@@ -1193,15 +1214,28 @@ dialog.lx {
     gap: 20px;
     align-items: stretch;
   }
-  .lx .lx-match-hero {
-    display: none;
-  }
   .lx .lx-match-mobile {
     display: none;
+  }
+  .lx .lx-match-heads {
+    display: grid;
+  }
+  .lx .lx-match-item {
+    min-height: 56px;
+    border-radius: 12px;
+    font-size: 16px;
+  }
+  .lx .lx-match .lx-wave {
+    height: 20px;
+  }
+  .lx .lx-match .lx-wave i {
+    width: 3px;
   }
   .lx .lx-match-board {
     grid-column: 1;
     grid-row: 1;
+    flex: none;
+    justify-content: flex-start;
     gap: 14px;
     padding: 20px;
     border: 1.5px solid var(--lx-line);
