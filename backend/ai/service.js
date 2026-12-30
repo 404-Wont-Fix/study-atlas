@@ -21,7 +21,7 @@ const DEFAULT_CONFIG = {
   cacheTtlDays: 14,
   cacheMaxEntries: 200,
   maxCallsPerApp: 200,
-  tasks: ['example', 'translation', 'context', 'hint', 'report', 'story'],
+  tasks: ['example', 'translation', 'context', 'hint', 'report', 'story', 'scene'],
   defaultProviderId: '',
 }
 
@@ -34,6 +34,20 @@ const number = (value, fallback) => Number.isFinite(Number(value)) ? Number(valu
 const utcDay = now => new Date(Number(now) * 1000).toISOString().slice(0, 10)
 const json = (value, fallback = {}) => {
   try { return value ? JSON.parse(value) : fallback } catch { return fallback }
+}
+// Stable serialization keeps equivalent scene/story inputs on the same cache key.
+// Arrays retain semantic order; object keys are sorted recursively.
+function stable(value) {
+  if (Array.isArray(value)) return '[' + value.map(stable).join(',') + ']'
+  if (value && typeof value === 'object') return '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + stable(value[k])).join(',') + '}'
+  return JSON.stringify(value)
+}
+function cacheInput(task, clean) {
+  if (task === 'story') {
+    const {round, ...content} = clean
+    return content
+  }
+  return clean
 }
 
 function first(db, sql, ...args) {
@@ -271,8 +285,11 @@ export async function runAITask({db, env, task, input, requestId = '', now = Mat
   await recover(db,now)
   const model = provider.model
   const prompt = buildMessages(task, clean, config)
-  const inputJSON = JSON.stringify(clean)
-  const cacheKey = await hash([task, provider.id, model, TASKS[task].version, inputJSON].join('\n'))
+  // Do not include a random round/request id: a new request with the same
+  // approved learning context must hit the same cache entry.
+  const cacheJSON = stable(cacheInput(task, clean))
+  const inputJSON = stable(clean)
+  const cacheKey = await hash([task, provider.id, model, TASKS[task].version, cacheJSON].join('\n'))
   const cached = await first(db, 'SELECT result_json,expires FROM ai_cache WHERE cache_key=?', cacheKey)
   if (cached && Number(cached.expires) > now) {
     await run(db, 'UPDATE ai_cache SET hits=hits+1 WHERE cache_key=?', cacheKey)
@@ -282,7 +299,7 @@ export async function runAITask({db, env, task, input, requestId = '', now = Mat
   const safeRequestId = typeof requestId === 'string' && /^[A-Za-z0-9._:-]{1,96}$/.test(requestId)
     ? requestId
     : await hash('auto|owner|' + task + '|' + cacheKey)
-  const requestKey = await hash(['request', 'owner', provider.id, model, task, safeRequestId, inputJSON].join('|'))
+  const requestKey = await hash(['request', 'owner', provider.id, model, task, safeRequestId, cacheKey].join('|'))
   const existing = await first(db, 'SELECT * FROM ai_requests WHERE request_key=?', requestKey)
   if (existing) {
     if (existing.status === 'success' && existing.result_json && Number(existing.expires) > now) return {ok: true, degraded: false, cached: true, result: json(existing.result_json, null), model}

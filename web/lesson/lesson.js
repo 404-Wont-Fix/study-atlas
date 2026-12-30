@@ -5,7 +5,7 @@ const embedded =
   parent !== window &&
   location.search === "?atlas=1" &&
   location.protocol !== "file:";
-const labels = {
+let labels = {
   cat: "猫",
   cup: "杯子",
   cake: "蛋糕",
@@ -62,7 +62,7 @@ const mix = (xs) => {
   }
   return a;
 };
-const keys = Object.keys(labels);
+let keys = Object.keys(labels);
 const day = () =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai" }).format(
     new Date(),
@@ -349,6 +349,7 @@ function home() {
     row(1, "cup", brief[1]) +
     row(6, "milk", "用刚练过的词，听对话、排词卡") +
     (embedded ? row(2, "cake", brief[2]) : "") +
+    (embedded && plan.length ? button("scene", "✨ AI 编排今日学习场景", "unit") : "") +
     (errors ? row(4, "egg", errors + " 道待巩固") : "") +
     "</div>" +
     '<small class="center">' +
@@ -367,11 +368,18 @@ function home() {
     "<p>" +
     (embedded ? button("exit", "返回拾页", "link") : "") +
     button("records", "学习记录", "link") +
+    (embedded ? button("rewards", "学习成长", "link") : "") +
     button("credits", "音频署名", "link") +
     "</p></div>";
 }
 function choice(type, title, w, answer, opts, explain, extra = {}) {
-  return { type, title, w, answer, opts: mix(opts), explain, ...extra };
+  const descriptor = window.StudyAtlasLessonPlugins?.get(type);
+  return {
+    type, title, w, answer, opts: mix(opts), explain,
+    ability: descriptor?.ability || "meaning_en_zh",
+    pluginVersion: descriptor?.version || 1,
+    ...extra,
+  };
 }
 function words(deck) {
   let out = [];
@@ -580,7 +588,7 @@ function start(id) {
 }
 function begin(id, steps) {
   if (!steps.length) return note("没有可复习的词，可以先体验专项");
-  state.run = { id, steps, index: 0, correct: 0, count: 0, combo: 0, miss: 0 };
+  state.run = { id, steps, index: 0, correct: 0, count: 0, combo: 0, miss: 0, events: [] };
   save();
   resume();
 }
@@ -801,6 +809,9 @@ function check() {
     ok = actual === q.answer,
     help = !!run.help;
   const code = [q.type, q.w, q.answer].join("|");
+  if (q.branchByOption && actual) {
+    run.storyBranch = q.branchByOption[actual] || "";
+  }
   run.feedback = { ok, chosen, help };
   run.combo = ok && !help ? run.combo + 1 : 0;
   if (!q.retry) {
@@ -821,7 +832,8 @@ function check() {
       run.steps.splice(at, 0, { ...q, opts: mix(q.opts), retry: true });
     }
   }
-  state.log.push({
+  const planEntry = plan.find((x) => String(x.word).toLowerCase() === String(q.w).toLowerCase());
+  const logEntry = {
     day: day(),
     type: q.type,
     word: q.w,
@@ -829,7 +841,23 @@ function check() {
     ok,
     help,
     retry: !!q.retry,
-  });
+  };
+  state.log.push(logEntry);
+  if (planEntry?.id && !q.retry) {
+    const kind = {
+      image: "英选中", meaning: "英选中", listen: "听音选词",
+      tiles: "中选英", gap: "拼写", sound: "自然拼读",
+    }[q.type] || "词义认读";
+    run.events ??= [];
+    run.events.push({
+      entryType: "word", id: planEntry.id, rev: planEntry.rev ?? 0,
+      base: planEntry.base ?? 0, kind, ability: undefined,
+      input: ok ? q.w : actual,
+      at: Math.floor(Date.now() / 1000), day: day(),
+      seconds: 0, help, guess: false, retry: false,
+      questionId: crypto.randomUUID(),
+    });
+  }
   state.log = state.log.slice(-500);
   save();
   stop();
@@ -839,11 +867,20 @@ function check() {
   if (!ok && ["image", "gap", "listen", "sound", "meaning"].includes(q.type))
     speak(q.w, 0.8);
 }
+function syncEvents(events) {
+  if (!embedded || !events?.length) return;
+  const batch = crypto.randomUUID(), round = crypto.randomUUID();
+  const payload = { batch, round, session: round, route: plan.length ? "plan" : "extra", events };
+  localStorage.setItem("atlas.cafe.pending." + account, JSON.stringify(payload));
+  parent.postMessage({ kind: "cafe-sync", payload }, location.origin);
+}
 function finish() {
   const { id, correct, count, miss } = run;
   state.history[id] = { day: day(), correct, count };
+  const events = run.events;
   delete state.run;
   save();
+  syncEvents(events);
   run = null;
   q = null;
   root.innerHTML =
@@ -944,9 +981,12 @@ function handle(b) {
     return;
   }
   if (a === "insert") return requestStory();
+  if (a === "scene") return requestScene();
   if (a === "settings") return settings();
   if (a === "credits")
     return popup("音频署名", "<pre>" + e(credits) + "</pre>");
+  if (a === "rewards")
+    return parent.postMessage({ kind: "cafe-rewards" }, location.origin);
   if (a === "records")
     return popup(
       "学习记录",
@@ -1188,11 +1228,54 @@ function assemble(s) {
     choice("talk", s.ask, s.title, s.options[0], s.options, s.why, {
       lines,
       gloss: s.gloss,
+      branches: Array.isArray(s.branches) ? s.branches : [],
+      branchByOption: Object.fromEntries(s.options.map((option, index) => [option, s.branches?.[index] || ""])),
     }),
   );
   const items = recent();
   if (items.length > 1) out.push(matchStep(items));
   return out;
+}
+function sceneSteps(plan) {
+  const out = [];
+  for (const node of plan?.nodes || []) {
+    const d = node.data || {};
+    if (node.template === "word-picture" && d.word) {
+      out.push(choice("image", "选出对应的图片", d.word, d.word,
+        Array.isArray(d.choices) ? d.choices : [d.word], d.word + " · " + (d.meaning || "")));
+    } else if (node.template === "audio-choice" && d.word) {
+      out.push(choice("listen", "你听到的是哪个词？", d.word, d.word,
+        Array.isArray(d.choices) ? d.choices : [d.word], d.word + " · " + (d.meaning || "")));
+    } else if (node.template === "translation-cards" && d.sentence) {
+      const tokens = String(d.sentence).match(/[A-Za-z]+/g) || [];
+      if (tokens.length) out.push(choice("tiles", "听下一句，排好词卡", d.sentence, tokens.join(" "), tokens, d.translation || d.sentence));
+    } else if (node.template === "dialogue" || node.template === "story-node") {
+      if (Array.isArray(d.lines) && d.lines.length) {
+        out.push({type:"talk", title:d.title || "互动对话", info:true, lines:d.lines, gloss:d.gloss || {}});
+        if (node.template === "story-node" && Array.isArray(d.options) && d.options.length >= 2) {
+          const options = d.options.slice(0, 3).map(String);
+          out.push(choice("talk", d.ask || "接下来发生什么？", node.id, options[0], options,
+            d.why || "根据前面的对话选择。", {
+              lines:d.lines,
+              gloss:d.gloss || {},
+              branches:Array.isArray(d.branches) ? d.branches.slice(0, options.length) : [],
+              branchByOption:Object.fromEntries(options.map((option, index) => [option, String(d.branches?.[index] || "")]))
+            }));
+        }
+      }
+    } else if (node.template === "phonics-lab" && d.word) {
+      out.push({type:"parts", w:d.word, title:"点一点，听每个音", info:true});
+    }
+  }
+  const recentWords = recent();
+  if (recentWords.length > 1) out.push(matchStep(recentWords));
+  return out;
+}
+function requestScene() {
+  if (!embedded || !plan.length) return note("需要主站今日词库才能编排场景");
+  popup("正在编排学习场景", "<p>AI 将从已登记的场景模板、题型插件和素材中组合本轮练习。</p><p>不会执行任意脚本；失败时仍可继续基础课程。</p>");
+  dialog.dataset.sceneWaiting = crypto.randomUUID();
+  parent.postMessage({kind:"cafe-scene", words:plan.map(x => ({id:x.id,word:x.word,meaning:x.meaning}))}, location.origin);
 }
 function requestStory() {
   const words = recent();
@@ -1222,6 +1305,21 @@ dialog.addEventListener("close", () => {
   delete dialog.dataset.waiting;
 });
 addEventListener("message", (ev) => {
+  if (ev.data?.kind === "scene-result" && embedded && dialog.dataset.sceneWaiting) {
+    delete dialog.dataset.sceneWaiting;
+    if (!ev.data.result?.nodes?.length) {
+      dialog.close();
+      note("暂时无法编排场景，已切换基础课程");
+      const fallback = courses[3]?.();
+      if (fallback?.length) begin(3, fallback);
+      return;
+    }
+    dialog.close();
+    const steps = sceneSteps(ev.data.result);
+    if (steps.length) begin(3, steps);
+    else note("场景没有可用的学习步骤，已保留基础课程");
+    return;
+  }
   if (
     !embedded ||
     ev.origin !== location.origin ||
@@ -1254,16 +1352,46 @@ addEventListener("message", (ev) => {
 if (!embedded) init();
 else {
   addEventListener("message", (ev) => {
+    if (ev.origin !== location.origin || ev.source !== parent) return;
+    if (ev.data?.kind === "cafe-sync-result") {
+      if (ev.data.ok) localStorage.removeItem("atlas.cafe.pending." + account);
+      else note("学习记录暂未同步：" + (ev.data.reason || "请稍后重试"));
+      return;
+    }
+    if (ev.data?.kind === "cafe-rewards-result") {
+      const r = ev.data.result;
+      if (!r) return note("成长数据暂时不可用");
+      popup("学习成长", "<div class=\"card\"><p>连续学习：<b>" +
+        Number(r.currentDays || 0) + " 天</b></p><p>最佳连续：" +
+        Number(r.bestDays || 0) + " 天</p><p>累计学习日：" +
+        Number(r.totalDays || 0) + " 天</p><p>经验值：" +
+        Number(r.xp || 0) + " XP</p></div><h3>成就</h3>" +
+        (r.achievements || []).map(a => "<p>" + (a.unlocked ? "🏅" : "🔒") + " " +
+          e(a.label) + " · " + e(a.description) + "</p>").join(""));
+      return;
+    }
     if (
-      ev.origin !== location.origin ||
-      ev.source !== parent ||
       ev.data.kind !== "cafe-plan" ||
       state
     )
       return;
     account = ev.data.account;
     daily = ev.data.goal;
-    plan = ev.data.words;
+    plan = (ev.data.words ?? []).filter((item) =>
+      item && item.id && item.word && item.meaning
+    );
+    try {
+      const pending = JSON.parse(localStorage.getItem("atlas.cafe.pending." + (ev.data.account || "")) || "null");
+      if (pending) parent.postMessage({ kind: "cafe-sync", payload: pending }, location.origin);
+    } catch {}
+    // The embedded player uses the authenticated plan as its vocabulary source.
+    // Keep the demo bank available for dedicated practice, but never replace a
+    // real word with a demo card in "我的今日词库".
+    for (const item of plan) {
+      const word = String(item.word).trim().toLowerCase();
+      if (/^[a-z][a-z'-]{0,47}$/.test(word)) labels[word] = String(item.meaning).trim();
+    }
+    keys = Object.keys(labels);
     for (const item of ev.data.assets ?? [])
       if (typeof item.svg === "string" && item.svg.startsWith("<svg"))
         library.set(item.asset, item.svg);

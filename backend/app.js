@@ -8,6 +8,10 @@ import {buildDailyPlan} from './learning/plan.js'
 import {getAIStatus,loadAIConfig,runAITask,updateAIConfig} from './ai/service.js'
 import {deleteProvider,listProviderModels,listProviders,saveProvider,setDefaultProvider,testProvider} from './ai/providers.js'
 import {REASON_LABELS} from './learning/reason.js'
+import {pluginManifest} from './learning/plugins.js'
+import {composeCourse} from './learning/course.js'
+import {deterministicScenePlan,sceneManifest,validateScenePlan,SCENE_TEMPLATES} from './learning/scenes.js'
+import {LESSON_PLUGINS} from './learning/plugins.js'
 import {sameAnswer} from './math/answer.js'
 const rates = new Map();
 function allow(ip) {
@@ -91,8 +95,19 @@ export default {
     }
     if(path==='lesson/assets'&&!post&&!isAI){
       if(!await first("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lesson_svg'"))return reply({assets:[]})
-      const {results}=await stmt("SELECT asset,svg FROM lesson_svg WHERE length(svg)<50000 ORDER BY asset LIMIT 64").all()
+      const {results}=await stmt("SELECT asset,svg,rev FROM lesson_svg WHERE length(svg)<50000 ORDER BY asset LIMIT 64").all()
       return reply({assets:results})
+    }
+    if(path==='lesson/assets'&&post&&!isAI){
+      const list=Array.isArray(data.assets)?data.assets:[data]
+      check(list.length>=1&&list.length<=64,'素材数量无效')
+      for(const item of list){
+        check(item&&typeof item.asset==='string'&&/^[a-z][a-z0-9_-]{0,48}$/.test(item.asset),'素材名称无效')
+        check(typeof item.svg==='string'&&item.svg.length>20&&item.svg.length<50000&&/^<svg[\s>]/i.test(item.svg),'SVG 格式无效')
+        check(!/<\/?script|on[a-z]+\s*=|javascript:|<foreignObject/i.test(item.svg),'SVG 含有不安全内容')
+      }
+      await db.batch(list.map(item=>stmt('INSERT INTO lesson_svg(asset,svg,rev) VALUES(?,?,1) ON CONFLICT(asset) DO UPDATE SET svg=excluded.svg,rev=lesson_svg.rev+1',item.asset,item.svg)))
+      return reply({ok:true,assets:await all('SELECT asset,rev FROM lesson_svg WHERE asset IN(SELECT value FROM json_each(?))',JSON.stringify(list.map(x=>x.asset)))})
     }
     if(path==='ai-service/status'&&!post)return reply(await getAIStatus({db,env}))
     if(path==='ai-service/config'&&!post){      return reply({config:await loadAIConfig(db),scope:'app'})
@@ -101,7 +116,28 @@ export default {
       catch(e){check(false,e.message,e.status||400)}
     }
     if(path==='ai-service/task'&&post&&!isAI){
-      try{const started=Date.now();const result=await runAITask({db,env,task:data.task,input:data.input,requestId:data.requestId});emit(env,result.degraded?'ai_degraded':result.cached?'ai_cache':'ai');emitAI(env,{task:data.task,model:result.model||'',outcome:result.degraded?'degraded':result.cached?'cached':'ok',ms:Date.now()-started});return reply(result)}
+      try{
+        const started=Date.now();
+        let taskInput=data.input;
+        if(data.task==='scene'){
+          const exists=await first("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lesson_catalog'");
+          let templates=sceneManifest(),plugins=pluginManifest();
+          if(exists){
+            const rows=await all("SELECT id,kind,version,label,definition FROM lesson_catalog WHERE enabled=1");
+            const configuredTemplates=rows.filter(x=>x.kind==='scene').map(x=>({id:x.id,version:x.version,label:x.label,...json(x.definition,{})}));
+            const configuredPlugins=rows.filter(x=>x.kind==='plugin').map(x=>({id:x.id,version:x.version,label:x.label,...json(x.definition,{})}));
+            if(configuredTemplates.length)templates=configuredTemplates;
+            if(configuredPlugins.length)plugins=configuredPlugins;
+          }
+          const requestedWords=Array.isArray(data.input?.words)?data.input.words.slice(0,20):[];
+          const requestedAssets=Array.isArray(data.input?.assets)?data.input.assets.slice(0,64):[];
+          const words=requestedWords.length?await all('SELECT word,meaning FROM word_book WHERE lower(word) IN(SELECT lower(value->>\'word\') FROM json_each(?))',JSON.stringify(requestedWords)):[];
+          const assets=requestedAssets.length?await all('SELECT asset,svg FROM lesson_svg WHERE asset IN(SELECT value->>\'asset\' FROM json_each(?)) AND length(svg)<50000',JSON.stringify(requestedAssets)):[];
+          taskInput={words:words.map(x=>({word:x.word,zh:x.meaning})),templates,plugins,assets};
+        }
+        const result=await runAITask({db,env,task:data.task,input:taskInput,requestId:data.requestId});
+        emit(env,result.degraded?'ai_degraded':result.cached?'ai_cache':'ai');emitAI(env,{task:data.task,model:result.model||'',outcome:result.degraded?'degraded':result.cached?'cached':'ok',ms:Date.now()-started});return reply(result)
+      }
       catch(e){check(false,e.message,e.status||500)}
     }
     const param=k=>url.searchParams.get(k), off=Number(param('offset')||0);
@@ -370,8 +406,129 @@ export default {
       const wp=await first('SELECT min(met) minMet,max(met) maxMet,min(last) minLast,max(last) maxLast FROM word_path')
       return reply({days,from,total:reasons.reduce((n,r)=>n+r.n,0),solo:reasons.reduce((n,r)=>n+r.solo,0),reasons,words,path:wp})
     }
+    if(path==='lesson/rewards'&&!post){
+      const has=await first("SELECT 1 FROM sqlite_master WHERE type='table' AND name='learner_streak'")
+      if(!has)return reply({currentDays:0,bestDays:0,totalDays:0,xp:0,rewards:[],achievements:[]})
+      const streak=await first('SELECT * FROM learner_streak WHERE singleton=1')
+      const rewards=await all('SELECT day,kind,amount,source FROM learning_rewards ORDER BY day DESC,created DESC LIMIT 100')
+      const stats=await first("SELECT count(*) n,sum(ok) good,sum(solo) solo,count(DISTINCT day) days,count(DISTINCT entry_id) words FROM word_events WHERE kind!='初识'")
+      const achievements=[
+        {id:'first-step',label:'第一步',description:'完成第一次有效练习',unlocked:Number(stats?.n)>0},
+        {id:'ten-words',label:'十词启程',description:'练习过 10 个不同单词',unlocked:Number(stats?.words)>=10},
+        {id:'seven-days',label:'连续一周',description:'累计学习 7 个不同日期',unlocked:Number(stats?.days)>=7},
+        {id:'hundred-answers',label:'百题磨练',description:'完成 100 次练习',unlocked:Number(stats?.n)>=100},
+        {id:'independent-ten',label:'独立回忆',description:'独立答对 10 次',unlocked:Number(stats?.solo)>=10},
+      ]
+      return reply({currentDays:Number(streak?.current_days)||0,bestDays:Number(streak?.best_days)||0,totalDays:Number(streak?.total_days)||0,xp:Number(streak?.xp)||0,rewards,achievements})
+    }
+    if(path==='lesson/rewards'&&post&&!isAI){
+      const has=await first("SELECT 1 FROM sqlite_master WHERE type='table' AND name='learner_streak'")
+      check(has,'请先执行学习成长迁移',409)
+      const day=typeof data.day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(data.day)?data.day:current
+      const previous=await first('SELECT * FROM learner_streak WHERE singleton=1')
+      const source=String(data.source||'lesson').slice(0,60)
+      const already=await first('SELECT 1 FROM learning_rewards WHERE day=? AND kind=? AND source=?',day,'study_day',source)
+      if(already)return reply({ok:true,currentDays:Number(previous?.current_days)||0,bestDays:Number(previous?.best_days)||0,totalDays:Number(previous?.total_days)||0,xp:Number(previous?.xp)||0,duplicate:true})
+      const last=previous?.last_day||''
+      const gap=last?Math.round((Date.parse(day)-Date.parse(last))/86400000):0
+      const currentDays=gap===1?Number(previous.current_days||0)+1:gap===0?Number(previous.current_days||0):1
+      const xp=Math.max(0,Number(previous?.xp)||0)+10
+      await db.batch([
+        stmt(`INSERT INTO learner_streak(singleton,last_day,current_days,best_days,total_days,xp) VALUES(1,?,?,?,?,?) ON CONFLICT(singleton) DO UPDATE SET last_day=excluded.last_day,current_days=excluded.current_days,best_days=max(learner_streak.best_days,excluded.best_days),total_days=learner_streak.total_days+(CASE WHEN learner_streak.last_day=excluded.last_day THEN 0 ELSE 1 END),xp=excluded.xp,updated=CURRENT_TIMESTAMP`,day,currentDays,Math.max(Number(previous?.best_days)||0,currentDays),1,xp),
+        stmt('INSERT OR IGNORE INTO learning_rewards(day,kind,amount,source) VALUES(?,?,?,?)',day,'study_day',10,source),
+      ])
+      return reply({ok:true,currentDays,bestDays:Math.max(Number(previous?.best_days)||0,currentDays),totalDays:Number(previous?.total_days||0)+(last===day?0:1),xp})
+    }
+    if(path==='lesson/phonics'&&!post){
+      const exists=await first("SELECT 1 FROM sqlite_master WHERE type='table' AND name='phonics_patterns'")
+      const q=(param('q')||'').trim().toLowerCase()
+      const rows=exists?await all(`SELECT * FROM phonics_patterns WHERE status='verified' ${q?'AND (instr(lower(pattern),?)>0 OR instr(lower(phoneme),?)>0 OR instr(lower(label),?)>0)':''} ORDER BY pattern,phoneme LIMIT 100`,...(q?[q,q,q]:[])):[]
+      return reply({rows:rows.map(x=>({...x,examples:json(x.examples,[])}))})
+    }
+    if(path==='lesson/phonics'&&post&&!isAI){
+      const list=Array.isArray(data.rows)?data.rows:[data]
+      check(list.length>=1&&list.length<=100,'拼读规律数量无效')
+      const statuses=new Set(['guided','verified','retired'])
+      for(const item of list){
+        check(item&&typeof item.pattern==='string'&&/^[A-Za-z]{1,12}$/.test(item.pattern)&&typeof item.phoneme==='string'&&item.phoneme.length>0&&item.phoneme.length<=24&&typeof item.label==='string'&&item.label.length>0&&item.label.length<=160&&statuses.has(item.status),'拼读规律格式有误')
+        check(Array.isArray(item.examples)&&item.examples.length<=30&&item.examples.every(x=>typeof x==='string'&&/^[A-Za-z][A-Za-z'-]{0,47}$/.test(x)),'拼读示例格式有误')
+      }
+      await db.batch(list.map(item=>stmt(`INSERT INTO phonics_patterns(pattern,phoneme,label,examples,mouth,audio,status,source) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(pattern,phoneme) DO UPDATE SET label=excluded.label,examples=excluded.examples,mouth=excluded.mouth,audio=excluded.audio,status=excluded.status,source=excluded.source,updated=CURRENT_TIMESTAMP`,item.pattern.toLowerCase(),item.phoneme,item.label,JSON.stringify(item.examples),String(item.mouth||'').slice(0,240),String(item.audio||'').slice(0,200),item.status,String(item.source||'manual').slice(0,40))))
+      return reply({ok:true})
+    }
+    if(path==='lesson/catalog'&&!post){
+      const exists=await first("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lesson_catalog'")
+      if(!exists)return reply({rows:[],templates:sceneManifest(),plugins:pluginManifest()})
+      const rows=await all('SELECT * FROM lesson_catalog WHERE enabled=1 ORDER BY kind,id')
+      return reply({rows:rows.map(x=>({...x,definition:json(x.definition,{})})),templates:sceneManifest(),plugins:pluginManifest()})
+    }
+    if(path==='lesson/catalog'&&post&&!isAI){
+      const list=Array.isArray(data.rows)?data.rows:[data]
+      check(list.length>=1&&list.length<=100,'目录条目数量无效')
+      for(const item of list){
+        check(item&&['plugin','scene'].includes(item.kind)&&typeof item.id==='string'&&/^[a-z][a-z0-9-]{1,47}$/.test(item.id),'目录条目无效')
+        check(Number.isInteger(item.version)&&item.version>0&&item.version<1000&&typeof item.label==='string'&&item.label.length>0&&item.label.length<=100,'目录版本或名称无效')
+        check(typeof item.definition==='object'&&!Array.isArray(item.definition),'目录定义无效')
+        check(JSON.stringify(item.definition).length<=12000,'目录定义过大')
+      }
+      await db.batch(list.map(item=>stmt('INSERT INTO lesson_catalog(id,kind,version,label,definition,enabled) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET kind=excluded.kind,version=excluded.version,label=excluded.label,definition=excluded.definition,enabled=excluded.enabled,updated=CURRENT_TIMESTAMP',item.id,item.kind,item.version,item.label,JSON.stringify(item.definition),item.enabled===false?0:1)))
+      return reply({ok:true})
+    }
+    if(path==='lesson/scenes'&&!post){
+      const exists=await first("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lesson_catalog'")
+      if(!exists)return reply({templates:sceneManifest(),plugins:pluginManifest()})
+      const rows=await all("SELECT id,kind,version,label,definition FROM lesson_catalog WHERE enabled=1 ORDER BY kind,id")
+      const builtTemplates=sceneManifest(),builtPlugins=pluginManifest()
+      const templates=rows.filter(x=>x.kind==='scene').map(x=>({id:x.id,version:x.version,label:x.label,...json(x.definition,{})}))
+      const plugins=rows.filter(x=>x.kind==='plugin').map(x=>({id:x.id,version:x.version,label:x.label,...json(x.definition,{})}))
+      return reply({templates:templates.length?templates:builtTemplates,plugins:plugins.length?plugins:builtPlugins})
+    }
+    if(path==='lesson/scene-plan'&&!post){
+      const words=await all('SELECT id,word,meaning FROM word_book WHERE seen=1 ORDER BY last DESC,seq LIMIT 20')
+      return reply(deterministicScenePlan(words))
+    }
+    if(path==='lesson/scene-plan'&&post&&!isAI){
+      const words=await all('SELECT id,word,meaning FROM word_book WHERE id IN(SELECT value FROM json_each(?))',JSON.stringify(Array.isArray(data.wordIds)?data.wordIds.slice(0,20):[]))
+      const assets=await all("SELECT asset FROM lesson_svg WHERE asset IN(SELECT value FROM json_each(?))",JSON.stringify(Array.isArray(data.assetIds)?data.assetIds.slice(0,64):[])).catch(()=>[])
+      const exists=await first("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lesson_catalog'")
+      let templates=sceneManifest(),plugins=pluginManifest()
+      if(exists){
+        const rows=await all("SELECT id,kind,version,label,definition FROM lesson_catalog WHERE enabled=1")
+        const configuredTemplates=rows.filter(x=>x.kind==='scene').map(x=>({id:x.id,version:x.version,label:x.label,...json(x.definition,{})}))
+        const configuredPlugins=rows.filter(x=>x.kind==='plugin').map(x=>({id:x.id,version:x.version,label:x.label,...json(x.definition,{})}))
+        if(configuredTemplates.length)templates=configuredTemplates
+        if(configuredPlugins.length)plugins=configuredPlugins
+      }
+      return reply(validateScenePlan(data.plan,{words,assets,templates,plugins}))
+    }
+    if(path==='lesson/knowledge'&&!post){
+      const exists=await first("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lesson_knowledge'")
+      return reply({rows:exists?await all('SELECT * FROM lesson_knowledge WHERE status<>\'retired\' ORDER BY kind,key'):[]})
+    }
+    if(path==='lesson/knowledge'&&post&&!isAI){
+      const list=Array.isArray(data.rows)?data.rows:[data]
+      check(list.length>=1&&list.length<=100,'知识条目数量无效')
+      const allowedKinds=new Set(['word','phrase','grammar','phonics'])
+      const allowedStatus=new Set(['guided','verified','retired'])
+      for(const item of list){
+        check(item&&allowedKinds.has(item.kind)&&allowedStatus.has(item.status)&&typeof item.key==='string'&&item.key.length>0&&item.key.length<=120&&typeof item.label==='string'&&item.label.length>0&&item.label.length<=240,'知识条目格式有误')
+      }
+      await db.batch(list.map(item=>stmt(`INSERT INTO lesson_knowledge(kind,key,label,status,source,metadata) VALUES(?,?,?,?,?,?) ON CONFLICT(kind,key) DO UPDATE SET label=excluded.label,status=excluded.status,source=excluded.source,metadata=excluded.metadata,updated=CURRENT_TIMESTAMP`,item.kind,item.key,item.label,item.status,String(item.source||'manual').slice(0,40),JSON.stringify(item.metadata&&typeof item.metadata==='object'?item.metadata:{}))))
+      return reply({ok:true,rows:await all('SELECT * FROM lesson_knowledge WHERE key IN(SELECT value FROM json_each(?))',JSON.stringify(list.map(x=>x.key)))})
+    }
+    if(path==='lesson/course'&&!post){
+      const size=Math.max(1,Math.min(100,Number(param('size')||24)||24))
+      const rows=await all('SELECT id,word,meaning,seen,mastery FROM word_book ORDER BY CASE WHEN seen THEN 1 ELSE 0 END,seq LIMIT ?',size)
+      const recent=await all('SELECT entry_id,ok,retry FROM word_events WHERE entry_type=\'word\' ORDER BY seq DESC LIMIT 100')
+      const knowledge=await first("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lesson_knowledge'")
+      const verified=knowledge?await all("SELECT key FROM lesson_knowledge WHERE kind='word' AND status='verified'"):[]
+      const verifiedWords=new Set(verified.map(x=>String(x.key).toLowerCase()))
+      const phonicsTable=await first("SELECT 1 FROM sqlite_master WHERE type='table' AND name='phonics_patterns'")
+      const phonics=phonicsTable?await all("SELECT pattern,phoneme,examples FROM phonics_patterns WHERE status='verified' LIMIT 100"):[]
+      return reply({...composeCourse({words:rows.map(x=>({...x,known:verifiedWords.has(String(x.word).toLowerCase()),weak:Number(x.mastery||0)<2})),history:recent,max:24}),phonics:phonics.map(x=>({...x,examples:json(x.examples,[])}))})
+    }
     if(path==='meta/learning'&&!post){
-      return reply({abilities:ABILITIES,reasons:REASON_LABELS,mastery:['未学习','已接触','初步认识','稳定识别','语境掌握','主动回忆'],abilityLabels:ABILITY_LEVEL_LABELS})
+      return reply({abilities:ABILITIES,reasons:REASON_LABELS,plugins:pluginManifest(),mastery:['未学习','已接触','初步认识','稳定识别','语境掌握','主动回忆'],abilityLabels:ABILITY_LEVEL_LABELS})
     }
     if(path==='study/plan'&&post&&!isAI){
       const raw=await first('SELECT json FROM learner_settings WHERE singleton=1')

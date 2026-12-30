@@ -2,7 +2,10 @@
 // 仅产出视图数据/HTML，所有写操作仍由 app.js 的分发器调用。
 async function settings(){
  const total=(await local('getAll','p:')).length,open=drafts.filter(d=>!d.pending).length
- return {kind:'preferences',theme:ls.theme||'auto',layout:ls.mode||'one',connection:{online:navigator.onLine,version:H.meta[0].version,url:base},audio:{...voice6,warning:warning6(),choices:voices().map(v=>[v.voiceURI,v.name+' · '+v.lang]),fx:ls.chime5==='yes',cards:ls.sayNew!=='no'},ai:{http:usesHTTP(),url:base},vault:{total,open,pending:drafts.length-open,rows:drafts.map(d=>{
+ const loadCatalog=async()=>((await api('lesson/catalog')).rows||[])
+ const catalog=await loadCatalog().catch(()=>[])
+ const catalogToggle=async row=>{await api('lesson/catalog',{...row,enabled:!row.enabled});return loadCatalog()}
+ return {kind:'preferences',theme:ls.theme||'auto',layout:ls.mode||'one',catalog,catalogRefresh:loadCatalog,catalogToggle,connection:{online:navigator.onLine,version:H.meta[0].version,url:base},audio:{...voice6,warning:warning6(),choices:voices().map(v=>[v.voiceURI,v.name+' · '+v.lang]),fx:ls.chime5==='yes',cards:ls.sayNew!=='no'},ai:{http:usesHTTP(),url:base},vault:{total,open,pending:drafts.length-open,rows:drafts.map(d=>{
  const p=H.papers.find(x=>x.p===d.p&&x.v===d.v)
  return {title:p?.title||d.p,note:'v'+d.v+(d.pending?' · 待提交':' · '+progress(d)+' / '+d.answers.length+' 题'),action:p?'start:'+d.p:'draft:'+d.id,canResume:!!p}
  })}}

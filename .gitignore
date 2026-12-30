@@ -13,3 +13,4 @@ tests/__pycache__/
 .deploy-web/
 .deploy-api/
 release/
+.pi/*

@@ -1,7 +1,20 @@
 import {storyTask,storyInput} from './story.js'
+import {validateScenePlan} from '../learning/scenes.js'
 const MAX_WORD = 48
 const MAX_MEANING = 160
 const MAX_TEXT = 700
+const sceneTask = {
+  version: 'scene-1',
+  maxOutputTokens: 1200,
+  system: 'Compose a declarative learning scene plan by freely combining the supplied registered templates and plugins. Use a coherent progression such as picture -> audio -> dialogue -> review when the supplied catalog allows it. Output only JSON {"title":"...","nodes":[{"id":"node-1","template":"word-picture","plugins":["image"],"data":{"word":"apple","meaning":"苹果","choices":["apple"]}}]}. Use only registered template and plugin ids, and only supplied vocabulary/assets. Never output code, HTML, SQL, URLs, or arbitrary component names. Keep nodes 1-12; every node must be renderable by its selected template.',
+  user: input => JSON.stringify(input),
+  validate: (input, value) => validateScenePlan(value, {
+    words: input.words,
+    assets: input.assets,
+    templates: input.templates,
+    plugins: input.plugins,
+  }),
+}
 
 const text = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.length <= max
 const word = value => typeof value === 'string' && /^[A-Za-z][A-Za-z' -]{0,47}$/.test(value.trim())
@@ -36,6 +49,10 @@ function cleanInput(task, input) {
     if (!word(input.word) || !text(input.meaning, MAX_MEANING)) throw inputError('请提供单词和释义')
     return {word: input.word.trim(), meaning: input.meaning.trim()}
   }
+  if (task === 'scene') {
+    if (!Array.isArray(input.words) || input.words.length < 1 || input.words.length > 20 || !Array.isArray(input.templates) || !Array.isArray(input.plugins)) throw inputError('场景输入格式有误')
+    return {words:input.words.slice(0,20), templates:input.templates.slice(0,20), plugins:input.plugins.slice(0,30), assets:Array.isArray(input.assets)?input.assets.slice(0,64):[]}
+  }
   if (task === 'report') {
     if (!text(input.title, 80) || !Array.isArray(input.facts) || input.facts.length > 12 || input.facts.some(x => !text(String(x), 160))) throw inputError('请提供报告标题和简短事实')
     return {title: input.title.trim(), facts: input.facts.map(x => String(x).trim()).slice(0, 12)}
@@ -51,6 +68,7 @@ function sentenceResult(input, value) {
 
 export const TASKS = {
   story:storyTask,
+  scene:sceneTask,
   example: {
     version: 'example-v2',
     maxOutputTokens: 320,
