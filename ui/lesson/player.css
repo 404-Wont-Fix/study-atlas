@@ -278,7 +278,11 @@ dialog.lx {
   box-shadow: none;
 }
 .lx .lx-go:disabled {
-  opacity: 0.45;
+  opacity: 1;
+  background: color-mix(in oklab, var(--lx-line) 32%, var(--lx-paper-in));
+  color: var(--lx-ink-soft);
+  border-color: color-mix(in oklab, var(--lx-line) 55%, var(--lx-paper-in));
+  box-shadow: 0 2px 0 color-mix(in oklab, var(--lx-line) 45%, transparent);
 }
 .lx .lx-go:hover:not(:disabled) {
   background: color-mix(in oklab, var(--lx-olive) 88%, #000);

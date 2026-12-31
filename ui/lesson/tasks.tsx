@@ -490,6 +490,7 @@ function SentenceWords({
   const [tag, setTag] = useState<{
     word: string;
     text: string;
+    at: number;
     top: number;
     left: number;
   } | null>(null);
@@ -534,7 +535,7 @@ function SentenceWords({
             <button
               key={i}
               type="button"
-              className={"lx-token" + (tag?.word === t.word ? " lx-token-on" : "")}
+              className={"lx-token" + (tag?.at === i ? " lx-token-on" : "")}
               onClick={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
                 const width = 236;
@@ -548,7 +549,7 @@ function SentenceWords({
                   below + height > window.innerHeight
                     ? Math.max(12, rect.top - height - 8)
                     : below;
-                setTag({ word: t.word, text: t.text, top, left });
+                setTag({ word: t.word, text: t.text, at: i, top, left });
                 speak(t.text);
               }}
             >
