@@ -827,7 +827,9 @@ function Question({ step, words, art, submit, locked }: Props) {
             <Art asset={mainPicture} art={art} fallback={w.word} />
           </div>
         )}
-        {showVoice && <Voice text={m === "context" ? sentence : w.word} />}
+        {showVoice && (m !== "reverse" || locked) && (
+          <Voice text={m === "context" ? sentence : w.word} />
+        )}
       </div>
     );
   return (
@@ -868,8 +870,10 @@ function Question({ step, words, art, submit, locked }: Props) {
                     key={c.id}
                     className={optionClass(i, c.text)}
                     aria-pressed={picked === i}
-                    aria-disabled={locked}
-                    onClick={() => !locked && choose(i)}
+                    aria-disabled={locked && m !== "picture"}
+                    onClick={() =>
+                      locked ? m === "picture" && speak(c.text) : choose(i)
+                    }
                   >
                     {asset ? (
                       <Art asset={asset} art={art} fallback={c.text} />
@@ -895,8 +899,16 @@ function Question({ step, words, art, submit, locked }: Props) {
                   key={c.id}
                   className={optionClass(i, c.text)}
                   aria-pressed={picked === i}
-                  aria-disabled={locked}
-                  onClick={() => !locked && choose(i)}
+                  aria-disabled={
+                      locked &&
+                      !(m === "reverse" || m === "listen" || m === "audioMeaning")
+                    }
+                  onClick={() =>
+                      locked
+                        ? (m === "reverse" || m === "listen" || m === "audioMeaning") &&
+                          speak(c.text)
+                        : choose(i)
+                    }
                 >
                   {c.text}
                 </button>
