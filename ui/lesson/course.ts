@@ -4,6 +4,7 @@ export type Word = {
   meaning: string;
   rev: number;
   tries: number;
+  seen?: number;
   example?: string;
   verifiedContext?: { id: string; sentence: string };
   info?: { parts?: string[][] };

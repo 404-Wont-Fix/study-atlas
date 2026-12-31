@@ -724,6 +724,7 @@ function Question({ step, words, art, submit, locked }: Props) {
               ? w.meaning
               : "";
   const sentence = m === "context" ? w.verifiedContext!.sentence : "";
+  const guide = !w.seen || !!step.retry;
   const showVoice = [
     "image",
     "meaning",
@@ -808,6 +809,9 @@ function Question({ step, words, art, submit, locked }: Props) {
     ) : (
       <div className="lx-prompt-card">
         {head && <h2 className="lx-word">{head}</h2>}
+        {m === "image" && guide && (
+          <p className="lx-guide-zh">{w.meaning}</p>
+        )}
         {sentence && (
           <div className="lx-sentence-text">
             <SentenceWords

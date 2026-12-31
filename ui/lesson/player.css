@@ -698,6 +698,11 @@ html.calm .lx .lx-settle-card {
   font-size: 15px;
   color: color-mix(in oklab, var(--lx-ink) 62%, var(--lx-paper));
 }
+.lx .lx-guide-zh {
+  font-size: 14px;
+  color: var(--lx-ink-soft);
+  letter-spacing: 0.04em;
+}
 .lx .lx-example {
   display: block;
   width: 100%;
