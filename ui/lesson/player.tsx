@@ -29,6 +29,8 @@ import {
 import { artwork } from "./art";
 import type { ArtMap } from "./Figure";
 import { stop, speak } from "./audio";
+import { chime } from "./fx";
+import { calm } from "./prefs";
 import { Task } from "./tasks";
 import "./player.css";
 const localArt: ArtMap = Object.fromEntries(
@@ -115,7 +117,8 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
     [art, setArt] = useState<ArtMap>(localArt),
     [busy, lock] = useState(true),
     [note, notify] = useState(""),
-    [saved, finish] = useState(false);
+    [saved, finish] = useState(false),
+    [burst, pop] = useState(false);
   const alive = useRef(true),
     started = useRef(Date.now()),
     main = useRef<HTMLElement>(null);
@@ -259,6 +262,11 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
         r.steps.splice(r.index + 3, 0, { ...s, retry: true });
     }
     r.combo = ok && !help ? r.combo + 1 : 0;
+    chime(!ok ? "no" : help ? "tick" : "ok");
+    if (r.combo > 0 && r.combo % 3 === 0 && !calm()) {
+      pop(true);
+      window.setTimeout(() => pop(false), 700);
+    }
     r.feedback = {
       answer,
       ok,
@@ -401,10 +409,21 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
       lock(false);
     }
   }
+  useEffect(() => {
+    const dialog = document.getElementById("atlas-native-lesson");
+    if (!dialog) return;
+    const down = (e: PointerEvent) => {
+      const target = e.target;
+      if (target instanceof Element && target.closest(".lx-go")) chime("tick");
+    };
+    dialog.addEventListener("pointerdown", down);
+    return () => dialog.removeEventListener("pointerdown", down);
+  }, []);
   const f = run?.feedback;
   const fw = run?.words.find((x) => x.id === s?.id);
   return (
     <div className="lx-shell">
+      {burst && <span className="lx-confetti" aria-hidden="true" />}
       <header>
         <button
           aria-label="关闭"

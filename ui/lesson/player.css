@@ -1017,6 +1017,41 @@ html.calm .lx .lx-settle-card {
   color: var(--lx-ink);
 }
 
+/* 连击里程碑的轻量纸屑 */
+.lx .lx-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background:
+    radial-gradient(4px 6px at 22% 18%, #c56f42, transparent 70%) 0 0/100% 100%,
+    radial-gradient(5px 4px at 38% 10%, #82924a, transparent 70%) 0 0/100% 100%,
+    radial-gradient(4px 4px at 58% 14%, #d7a24c, transparent 70%) 0 0/100% 100%,
+    radial-gradient(5px 5px at 74% 22%, #527974, transparent 70%) 0 0/100% 100%;
+  animation: lx-burst 0.7s ease-out forwards;
+}
+@keyframes lx-burst {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.96);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(38px) scale(1.02);
+  }
+}
+html.calm .lx .lx-confetti {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lx .lx-confetti {
+    display: none;
+  }
+}
+
 /* 反馈 */
 .lx .lx-fb-dock {
   display: flex;
