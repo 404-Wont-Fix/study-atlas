@@ -1,4 +1,8 @@
-import {openLesson} from "../lesson/player";
+import { course, labels, type Plan as LessonPlan } from "../lesson/course";
+import { artwork } from "../lesson/art";
+import { useState, useEffect } from "react";
+declare const prefix: string;
+import { openLesson } from "../lesson/player";
 import parse from "html-react-parser";
 import { Machine, type Typing } from "./machine";
 import {
@@ -21,7 +25,7 @@ import { Badge } from "../kit/badge";
 import { Card } from "../kit/card";
 import "./words.css";
 
-type Schedule = {
+type Schedule = LessonPlan & {
   new: { target: number; shortfall: number };
   counts: { new: number; review: number; weak: number; context: number };
   estimatedMinutes: number;
@@ -53,38 +57,6 @@ export type Plan = {
   engine: string;
   press: string;
 };
-function Ring({
-  n,
-  target,
-  label,
-}: {
-  n: number;
-  target: number;
-  label: string;
-}) {
-  const percent = target ? Math.min(100, (100 * n) / target) : 0;
-  return (
-    <div className="ring10">
-      <svg viewBox="0 0 120 120" aria-hidden="true">
-        <circle cx="60" cy="60" r="50" />
-        <motion.circle
-          cx="60"
-          cy="60"
-          r="50"
-          pathLength="100"
-          initial={{ strokeDasharray: "0 100" }}
-          animate={{ strokeDasharray: percent + " 100" }}
-          transition={{ duration: 0.8 }}
-        />
-      </svg>
-      <b>
-        {n}
-        <small>/{target}</small>
-      </b>
-      <span>{label}</span>
-    </div>
-  );
-}
 function readStreak() {
   try {
     const days = Number(localStorage.getItem("lesson.streak.days") || 0),
@@ -98,202 +70,290 @@ function weekIndex() {
   return (new Date().getDay() + 6) % 7;
 }
 export function WordRoom(m: Plan) {
+  const [, refresh] = useState(0);
+  useEffect(() => {
+    const update = () => refresh((v) => v + 1);
+    window.addEventListener("lesson-close", update);
+    return () => window.removeEventListener("lesson-close", update);
+  }, []);
   const s = m.summary,
     p = s.plan,
-    reviewOnly = !m.fresh && s.due > 0,
+    reviewOnly = m.goal === 0 || new Date(m.day + "T12:00Z").getUTCDay() === 0,
     doneToday = s.total > 0 && !m.paused && !s.due && !s.fresh,
     streak = readStreak();
+  const planned = p?.items && p.settings ? course(p, artwork) : null;
+  let resume = 0,
+    pending = false;
+  try {
+    const state = JSON.parse(
+      localStorage.getItem(prefix + "nativeLesson.1") || "null",
+    );
+    if (state?.syncing) pending = true;
+    else if (state?.date === m.day && state.steps?.[state.index])
+      resume = state.index + 1;
+  } catch {
+    /* The player handles damaged snapshots. */
+  }
+  const names = planned?.words.map((w) => w.word.toLowerCase()) ?? [];
+  const prop = names.find(
+    (name) =>
+      Object.hasOwn(artwork, name) && name !== "cat" && name !== "guest",
+  );
+  const route = [
+    ...new Set(planned?.steps.map((item) => labels[item.mode])),
+  ].slice(0, 4);
+  const active = !!(pending || resume || planned?.steps.length);
+  const summary = reviewOnly
+    ? "今天只复习"
+    : resume
+      ? "接着上次练习"
+      : planned?.words.length
+        ? "练习这组 " + names.length + " 个词"
+        : "";
+
   return (
     <section className="depot5 study10">
-      <div className="front10 home10">
-        <div className="home10-body">
-          <Badge>
-            <Feather /> {m.day}
-          </Badge>
-          <h2>
-            {m.paused
-              ? "接着上次那一页"
-              : !s.total
-                ? "从第一张词卡开始"
-                : doneToday
-                  ? "今天的词都过完了"
-                  : m.fresh
-                    ? "翻开今日新词"
-                    : s.due
-                      ? "到复习时间了"
-                      : "重温熟悉的单词"}
-          </h2>
-          <p>
-            {m.paused
-              ? "进度已保存，接着上次的位置练习。"
-              : !s.total
-                ? "先添加单词，再开始练习。"
-                : doneToday
-                  ? "想多练一会儿的话，可以自主加练。"
-                  : m.fresh
-                    ? "翻卡初识　→　词义匹配　→　拼写与听写"
-                    : "先复习到期的词，再练习容易出错的部分。"}
-          </p>
-          <div className="home10-goal">
-            <span>{reviewOnly ? "待复习" : "今日新词"}</span>
-            <b>
-              {reviewOnly ? s.due : m.done}{" "}
-              <small>/ {reviewOnly ? m.review || s.due : m.goal}</small>
-            </b>
-          </div>
-          <div
-            className="home10-bar"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={Math.max(1, reviewOnly ? m.review || s.due : m.goal)}
-            aria-valuenow={reviewOnly ? s.due : m.done}
-          >
-            <i
-              style={{
-                width:
-                  Math.min(
-                    100,
-                    (100 * (reviewOnly ? s.due : m.done)) /
-                      Math.max(1, reviewOnly ? m.review || s.due : m.goal),
-                  ) + "%",
-              }}
-            />
-          </div>
-          {s.due > 0 && (
-            <p className="home10-due">
-              <CalendarClock /> 还有 {s.due} 个词到期
-              {s.recent?.[0] ? `，先复习 ${s.recent[0].word}` : ""}
-            </p>
-          )}
-          <div className="home10-actions">
-            {m.paused ? (
-              <Button size="lg" data-a={m.folio ? "fxResume" : "libResume"}>
-                继续本轮 <ArrowRight />
-              </Button>
-            ) : s.total ? (
-              <Button data-a="wcStart" size="lg">
-                {doneToday ? "自主加练" : m.action}
-                <ArrowRight />
-              </Button>
-            ) : (
-              <Button size="lg" data-a="wcAdd">
-                添加第一个词
-              </Button>
-            )}
-          </div>
-          <div className="home10-links">
-            {m.paused ? (
-              <Button variant="ghost" data-a={m.folio ? "fxEnd" : "libEnd"}>
-                提前结算
-              </Button>
-            ) : (
-              s.total && (
-                <>
-                  <Button variant="ghost" data-a="nxPlan">
-                    按今日计划开始
-                  </Button>
-                  {p?.suggestReview && (
-                    <Button variant="ghost" data-a="nxReviewFirst">
-                      先复习积压词
-                    </Button>
-                  )}
-                </>
-              )
-            )}
-            <Button variant="ghost" onClick={() => openLesson()}>
-              <Stars />互动学词
-            </Button>
-            {(!m.paused || m.folio) && (
-              <Button variant="ghost" data-a="fxPlan">
-                自定路线
-              </Button>
-            )}
-            {!m.paused && m.custom && (
-              <Button data-a="nxDefault" variant="ghost">
-                默认方案
-              </Button>
-            )}
-          </div>
-        </div>
-        <div className="rings10">
-          <Ring label="新接触" n={m.done} target={m.goal} />
-          <Ring label="复习" n={m.old} target={m.review} />
-        </div>
-        {p && (
-          <details className="agenda10">
-            <summary>
-              今日计划　新词 {p.counts.new} · 复习 {p.counts.review} · 预计{" "}
-              {p.estimatedMinutes} 分钟
-            </summary>
-            <p>
-              薄弱 {p.counts.weak} · 语境 {p.counts.context} · 预算{" "}
-              {p.budget.minutes} 分钟
-              {p.due.coreBacklog ? " · 核心延后 " + p.due.coreBacklog : ""}
-              {p.due.auxBacklog ? " · 辅助延后 " + p.due.auxBacklog : ""}
-              {p.new.shortfall ? " · 词库缺 " + p.new.shortfall + " 新词" : ""}
-              {p.budget.insufficient
-                ? " · 完整约 " + p.budget.requiredMinutes + " 分钟，超预算"
-                : ""}
-            </p>
-          </details>
-        )}
-      </div>
-      {streak && (
-        <div className="home10-streak">
-          <div className="home10-streak-head">
-            <b>
-              <Flame /> 连续学习 {streak.days} 天
-            </b>
-            <small>本周打卡</small>
-          </div>
-          <div className="home10-week">
-            {["一", "二", "三", "四", "五", "六", "日"].map((d, i) => {
-              const today = weekIndex(),
-                on =
-                  streak.day === m.day &&
-                  i <= today &&
-                  i > today - streak.days;
-              return (
-                <span
-                  key={d}
-                  className={
-                    "home10-day" +
-                    (on ? " done" : "") +
-                    (i === today ? " today" : "")
+      <div className="atlas-desk">
+        <div className="atlas-primary">
+          <div className="front10 home10">
+            <div className="atlas-mascot" aria-hidden="true">
+              <img
+                src={"data:image/svg+xml," + encodeURIComponent(artwork.cat)}
+                alt=""
+              />
+              {prop ? (
+                <img
+                  src={
+                    "data:image/svg+xml," + encodeURIComponent(artwork[prop])
                   }
-                >
-                  <small>{d}</small>
-                  <i>{on ? (i === today ? streak.days : "✓") : ""}</i>
-                </span>
-              );
-            })}
+                  alt=""
+                />
+              ) : (
+                <BookOpen />
+              )}
+            </div>
+            <div className="home10-body">
+              <Badge>
+                <Feather /> {m.day}
+              </Badge>
+              <h2>
+                {m.paused
+                  ? "接着上次那一页"
+                  : pending
+                    ? "上次成绩待同步"
+                    : summary ||
+                      (!s.total
+                        ? "从第一张词卡开始"
+                        : doneToday
+                          ? "今天的词都过完了"
+                          : m.fresh
+                            ? "翻开今日新词"
+                            : s.due
+                              ? "到复习时间了"
+                              : "重温熟悉的单词")}
+              </h2>
+              <p>
+                {m.paused
+                  ? "进度已保存，接着上次的位置练习。"
+                  : pending
+                    ? "上次的答案已保留，重新同步即可。"
+                    : resume
+                      ? "从第 " + resume + " 步继续。"
+                      : reviewOnly
+                        ? active
+                          ? "先巩固学过的词。"
+                          : "今天没有待复习的词。"
+                        : !s.total
+                          ? "先添加单词，再开始练习。"
+                          : doneToday
+                            ? "想多练一会儿的话，可以自主加练。"
+                            : route.length
+                              ? route.slice(0, 2).join("　→　")
+                              : "先复习到期的词，再练习容易出错的部分。"}
+              </p>
+              <div className="home10-goal">
+                <span>{reviewOnly ? "今日已复习" : "今日新词"}</span>
+                <b>
+                  {reviewOnly ? m.old : m.done}{" "}
+                  <small>/ {reviewOnly ? m.old + s.due : m.goal}</small>
+                </b>
+              </div>
+              <div
+                className="home10-bar"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={Math.max(1, reviewOnly ? m.old + s.due : m.goal)}
+                aria-valuenow={reviewOnly ? m.old : m.done}
+              >
+                <i
+                  style={{
+                    width:
+                      Math.min(
+                        100,
+                        (100 * (reviewOnly ? m.old : m.done)) /
+                          Math.max(1, reviewOnly ? m.old + s.due : m.goal),
+                      ) + "%",
+                  }}
+                />
+              </div>
+              {s.due > 0 && (
+                <p className="home10-due">
+                  <CalendarClock /> 还有 {s.due} 个词到期
+                </p>
+              )}
+              <div className="home10-actions">
+                {m.paused ? (
+                  <Button size="lg" data-a={m.folio ? "fxResume" : "libResume"}>
+                    继续本轮 <ArrowRight />
+                  </Button>
+                ) : active ? (
+                  <Button size="lg" onClick={() => openLesson()}>
+                    {pending
+                      ? "重试同步"
+                      : resume
+                        ? "继续第 " + resume + " 步"
+                        : "互动学词"}{" "}
+                    <ArrowRight />
+                  </Button>
+                ) : s.total ? (
+                  <Button data-a="wcStart" size="lg">
+                    {doneToday ? "自主加练" : m.action}
+                    <ArrowRight />
+                  </Button>
+                ) : (
+                  <Button size="lg" data-a="wcAdd">
+                    添加第一个词
+                  </Button>
+                )}
+              </div>
+              <div className="home10-links">
+                {m.paused ? (
+                  <Button variant="ghost" data-a={m.folio ? "fxEnd" : "libEnd"}>
+                    提前结算
+                  </Button>
+                ) : (
+                  s.total && (
+                    <>
+                      <Button variant="ghost" data-a="nxPlan">
+                        按今日计划开始
+                      </Button>
+                      {p?.suggestReview && (
+                        <Button variant="ghost" data-a="nxReviewFirst">
+                          先复习积压词
+                        </Button>
+                      )}
+                    </>
+                  )
+                )}
+                {active && !m.paused && (
+                  <Button variant="ghost" data-a="wcStart">
+                    经典词卡
+                  </Button>
+                )}
+                {(!m.paused || m.folio) && (
+                  <Button variant="ghost" data-a="fxPlan">
+                    自定路线
+                  </Button>
+                )}
+                {!m.paused && m.custom && (
+                  <Button data-a="nxDefault" variant="ghost">
+                    默认方案
+                  </Button>
+                )}
+              </div>
+            </div>
+            {p && (
+              <details className="agenda10">
+                <summary>
+                  今日计划　新词 {p.counts.new} · 复习 {p.counts.review} · 预计{" "}
+                  {p.estimatedMinutes} 分钟
+                </summary>
+                <p>
+                  薄弱 {p.counts.weak} · 语境 {p.counts.context} · 预算{" "}
+                  {p.budget.minutes} 分钟
+                  {p.due.coreBacklog ? " · 核心延后 " + p.due.coreBacklog : ""}
+                  {p.due.auxBacklog ? " · 辅助延后 " + p.due.auxBacklog : ""}
+                  {p.new.shortfall
+                    ? " · 词库缺 " + p.new.shortfall + " 新词"
+                    : ""}
+                  {p.budget.insufficient
+                    ? " · 完整约 " + p.budget.requiredMinutes + " 分钟，超预算"
+                    : ""}
+                </p>
+              </details>
+            )}
+          </div>
+          {streak && (
+            <div className="home10-streak">
+              <div className="home10-streak-head">
+                <b>
+                  <Flame /> 连续学习 {streak.days} 天
+                </b>
+                <small>本周打卡</small>
+              </div>
+              <div className="home10-week">
+                {["一", "二", "三", "四", "五", "六", "日"].map((d, i) => {
+                  const today = weekIndex(),
+                    on =
+                      streak.day === m.day &&
+                      i <= today &&
+                      i > today - streak.days;
+                  return (
+                    <span
+                      key={d}
+                      className={
+                        "home10-day" +
+                        (on ? " done" : "") +
+                        (i === today ? " today" : "")
+                      }
+                    >
+                      <small>{d}</small>
+                      <i>{on ? (i === today ? streak.days : "✓") : ""}</i>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="atlas-side">
+          {!!route.length && !resume && !pending && !m.paused && (
+            <div className="atlas-route">
+              <h3>本组练习</h3>
+              {route.map((name, i) => (
+                <div key={name}>
+                  <b>{i + 1}</b>
+                  {name}
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="split">
+            <h3>专项练习</h3>
+            <Button data-lab="menu" variant="outline">
+              <Compass />
+              探索全部场景
+            </Button>
+          </div>
+          <div className="home10-routes">
+            <button data-a="nxRoute:due" disabled={m.paused || !s.due}>
+              <Headphones />
+              <span>
+                <b>到期复习</b>
+                <small>{s.due} 个待复习词</small>
+              </span>
+              <ArrowRight />
+            </button>
+            <button data-a="nxRoute:weak" disabled={m.paused || !s.weak}>
+              <Target />
+              <span>
+                <b>薄弱专项</b>
+                <small>{s.weak} 个薄弱词</small>
+              </span>
+              <ArrowRight />
+            </button>
           </div>
         </div>
-      )}
-      <div className="split">
-        <h3>专项练习</h3>
-        <Button data-lab="menu" variant="outline">
-          <Compass />
-          探索全部场景
-        </Button>
-      </div>
-      <div className="home10-routes">
-        <button onClick={() => openLesson()}>
-          <Headphones />
-          <span>
-            <b>自由拼读</b>
-            <small>拆开听，再连起来读</small>
-          </span>
-          <ArrowRight />
-        </button>
-        <button data-a="wcStart">
-          <Target />
-          <span>
-            <b>薄弱专项</b>
-            <small>从上次听错的词开始</small>
-          </span>
-          <ArrowRight />
-        </button>
       </div>
       <div className="excursions">
         <button data-lab="starsDirect">
@@ -622,4 +682,3 @@ export function Practice(m: Round) {
     </div>
   );
 }
-

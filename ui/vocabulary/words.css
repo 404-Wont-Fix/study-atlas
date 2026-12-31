@@ -801,3 +801,113 @@ html body .nightLine .nlCar.held10 {
   }
 }
 
+.atlas-desk,
+.atlas-primary,
+.atlas-side,
+.atlas-route {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  min-width: 0;
+}
+.atlas-desk .home10 {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: clamp(18px, 2vw, 32px);
+}
+.atlas-desk .home10-body > p:not(.home10-due),
+.atlas-desk .home10 h2 {
+  max-width: 66%;
+  margin: 0;
+  line-height: 1.4;
+}
+.atlas-desk .home10 h2 {
+  font-size: clamp(23px, 2.45vw, 40px);
+}
+.atlas-desk .home10-goal {
+  border-top: 2px dotted var(--line);
+  padding-top: 18px;
+}
+.atlas-desk .home10-actions button {
+  min-height: 54px;
+  background: #697338;
+  color: #fffbea;
+  box-shadow: 0 4px #4b5524;
+  border-radius: 12px;
+}
+.atlas-desk .home10-links button {
+  font-size: 14px;
+  padding-inline: 10px;
+}
+.atlas-mascot {
+  position: absolute;
+  right: 5%;
+  top: 20px;
+  width: min(28%, 132px);
+  transform: rotate(5deg);
+  pointer-events: none;
+}
+.atlas-mascot img:first-child {
+  width: 100%;
+  filter: drop-shadow(0 5px 0 #75472325);
+}
+.atlas-mascot :last-child {
+  position: absolute;
+  width: 52%;
+  height: auto;
+  bottom: -8%;
+  right: -3%;
+  fill: #f6e4bd;
+  color: #63462b;
+}
+.atlas-route {
+  gap: 12px;
+  border-bottom: 2px dotted var(--line);
+  padding-bottom: 20px;
+}
+.atlas-route div {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+.atlas-route b {
+  background: var(--tint);
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+}
+.atlas-side .home10-routes {
+  grid-template-columns: 1fr;
+}
+.atlas-side button:disabled {
+  opacity: 0.65;
+}
+@media (min-width: 1000px) {
+  .atlas-desk {
+    grid-template-columns: minmax(0, 1.5fr) minmax(340px, 1fr);
+    gap: 24px;
+  }
+  .atlas-side {
+    background: var(--paper10);
+    border: 2px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 4px var(--line);
+    padding: 24px;
+  }
+}
+@media (max-width: 999px) {
+  .atlas-route {
+    display: none;
+  }
+}
+@media (max-width: 450px) {
+  .atlas-desk .home10-week {
+    gap: 3px;
+  }
+  .atlas-desk .home10-day i {
+    width: 28px;
+    height: 28px;
+  }
+}

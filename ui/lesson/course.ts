@@ -6,7 +6,14 @@ export type Word = {
   tries: number;
   seen?: number;
   example?: string;
-  verifiedContext?: { id: string; sentence: string };
+  verifiedContext?: {
+    id: string;
+    sentence: string;
+    kind?: string;
+    translation?: string;
+    options?: string;
+    answer_key?: string;
+  };
   info?: { parts?: string[][] };
 };
 
@@ -66,6 +73,7 @@ export type Mode =
   | "reverse"
   | "listen"
   | "audioMeaning"
+  | "rebuild"
   | "gap"
   | "recall"
   | "dictation"
@@ -73,7 +81,20 @@ export type Mode =
   | "sound"
   | "match"
   | "story";
+export type Draft = {
+  revealed?: boolean;
+  selected?: string;
+  input?: string;
+  order?: string[];
+  help?: boolean;
+  textOnly?: boolean;
+  completed?: string[];
+  evidence?: MatchEvidence[];
+  chosen?: number[];
+  hint?: string;
+};
 export type Step = {
+  draft?: Draft;
   mode: Mode;
   id: string;
   retry?: boolean;
@@ -82,6 +103,8 @@ export type Step = {
   group?: string[];
 };
 export type MatchEvidence = {
+  textOnly?: boolean;
+  assisted?: boolean;
   id: string;
   input: string;
   ok: boolean;
@@ -98,6 +121,7 @@ export const kinds = {
   reverse: "中选英",
   listen: "听音选词",
   audioMeaning: "听音选义",
+  rebuild: "拼写",
   gap: "拼写",
   recall: "独立回忆",
   dictation: "听写",
@@ -107,6 +131,7 @@ export const kinds = {
   story: "互动故事",
 };
 export const labels: Record<Mode, string> = {
+  rebuild: "字母重组",
   learn: "初识",
   image: "图词辨认",
   picture: "看图选词",
@@ -130,6 +155,7 @@ export const titles: Record<Mode, string> = {
   reverse: "选出对应的英文",
   listen: "你听到了哪个单词？",
   audioMeaning: "你听到了哪个意思？",
+  rebuild: "把字母拼成单词",
   gap: "补上缺少的字母",
   recall: "回想这个词",
   dictation: "写出听到的单词",
@@ -213,7 +239,7 @@ export function course(p: Plan, art: Record<string, unknown>) {
     const unit = initial(w);
     if (
       !unit ||
-      unit[0].length !== 1 ||
+      !unit[0].length ||
       !unit[1] ||
       !w.word.toLowerCase().startsWith(unit[0].toLowerCase())
     )
@@ -227,11 +253,14 @@ export function course(p: Plan, art: Record<string, unknown>) {
     if (!steps.some((s) => s.id === w.id && s.mode === "gap"))
       steps.push({ id: w.id, mode: "gap" });
   }
-  if (words.length >= 2)
+  const distinct = words.filter(
+    (w, i) => words.findIndex((other) => other.meaning === w.meaning) === i,
+  );
+  if (distinct.length >= 2)
     steps.push({
       mode: "match",
       id: words[0].id,
-      group: words.slice(0, 4).map((x) => x.id),
+      group: distinct.slice(0, 4).map((x) => x.id),
     });
   return { words, steps, review };
 }
@@ -301,4 +330,3 @@ export function record(
     questionId: crypto.randomUUID(),
   };
 }
-

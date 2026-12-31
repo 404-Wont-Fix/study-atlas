@@ -566,8 +566,8 @@ export default {
       const selectedIds=[...new Set(plan.items.map(item=>item.id))]
       const wordRows=selectedIds.length?await all('SELECT * FROM word_book WHERE id IN(SELECT value FROM json_each(?))',JSON.stringify(selectedIds)):[]
       const rowMap=new Map(wordRows.map(w=>[w.id,{...w,state:json(w.state,{}),info:json(w.info,{})}]))
-      const contexts=selectedIds.length?await all(`SELECT id,word_id,sentence FROM word_contexts WHERE status='verified' AND word_id IN(SELECT value FROM json_each(?)) ORDER BY last_used,created,id`,JSON.stringify(selectedIds)):[]
-      for(const c of contexts){const w=rowMap.get(c.word_id);if(w&&!w.verifiedContext&&c.sentence.toLowerCase().includes(w.word.toLowerCase()))w.verifiedContext=c}
+      const contexts=selectedIds.length?await all(`SELECT id,word_id,sentence,kind,translation,options,answer_key FROM word_contexts WHERE status='verified' AND word_id IN(SELECT value FROM json_each(?)) ORDER BY last_used,created,id`,JSON.stringify(selectedIds)):[]
+      for(const c of contexts){const w=rowMap.get(c.word_id);if(w&&!w.verifiedContext&&(' '+c.sentence.toLowerCase().replace(/[^a-z'’]+/g,' ')+' ').includes(' '+w.word.toLowerCase()+' '))w.verifiedContext=c}
       plan.items=plan.items.map(item=>({...item,row:rowMap.get(item.id)||null}))
       let spend=0
       plan.recommended=plan.items.filter(item=>{if(spend+item.estimateSec>plan.budget.seconds)return false;spend+=item.estimateSec;return true}).map(item=>[item.id,item.ability])

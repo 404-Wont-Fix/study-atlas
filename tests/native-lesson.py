@@ -25,20 +25,36 @@ with sync_playwright() as p:
  page.evaluate('Atlas.openLesson()')
  page.wait_for_selector('.lx h1')
  assert page.evaluate('document.querySelector(".lx main").scrollWidth<=360')
- for _ in range(2):click('记住了，继续')
- click('杯子')
- page.locator('.lx header button').click()
- page.wait_for_selector('.lx',state='detached')
- page.evaluate('Atlas.openLesson()')
- click('生成互动故事');click('继续');click('下一句');click('My');click('cat');click('检查');click('继续');click('下一句');click('下一句');click('甲');click('继续')
- for word in ['杯子','cat','猫','cup']:
-  click(word);click('继续')
- for _ in range(2):click('c');click('继续')
- for i,word in enumerate(['猫','杯子']):
-  click('音频 '+str(i+1));click(word)
- click('继续')
+ def resume():
+  page.locator('.lx header button').click()
+  page.wait_for_selector('.lx',state='detached')
+  page.evaluate('Atlas.openLesson()')
+  page.wait_for_selector('.lx h1')
+ for i in range(2):
+  click('看看意思')
+  if i==0:resume()
+  click('去试一试 →')
+ def answer(text):
+  page.locator('.lx-answer').get_by_text(text,exact=True).click()
+  click('检查')
+ answer('杯子')
+ resume()
+ page.locator('.lx-wrong').wait_for()
+ click('生成互动故事');click('继续')
+ click('继续');click('My');click('cat');click('检查');click('继续')
+ click('继续');click('继续');click('甲');click('继续')
+ for word in ['杯子','猫','猫','杯子']:
+  answer(word);click('继续')
+ for i in range(2):
+  answer('c');click('继续')
+ click('现在不方便听')
+ click('猫');click('cat')
+ resume()
+ assert page.locator('.lx-match-done').count()==2
+ click('cup');click('杯子');click('继续')
  page.get_by_text('成绩已同步',exact=False).wait_for()
- assert page.evaluate('sent.events.length===9 && sent.events.filter(e=>e.retry).length===1')
+ assert page.evaluate('sent.events.length===11 && sent.events.filter(e=>e.retry).length===1')
+ assert page.evaluate("sent.events.slice(-2).every(e=>e.kind==='英选中' && e.help)")
  assert not errors,errors
  print('Native lesson mobile flow passed')
  b.close()

@@ -2,6 +2,7 @@ import { audioPrefs } from "./prefs";
 
 export type Playing = "tts" | "sample" | null;
 
+let generation = 0;
 let sample: HTMLAudioElement | undefined;
 let current: Playing = null;
 const listeners = new Set<(state: Playing) => void>();
@@ -20,6 +21,7 @@ export function subscribe(listener: (state: Playing) => void) {
 }
 
 export function stop() {
+  generation++;
   window.speechSynthesis?.cancel();
   if (sample) {
     sample.pause();
@@ -41,7 +43,9 @@ export function speak(word: string, rate?: number, fail = () => {}) {
   const busy = current !== null;
   stop();
   const prefs = audioPrefs();
+  const ticket = generation;
   const start = () => {
+    if (ticket !== generation) return;
     const utterance = new SpeechSynthesisUtterance(word);
     utterance.lang = "en-US";
     utterance.rate = rate ?? prefs.rate;
@@ -50,9 +54,11 @@ export function speak(word: string, rate?: number, fail = () => {}) {
     if (picked) utterance.voice = picked;
     utterance.onstart = () => notify("tts");
     utterance.onend = () => {
+      if (ticket !== generation) return;
       if (current === "tts") notify(null);
     };
     utterance.onerror = (e) => {
+      if (ticket !== generation) return;
       if (current === "tts") notify(null);
       if (!["interrupted", "canceled"].includes(e.error)) fail();
     };
@@ -88,16 +94,21 @@ export function playPart(sound: string, end: () => void, fail: () => void) {
   const id = sounds[sound.replaceAll("/", "")];
   if (!id) return fail();
   const prefs = audioPrefs();
+  const ticket = generation;
   sample = new Audio("/audio/" + id + ".mp3");
   sample.volume = prefs.volume;
-  sample.onplay = () => notify("sample");
+  sample.onplay = () => {
+    if (ticket === generation) notify("sample");
+  };
   sample.onended = () => {
-    if (sample) sample = undefined;
+    if (ticket !== generation) return;
+    sample = undefined;
     notify(null);
     end();
   };
   sample.play().catch((e: DOMException) => {
-    if (sample) sample = undefined;
+    if (ticket !== generation) return;
+    sample = undefined;
     if (current === "sample") notify(null);
     if (e.name !== "AbortError") fail();
   });
