@@ -31,7 +31,7 @@ import type { ArtMap } from "./Figure";
 import { stop, speak } from "./audio";
 import { chime } from "./fx";
 import { calm } from "./prefs";
-import { Task } from "./tasks";
+import { Task, shownMode } from "./tasks";
 import "./player.css";
 const localArt: ArtMap = Object.fromEntries(
   Object.entries(artwork).map(([key, svg]) => [key, { svg, rev: 0 }]),
@@ -436,7 +436,7 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
         </button>
         <div className="lx-crumb">
           <b>拾页英语</b>
-          <span>/ {s ? labels[s.mode] : "互动学词"}</span>
+          <span>/ {s ? labels[shownMode(s, run?.words || [], art)] : "互动学词"}</span>
         </div>
         <progress
           value={run ? Math.min(run.index + 1, run.steps.length) : 0}
@@ -525,16 +525,18 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
             <div className="lx-meta">
               <span className="lx-tag">
                 {(() => {
-                  const Icon = modeIcon[s.mode] || BookOpen;
+                  const Icon = modeIcon[shownMode(s, run.words, art)] || BookOpen;
                   return <Icon />;
                 })()}
                 {s.retry ? "错题回练 · " : ""}
-                {labels[s.mode]}
+                {labels[shownMode(s, run.words, art)]}
               </span>
               <span className="lx-combo">连对 {run.combo}</span>
             </div>
             <h1 className="lx-title">
-              {s.mode === "story" && s.story ? s.story.title : titles[s.mode]}
+              {s.mode === "story" && s.story
+                ? s.story.title
+                : titles[shownMode(s, run.words, art)]}
             </h1>
             <Task
               key={run.index}

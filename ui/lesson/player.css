@@ -1250,6 +1250,46 @@ html.calm .lx .lx-confetti {
   }
 }
 
+/* 矮屏：进一步压紧，保证一屏放完 */
+@media (max-width: 759px) and (max-height: 820px) {
+  .lx .lx-title {
+    font-size: 20px;
+  }
+  .lx .lx-meta {
+    font-size: 12px;
+  }
+  .lx .lx-prompt-card {
+    padding: 10px 10px 12px;
+  }
+  .lx .lx-prompt-card .lx-word {
+    font-size: 26px;
+  }
+  .lx .lx-grid > button,
+  .lx .lx-stack > button,
+  .lx .lx-letters > button {
+    min-height: 46px;
+  }
+  .lx section {
+    padding: 10px 12px 12px;
+    gap: 4px;
+  }
+  .lx .lx-fb-head b {
+    font-size: 15px;
+  }
+  .lx .lx-fb-word {
+    font-size: 17px;
+  }
+  .lx .lx-fb-why {
+    font-size: 14px;
+  }
+  .lx .lx-fb-extra button {
+    min-height: 32px;
+  }
+  .lx .lx-go {
+    min-height: 48px;
+  }
+}
+
 /* 手机：全屏 */
 @media (max-width: 759px) {
   dialog.lx {

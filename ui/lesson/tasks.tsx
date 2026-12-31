@@ -587,19 +587,19 @@ function SentenceWords({
     </>
   );
 }
+export function shownMode(step: Step, words: Word[], art: ArtMap): Step["mode"] {
+  if (step.mode !== "image" && step.mode !== "picture") return step.mode;
+  const w = words.find((x) => x.id === step.id);
+  if (!w || art[w.word.toLowerCase()]) return step.mode;
+  return step.mode === "image" ? "meaning" : "reverse";
+}
 function Question({ step, words, art, submit, locked }: Props) {
   const w = words.find((x) => x.id === step.id)!,
     origin = step.mode,
     [help, hint] = useState(false),
     [value, set] = useState(""),
     [picked, setPicked] = useState<number | null>(null);
-  const missing = !art[w.word.toLowerCase()];
-  const m =
-    missing && (origin === "image" || origin === "picture")
-      ? origin === "image"
-        ? "meaning"
-        : "reverse"
-      : origin;
+  const m = shownMode(step, words, art);
   const zh = ["image", "meaning", "audioMeaning", "context"].includes(m);
   const audioMode = ["listen", "audioMeaning"].includes(m);
   const answer =
