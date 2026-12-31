@@ -4,9 +4,38 @@ export type Word = {
   meaning: string;
   rev: number;
   tries: number;
+  example?: string;
   verifiedContext?: { id: string; sentence: string };
   info?: { parts?: string[][] };
 };
+
+export function optionPool(
+  word: Word,
+  words: Word[],
+  kind: "zh" | "en",
+  limit = 3,
+): string[] {
+  const zh = kind === "zh";
+  const answer = zh ? word.meaning : word.word;
+  return words
+    .filter(
+      (x) =>
+        x.id !== word.id &&
+        (zh
+          ? x.meaning !== answer &&
+            !x.meaning.includes(answer) &&
+            !answer.includes(x.meaning)
+          : x.word.toLowerCase() !== answer.toLowerCase()),
+    )
+    .sort(
+      (a, b) =>
+        Math.abs(a.word.length - word.word.length) -
+        Math.abs(b.word.length - word.word.length),
+    )
+    .map((x) => (zh ? x.meaning : x.word))
+    .filter((text, i, arr) => arr.indexOf(text) === i)
+    .slice(0, limit);
+}
 export type Plan = {
   date: string;
   settings: { dailyNew: number };

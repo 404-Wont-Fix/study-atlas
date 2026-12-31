@@ -1,6 +1,13 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Volume2, Turtle, Play, Ear } from "lucide-react";
-import { shuffle, type Word, type Step, type MatchEvidence } from "./course";
+import {
+  shuffle,
+  optionPool,
+  type Mode,
+  type Word,
+  type Step,
+  type MatchEvidence,
+} from "./course";
 import { playPart, speak, stop, subscribe, type Playing } from "./audio";
 import { audioPrefs } from "./prefs";
 import { tokenize } from "./words";
@@ -587,11 +594,46 @@ function SentenceWords({
     </>
   );
 }
-export function shownMode(step: Step, words: Word[], art: ArtMap): Step["mode"] {
-  if (step.mode !== "image" && step.mode !== "picture") return step.mode;
+function poolFor(mode: Mode, w: Word, words: Word[], art: ArtMap): string[] {
+  if (mode === "gap") return ["b", "m", "t", "c", "p"];
+  if (mode === "sound") {
+    const ipa = w.info?.parts?.[0]?.[1] ?? "";
+    return ["k", "s", "p", "t"].map((x) =>
+      ipa.startsWith("/") ? "/" + x + "/" : x,
+    );
+  }
+  const zhMode = ["image", "meaning", "audioMeaning", "context"].includes(mode);
+  const list = optionPool(w, words, zhMode ? "zh" : "en");
+  return mode === "image"
+    ? list.filter((text) => {
+        const target = words.find((x) => x.meaning === text);
+        return !!target && !!art[target.word.toLowerCase()];
+      })
+    : list;
+}
+const degrade: Partial<Record<Mode, Mode>> = {
+  image: "meaning",
+  picture: "reverse",
+  listen: "meaning",
+  audioMeaning: "meaning",
+};
+export function shownMode(step: Step, words: Word[], art: ArtMap): Mode {
   const w = words.find((x) => x.id === step.id);
-  if (!w || art[w.word.toLowerCase()]) return step.mode;
-  return step.mode === "image" ? "meaning" : "reverse";
+  let mode: Mode = step.mode;
+  if (!w) return mode;
+  if (
+    (mode === "image" || mode === "picture") &&
+    !art[w.word.toLowerCase()]
+  )
+    mode = mode === "image" ? "meaning" : "reverse";
+  if (
+    !["gap", "sound", "recall", "dictation"].includes(mode) &&
+    poolFor(mode, w, words, art).length < 3
+  ) {
+    const next = degrade[mode];
+    if (next) mode = next;
+  }
+  return mode;
 }
 function Question({ step, words, art, submit, locked }: Props) {
   const w = words.find((x) => x.id === step.id)!,
@@ -599,44 +641,67 @@ function Question({ step, words, art, submit, locked }: Props) {
     [help, hint] = useState(false),
     [value, set] = useState(""),
     [picked, setPicked] = useState<number | null>(null);
-  const m = shownMode(step, words, art);
-  const zh = ["image", "meaning", "audioMeaning", "context"].includes(m);
-  const audioMode = ["listen", "audioMeaning"].includes(m);
-  const answer =
-    m === "gap"
-      ? w.word[0]
-      : m === "sound"
-        ? w.info!.parts![0][1]
-        : zh
-          ? w.meaning
-          : w.word;
-  const choices = useMemo(() => {
-    const pool =
-      m === "gap"
-        ? ["b", "m", "t", "c", "p"]
-        : m === "sound"
-          ? ["k", "s", "p", "t"].map((x) =>
-              answer.startsWith("/") ? "/" + x + "/" : x,
-            )
-          : words
-              .filter(
-                (x) =>
-                  x.id !== w.id &&
-                  x.word.toLowerCase() !== w.word.toLowerCase() &&
-                  x.meaning !== w.meaning &&
-                  (m !== "image" || !!art[x.word.toLowerCase()]),
-              )
-              .map((x) => (zh ? x.meaning : x.word));
+  const plan = useMemo(() => {
+    const base = shownMode(step, words, art);
+    const build = (mode: Mode) => {
+      if (mode === "gap") return ["b", "m", "t", "c", "p"];
+      if (mode === "sound") {
+        const ipa = w.info?.parts?.[0]?.[1] ?? "";
+        return ["k", "s", "p", "t"].map((x) =>
+          ipa.startsWith("/") ? "/" + x + "/" : x,
+        );
+      }
+      const zhMode = ["image", "meaning", "audioMeaning", "context"].includes(
+        mode,
+      );
+      const list = optionPool(w, words, zhMode ? "zh" : "en");
+      return mode === "image"
+        ? list.filter((text) => {
+            const target = words.find((x) => x.meaning === text);
+            return !!target && !!art[target.word.toLowerCase()];
+          })
+        : list;
+    };
+    let mode = base;
+    let pool = build(mode);
+    const next: Partial<Record<Mode, Mode>> = {
+      image: "meaning",
+      picture: "reverse",
+      listen: "meaning",
+      audioMeaning: "meaning",
+    };
+    const locked = ["gap", "sound", "recall", "dictation"].includes(mode);
+    if (!locked && pool.length < 3 && next[mode]) {
+      mode = next[mode]!;
+      pool = build(mode);
+    }
+    const answerText =
+      mode === "gap"
+        ? w.word[0]
+        : mode === "sound"
+          ? w.info!.parts![0][1]
+          : ["image", "meaning", "audioMeaning", "context"].includes(mode)
+            ? w.meaning
+            : w.word;
     const list = shuffle([
-      answer,
+      answerText,
       ...shuffle(
         [...new Set(pool)].filter(
-          (x) => x.toLowerCase() !== answer.toLowerCase(),
+          (x) => x.toLowerCase() !== answerText.toLowerCase(),
         ),
       ).slice(0, 3),
     ]);
-    return list.map((text, id) => ({ id, text }));
-  }, [w, m, words, answer, zh, art]);
+    return {
+      mode,
+      answer: answerText,
+      choices: list.map((text, id) => ({ id, text })),
+    };
+  }, [step, w, words, art]);
+  const m = plan.mode;
+  const zh = ["image", "meaning", "audioMeaning", "context"].includes(m);
+  const audioMode = ["listen", "audioMeaning"].includes(m);
+  const answer = plan.answer;
+  const choices = plan.choices;
   const typing = m === "recall" || m === "dictation" || choices.length === 1;
   const long = choices.some(
     (c) => c.text.length > 9 || /[，。？！,.?!]/.test(c.text),
@@ -811,7 +876,7 @@ function Question({ step, words, art, submit, locked }: Props) {
               className={
                 m === "gap"
                   ? "lx-letters"
-                  : long || m === "meaning" || m === "reverse"
+                  : long || choices.some((c) => c.text.length > 6)
                     ? "lx-stack"
                     : "lx-grid"
               }
@@ -872,6 +937,8 @@ export function Task(props: Props) {
   const Plugin = plugins[props.step.mode];
   return <Plugin {...props} />;
 }
+
+
 
 
 
