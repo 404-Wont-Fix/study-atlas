@@ -151,10 +151,10 @@ const events = steps
 const payload = { events, batch, round: batch, session: batch, route: "plan" };
 assert.equal((await call("folio", payload)).rows.length, 2);
 await call("folio", payload);
-assert.equal(db.prepare("SELECT count(*) n FROM word_events").get().n, 6);
+assert.equal(db.prepare("SELECT count(*) n FROM word_events").get().n, 7);
 assert.equal(
   db.prepare("SELECT count(*) n FROM word_events WHERE ok=1").get().n,
-  4,
+  5,
 );
 db.exec(readFileSync("database/upgrade-11.1-lesson-knowledge.sql", "utf8"));
 const row = (await call("lesson/catalog")).rows.find((x) => x.id === "listen");

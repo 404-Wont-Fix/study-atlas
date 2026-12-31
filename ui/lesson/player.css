@@ -1993,6 +1993,25 @@ html.calm .lx .lx-confetti {
 .lx .lx-blocks .lx-row {
   flex-wrap: wrap;
 }
+.lx .lx-blocks .lx-built,
+.lx .lx-blocks .lx-pool {
+  justify-content: flex-start;
+}
+.lx .lx-blocks .lx-built {
+  margin-top: auto;
+}
+.lx .lx-blocks .lx-built button,
+.lx .lx-blocks .lx-pool button {
+  min-width: 50px;
+  font-size: 20px;
+  font-weight: 700;
+}
+.lx .lx-slot-empty {
+  width: 30px;
+  height: 3px;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--lx-line) 75%, transparent);
+}
 .lx .lx-pool-head {
   align-items: baseline;
   margin-top: 4px;
@@ -2222,6 +2241,9 @@ html.calm .lx .lx-confetti {
   }
   .lx .lx-q-image .lx-answer {
     padding: 0 0 clamp(18px, 2vw, 36px);
+  }
+  .lx .lx-q-picture .lx-answer > .lx-pics {
+    margin-top: auto;
   }
   .lx .lx-learn-side .lx-learn-foot,
   .lx .lx-learn-side:has(.lx-reveal) .lx-learn-foot {

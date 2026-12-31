@@ -175,6 +175,12 @@ export function Blocks({ step, words, art, snapshot, submit, locked }: Props) {
                   {order[id]}
                 </button>
               ))}
+              {a.kind === "letters" &&
+                Array.from({
+                  length: Math.max(0, a.keys[0].length - selected.length),
+                }).map((_, i) => (
+                  <span className="lx-slot-empty" key={"empty" + i} />
+                ))}
             </div>
           </>
         )}

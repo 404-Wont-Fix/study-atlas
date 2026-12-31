@@ -972,7 +972,7 @@ function Question({
             <Art asset={mainPicture} art={art} fallback={w.word} />
           </div>
         )}
-        {showVoice && (m !== "reverse" || locked) && (
+        {showVoice && ((m !== "reverse" && m !== "picture") || locked) && (
           <Voice text={m === "context" ? sentence : w.word} />
         )}
       </div>

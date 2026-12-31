@@ -226,7 +226,10 @@ export function course(p: Plan, art: Record<string, unknown>) {
   }
   for (const id of fresh) {
     const w = words.find((x) => x.id === id)!;
-    steps.push({ id, mode: art[w.word.toLowerCase()] ? "image" : "meaning" });
+    const pictured = !!art[w.word.toLowerCase()];
+    // D03 看词选图，随后 D04 反过来看图选词（无插图时退化为选义）
+    steps.push({ id, mode: pictured ? "image" : "meaning" });
+    if (pictured) steps.push({ id, mode: "picture" });
   }
   for (const id of fresh) steps.push({ id, mode: "listen" });
   // Transfer a shared initial sound only between words already in this batch.
@@ -252,6 +255,15 @@ export function course(p: Plan, art: Record<string, unknown>) {
       continue;
     if (!steps.some((s) => s.id === w.id && s.mode === "gap"))
       steps.push({ id: w.id, mode: "gap" });
+  }
+  // D10 单词重组：拼写题后追加一次整词重组，短词不重复拆
+  const wordOf = (id: string) => words.find((w) => w.id === id)?.word ?? "";
+  const spelled = steps.filter(
+    (s) => s.mode === "gap" && /^[a-z]{4,12}$/i.test(wordOf(s.id)),
+  );
+  for (const s of spelled) {
+    const at = steps.findIndex((x) => x === s);
+    if (at >= 0) steps.splice(at + 1, 0, { id: s.id, mode: "rebuild" });
   }
   const distinct = words.filter(
     (w, i) => words.findIndex((other) => other.meaning === w.meaning) === i,
