@@ -731,6 +731,20 @@ dialog.lx {
   background: var(--lx-err-bg);
   box-shadow: 0 2px 0 var(--lx-err);
 }
+.lx .lx-grid > button.lx-wrong,
+.lx .lx-stack > button.lx-wrong,
+.lx .lx-pics > button.lx-wrong {
+  border-color: var(--lx-err);
+  background: var(--lx-err-bg);
+  box-shadow: 0 2px 0 var(--lx-err);
+}
+.lx .lx-grid > button.lx-right,
+.lx .lx-stack > button.lx-right,
+.lx .lx-pics > button.lx-right {
+  border-color: var(--lx-ok);
+  background: color-mix(in oklab, var(--lx-ok) 12%, var(--lx-paper-in));
+  box-shadow: 0 2px 0 var(--lx-ok);
+}
 .lx .lx-right,
 .lx .lx-wrong {
   position: relative;
@@ -929,6 +943,30 @@ dialog.lx {
 .lx .lx-fb-why {
   font-size: 15px;
   color: var(--lx-ink);
+  max-height: 40vh;
+  overflow: auto;
+}
+.lx .lx-fb-diff {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 15px;
+  color: var(--lx-ink);
+}
+.lx .lx-fb-diff span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.lx .lx-fb-diff b {
+  font-weight: 800;
+  padding: 1px 8px;
+  border-radius: 7px;
+  background: color-mix(in oklab, var(--lx-err) 12%, var(--lx-paper-in));
+  color: var(--lx-ink);
+}
+.lx .lx-fb-diff span:last-child b {
+  background: color-mix(in oklab, var(--lx-ok) 16%, var(--lx-paper-in));
 }
 .lx .lx-fb-extra {
   justify-content: flex-start;

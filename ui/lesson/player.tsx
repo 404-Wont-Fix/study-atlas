@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import {
   X,
   CheckCircle,
+  MinusCircle,
   RefreshCw,
   Volume2,
   BookOpen,
@@ -37,6 +38,7 @@ type Feedback = {
   answer: string;
   help: boolean;
   actual: string;
+  skipped?: boolean;
 };
 type Run = {
   date: string;
@@ -250,7 +252,13 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
         r.steps.splice(r.index + 3, 0, { ...s, retry: true });
     }
     r.combo = ok && !help ? r.combo + 1 : 0;
-    r.feedback = { answer, ok, help, actual };
+    r.feedback = {
+      answer,
+      ok,
+      help,
+      actual,
+      skipped: !ok && !actual,
+    };
     store(r);
   }
   async function sync(r: Run) {
@@ -523,9 +531,21 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
                   aria-live="polite"
                 >
                 <div className="lx-fb-head">
-                  {f.ok ? <CheckCircle /> : <X />}
+                  {f.ok ? (
+                    <CheckCircle />
+                  ) : f.skipped ? (
+                    <MinusCircle />
+                  ) : (
+                    <X />
+                  )}
                   <b>
-                    {f.ok ? (f.help ? "借助提示完成" : "答对了") : "再记一次"}
+                    {f.ok
+                      ? f.help
+                        ? "借助提示完成"
+                        : "答对了"
+                      : f.skipped
+                        ? "先跳过，稍后再练"
+                        : "再记一次"}
                   </b>
                   {f.ok && <span>· 连续答对 {run.combo} 题</span>}
                 </div>
@@ -533,19 +553,32 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
                   {fw?.word}
                   <span>{fw?.meaning}</span>
                 </p>
-                <p className="lx-fb-why">
-                  {s.mode === "match"
-                    ? f.ok
-                      ? "全部配对完成。"
-                      : "有卡片没配到，再练一次。"
-                    : f.ok
-                      ? f.help
-                        ? "借助提示完成，稍后会再练一次。"
-                        : fw?.info?.parts?.[0]?.[1]
-                          ? `${fw.word} 的开头是 /${fw.info.parts[0][1].replaceAll("/", "")}/。`
-                          : "保持这个节奏。"
-                      : `你选了 ${f.actual || "（未选择）"}，正确答案是 ${f.answer}。`}
-                </p>
+                {!f.ok && s.mode !== "match" && s.mode !== "story" ? (
+                  <div className="lx-fb-diff">
+                    {!f.skipped && (
+                      <span>
+                        你选了 <b>{f.actual || "（未作答）"}</b>
+                      </span>
+                    )}
+                    <span>
+                      目标是 <b>{f.answer}</b>
+                    </span>
+                  </div>
+                ) : (
+                  <p className="lx-fb-why">
+                    {s.mode === "match"
+                      ? f.ok
+                        ? "全部配对完成。"
+                        : "有卡片没配到，再练一次。"
+                      : f.ok
+                        ? f.help
+                          ? "借助提示完成，稍后会再练一次。"
+                          : fw?.info?.parts?.[0]?.[1]
+                            ? `${fw.word} 的开头是 /${fw.info.parts[0][1].replaceAll("/", "")}/。`
+                            : "保持这个节奏。"
+                        : "先跳过这一题，稍后会再练一次。"}
+                  </p>
+                )}
                 <button
                   type="button"
                   className="lx-link"

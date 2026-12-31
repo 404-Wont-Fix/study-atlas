@@ -202,7 +202,7 @@ function Learn({ step, words, art, submit, next }: Props) {
     </div>
   );
 }
-function Match({ step, words, submit }: Props) {
+function Match({ step, words, submit, locked }: Props) {
   const group = step.group!,
     right = useMemo(() => shuffle(group), [group]),
     [pick, set] = useState(""),
@@ -329,7 +329,7 @@ function Match({ step, words, submit }: Props) {
       </small>
       <button
         className="lx-go"
-        disabled={!complete}
+        disabled={!complete || !!locked}
         onClick={() => submit("", !miss, help, "全部配对完成", evidence)}
       >
         检查
@@ -550,7 +550,7 @@ function Question({ step, words, art, submit, locked }: Props) {
       t,
       t.trim().toLowerCase() === answer.toLowerCase(),
       help,
-      w.word + " · " + w.meaning + (m === "sound" ? " · " + answer : ""),
+      m === "sound" ? w.word + " · " + answer : answer,
     );
   }
   function choose(i: number) {
@@ -578,15 +578,13 @@ function Question({ step, words, art, submit, locked }: Props) {
     </>
   );
   const optionClass = (i: number, text: string) => {
-    const right = locked && text === answer;
-    const wrong = locked && picked === i && text !== answer;
-    return [
-      picked === i ? "lx-picked" : "",
-      right ? "lx-right" : "",
-      wrong ? "lx-wrong" : "",
-    ]
-      .filter(Boolean)
-      .join(" ");
+    if (locked)
+      return text === answer
+        ? "lx-right"
+        : picked === i && text !== answer
+          ? "lx-wrong"
+          : "";
+    return picked === i ? "lx-picked" : "";
   };
   const prompt =
     m === "gap" ? (
@@ -732,3 +730,5 @@ export function Task(props: Props) {
   const Plugin = plugins[props.step.mode];
   return <Plugin {...props} />;
 }
+
+
