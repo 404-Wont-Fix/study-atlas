@@ -61,6 +61,7 @@ type Run = {
   feedback?: Feedback;
   inserted?: boolean;
   syncing?: boolean;
+  match?: { ok: number; fix: number };
 };
 type Manifest = {
   templates: { id: string; plugins: string[] }[];
@@ -232,7 +233,12 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
     const w = run.words.find((x) => x.id === s.id)!;
     const r = { ...run, steps: [...run.steps], events: [...run.events] };
     if (s.mode === "match") {
-      for (const item of evidence || []) {
+      const list = evidence || [];
+      r.match = {
+        ok: list.filter((item) => item.ok && !item.retry).length,
+        fix: list.filter((item) => item.retry).length,
+      };
+      for (const item of list) {
         const matchWord = run.words.find((x) => x.id === item.id);
         if (matchWord)
           r.events.push(
@@ -482,6 +488,18 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
                   <span>本轮连对</span>
                   <b>{run.combo} 题</b>
                 </div>
+                {run.match && (
+                  <>
+                    <div>
+                      <span>首配正确</span>
+                      <b>{run.match.ok} 组</b>
+                    </div>
+                    <div>
+                      <span>配对纠正</span>
+                      <b>{run.match.fix} 组</b>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
             {!saved && !busy && (

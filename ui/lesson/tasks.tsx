@@ -9,7 +9,7 @@ import {
   type MatchEvidence,
 } from "./course";
 import { playPart, speak, stop, subscribe, type Playing } from "./audio";
-import { audioPrefs } from "./prefs";
+import { audioPrefs, fxOn } from "./prefs";
 import { tokenize } from "./words";
 import { Art, type ArtMap } from "./Figure";
 export type Props = {
@@ -246,13 +246,23 @@ function Match({ step, words, submit, locked }: Props) {
     [miss, mark] = useState(false),
     [evidence, addEvidence] = useState<MatchEvidence[]>([]),
     [help, hint] = useState(false),
-    [msg, note] = useState("");
+    [msg, note] = useState(""),
+    [bad, setBad] = useState<string[]>([]),
+    [textMode, setTextMode] = useState(false);
   const word = (id: string) => words.find((w) => w.id === id)!;
+  const silent =
+    textMode || !fxOn() || !("speechSynthesis" in window);
+  const flash = (ids: string[]) => {
+    setBad(ids);
+    window.setTimeout(() => setBad([]), 380);
+  };
   const pairs = done.filter((d) => !d.startsWith("r")).length;
   function choose(id: string) {
+    if (locked) return;
     const correct = word(id).meaning === word(pick).meaning;
     const pair = word(id).word;
     if (!correct) {
+      flash([pick, id]);
       mark(true);
       addEvidence((old) => [...old, { id: pick, input: pair, ok: false }]);
       note("再听一次，试试另一个意思");
@@ -281,7 +291,7 @@ function Match({ step, words, submit, locked }: Props) {
     <div className="lx-match">
       <div className="lx-match-board">
         <div className="lx-match-heads">
-          <span>听发音</span>
+          <span>{silent ? "选英文" : "听发音"}</span>
           <span>选意思</span>
         </div>
         <div className="lx-match-grid">
@@ -293,7 +303,11 @@ function Match({ step, words, submit, locked }: Props) {
                   <button
                     key={id}
                     className={
-                      "lx-match-item" + (matched ? " lx-match-done" : "")
+                      "lx-match-item" +
+                      (matched ? " lx-match-done" : "") +
+                      (bad.length && (i ? bad[1] === id : bad[0] === id)
+                        ? " lx-match-bad"
+                        : "")
                     }
                     disabled={matched}
                     aria-pressed={!i && pick === id}
@@ -313,7 +327,7 @@ function Match({ step, words, submit, locked }: Props) {
                         {word(id).meaning}
                         {matched && <span className="lx-tick">✓</span>}
                       </>
-                    ) : help || matched ? (
+                    ) : help || matched || silent ? (
                       <>
                         {word(id).word}
                         {matched && <span className="lx-tick">✓</span>}
@@ -350,7 +364,12 @@ function Match({ step, words, submit, locked }: Props) {
             显示英文
           </button>
         )}
-        <button className="lx-outline lx-wide">现在不方便听 🔊</button>
+        <button
+          className="lx-outline lx-wide"
+          onClick={() => setTextMode(true)}
+        >
+          现在不方便听 🔊
+        </button>
       </div>
       <div className="lx-match-mobile">
         {!help && (

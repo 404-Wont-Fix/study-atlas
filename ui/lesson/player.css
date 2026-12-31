@@ -964,6 +964,32 @@ html.calm .lx .lx-settle-card {
   font-size: 20px;
   font-weight: 800;
 }
+.lx .lx-match-bad {
+  border-color: var(--lx-err);
+  background: var(--lx-err-bg);
+  box-shadow: 0 2px 0 var(--lx-err);
+  animation: lx-shake 0.36s ease-in-out;
+}
+@keyframes lx-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+html.calm .lx .lx-match-bad {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lx .lx-match-bad {
+    animation: none;
+  }
+}
 .lx .lx-match-done {
   opacity: 0.4;
   box-shadow: none;
