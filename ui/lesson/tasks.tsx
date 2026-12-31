@@ -41,7 +41,11 @@ function Voice({ text }: { text: string }) {
         onClick={() => {
           set(false);
           const prefs = audioPrefs();
-          speak(text, Math.min(prefs.slow, prefs.rate * 0.7), () => set(true));
+          speak(
+            text,
+            Math.max(0.22, Math.min(prefs.slow, prefs.rate * 0.5)),
+            () => set(true),
+          );
         }}
       >
         <Turtle /> 慢速

@@ -8,7 +8,7 @@ export type AudioPrefs = {
 
 const defaults: AudioPrefs = {
   rate: 0.95,
-  slow: 0.55,
+  slow: 0.3,
   volume: 1,
   effect: 0.45,
   uri: "",
@@ -26,7 +26,7 @@ export function audioPrefs(): AudioPrefs {
     if (typeof parsed !== "object" || parsed === null) return { ...defaults };
     return {
       rate: clamp(Number(parsed.rate), 0.5, 1.5, defaults.rate),
-      slow: clamp(Number(parsed.slow), 0.35, 0.9, defaults.slow),
+      slow: clamp(Number(parsed.slow), 0.2, 0.9, defaults.slow),
       volume: clamp(Number(parsed.volume), 0, 1, defaults.volume),
       effect: clamp(Number(parsed.effect), 0, 1, defaults.effect),
       uri: typeof parsed.uri === "string" ? parsed.uri : "",
