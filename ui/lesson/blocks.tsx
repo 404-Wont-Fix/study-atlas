@@ -178,6 +178,11 @@ export function Blocks({ step, words, art, snapshot, submit, locked }: Props) {
             </div>
           </>
         )}
+        {!single && a.kind !== "letters" && (
+          <div className="lx-row lx-pool-head">
+            <b>可用词块</b>
+          </div>
+        )}
         <div className={single ? "lx-stack" : "lx-row lx-pool"}>
           {order.map((t, i) => (
             <button

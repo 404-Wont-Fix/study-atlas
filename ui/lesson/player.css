@@ -279,8 +279,7 @@ dialog.lx {
   outline: 3px solid var(--lx-teal);
   outline-offset: 2px;
 }
-.lx .lx-go,
-.lx .lx-go:hover {
+.lx .lx-go {
   width: 100%;
   min-height: 56px;
   font-size: 18px;
@@ -1138,6 +1137,22 @@ html.calm .lx .lx-confetti {
 }
 
 /* 反馈 */
+.lx .lx-work {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  gap: 10px;
+}
+.lx .lx-work > .lx-q,
+.lx .lx-work > .lx-learn,
+.lx .lx-work > .lx-match,
+.lx .lx-work > .lx-story {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
 .lx .lx-fb-dock {
   display: flex;
   flex-direction: column;
@@ -1170,6 +1185,15 @@ html.calm .lx .lx-confetti {
   font-weight: 700;
   color: var(--lx-ink-soft);
 }
+.lx .lx-fb-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.lx .lx-fb-art {
+  display: none;
+}
 .lx .lx-fb-word {
   display: flex;
   align-items: baseline;
@@ -1191,6 +1215,30 @@ html.calm .lx .lx-confetti {
   color: var(--lx-ink);
   max-height: 40vh;
   overflow: auto;
+}
+.lx .lx-fb-picked {
+  font-size: 15px;
+  color: var(--lx-ink-soft);
+}
+.lx .lx-fb-picked b {
+  font-weight: 800;
+  color: var(--lx-ink);
+}
+.lx .lx-fb-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  font-size: 15px;
+}
+.lx .lx-fb-stats > div {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--lx-ink-soft);
+}
+.lx .lx-fb-stats b {
+  font: 700 26px/1.2 "PT Serif", Georgia, serif;
+  color: var(--lx-ink);
 }
 .lx .lx-fb-diff {
   display: flex;
@@ -1945,6 +1993,17 @@ html.calm .lx .lx-confetti {
 .lx .lx-blocks .lx-row {
   flex-wrap: wrap;
 }
+.lx .lx-pool-head {
+  align-items: baseline;
+  margin-top: 4px;
+}
+.lx .lx-pool-head b {
+  font:
+    700 15px/1.3 "PT Serif",
+    Georgia,
+    serif;
+  color: var(--lx-ink-soft);
+}
 .lx .lx-blocks .lx-pool button:disabled {
   color: transparent;
   background: var(--lx-paper);
@@ -2033,6 +2092,289 @@ html.calm .lx .lx-confetti {
     min-height: 46px;
   }
 }
+/* 手机竖屏：主操作按钮统一贴底，避免输入题留白、故事被截断 */
+@media (max-width: 759px) {
+  .lx .lx-answer > form {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 12px;
+  }
+  .lx .lx-answer > form .lx-row {
+    margin-top: auto;
+  }
+  .lx .lx-learn-side:has(.lx-reveal) .lx-learn-foot {
+    margin-top: auto;
+  }
+  .lx .lx-story {
+    flex: 1;
+    min-height: 0;
+  }
+  .lx .lx-transcript {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* 320×568 一类的矮竖屏：压紧纵向节奏，保证一屏完成 */
+@media (max-width: 759px) and (max-height: 620px) {
+  .lx header {
+    padding-top: calc(8px + env(safe-area-inset-top));
+    padding-bottom: 6px;
+  }
+  .lx main {
+    padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+  }
+  .lx .lx-stage {
+    gap: 6px;
+  }
+  .lx .lx-title {
+    font-size: 18px;
+  }
+  .lx .lx-meta {
+    font-size: 12px;
+  }
+  .lx .lx-prompt-card,
+  .lx .lx-audio-card {
+    padding: 8px;
+    gap: 5px;
+  }
+  .lx .lx-q .lx-word,
+  .lx .lx-prompt-card .lx-word {
+    font-size: 24px;
+  }
+  .lx .lx-grid > button,
+  .lx .lx-stack > button,
+  .lx .lx-letters > button {
+    min-height: 44px;
+    padding: 6px 10px;
+  }
+  .lx .lx-go {
+    min-height: 46px;
+  }
+  .lx .lx-learn-main,
+  .lx .lx-learn-side {
+    padding: 10px;
+    gap: 6px;
+  }
+  .lx .lx-learn .lx-seg {
+    min-height: 56px;
+  }
+  .lx .lx-pics > button {
+    min-height: 52px;
+  }
+  .lx .lx-pics img {
+    width: 48px;
+    height: 48px;
+  }
+  .lx .lx-pic-main img {
+    max-height: 92px;
+    width: auto;
+  }
+  .lx .lx-pic-circle {
+    width: 84px;
+    height: 84px;
+  }
+  .lx .lx-pic-circle img {
+    width: 68px;
+    height: 68px;
+  }
+  .lx .lx-blocks .lx-built {
+    min-height: 56px;
+    padding: 8px;
+  }
+}
+
+/* 桌面：主操作按钮统一固定在右栏底部（对齐 08 册 D02–D13） */
+@media (min-width: 760px) {
+  .lx .lx-answer {
+    justify-content: flex-start;
+  }
+  .lx .lx-answer > .lx-grid:not(.lx-pics),
+  .lx .lx-answer > .lx-stack,
+  .lx .lx-answer > .lx-letters {
+    margin-block: 0;
+    margin-top: auto;
+  }
+  .lx .lx-answer > .lx-go,
+  .lx .lx-interact > .lx-go,
+  .lx .lx-fb-dock > .lx-go {
+    margin-top: auto;
+    align-self: flex-end;
+    flex: 0 0 auto;
+    width: min(100%, clamp(230px, 16vw, 340px));
+  }
+  .lx .lx-answer > form {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 18px;
+  }
+  .lx .lx-answer > form > input {
+    margin-top: auto;
+  }
+  .lx .lx-answer > form > .lx-go {
+    margin-top: auto;
+    align-self: flex-end;
+    width: min(100%, clamp(230px, 16vw, 340px));
+  }
+  .lx .lx-q-image .lx-answer {
+    padding: 0 0 clamp(18px, 2vw, 36px);
+  }
+  .lx .lx-learn-side .lx-learn-foot,
+  .lx .lx-learn-side:has(.lx-reveal) .lx-learn-foot {
+    margin-top: auto;
+  }
+  .lx .lx-learn-foot .lx-go {
+    width: min(100%, clamp(230px, 16vw, 340px));
+    margin-left: auto;
+  }
+  .lx .lx-go {
+    min-height: clamp(62px, 4.6vw, 92px);
+    font-size: clamp(19px, 1.35vw, 23px);
+  }
+  /* 大屏（4K/2K）保持 16:9 工作区，避免卡片被拉得过高 */
+  .lx .lx-stage {
+    height: 100%;
+    max-height: 945px;
+    margin-block: auto;
+  }
+  .lx .lx-transcript {
+    max-height: none;
+  }
+  /* 桌面反馈：覆盖右栏作答区，不再挤压左栏题目 */
+  .lx .lx-work {
+    flex-direction: row;
+    position: relative;
+    gap: 0;
+  }
+  .lx .lx-stage:has(.lx-fb-dock) .lx-q > .lx-answer,
+  .lx .lx-stage:has(.lx-fb-dock) .lx-q > .lx-interact,
+  .lx .lx-stage:has(.lx-fb-dock) .lx-match-side {
+    visibility: hidden;
+  }
+  .lx .lx-fb-dock {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: calc((100% - clamp(16px, 2vw, 32px)) * 1.17 / 2.17);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .lx .lx-stage.lx-mode-story .lx-fb-dock {
+    width: calc((100% - clamp(16px, 2vw, 32px)) / 2.25);
+  }
+  .lx .lx-stage.lx-mode-match .lx-fb-dock {
+    width: max(314px, calc((100% - clamp(16px, 2vw, 32px)) / 2.6));
+  }
+  .lx .lx-fb-dock {
+    border: 2px solid transparent;
+    border-radius: 21px;
+    padding: clamp(18px, 2vw, 36px);
+  }
+  .lx .lx-fb-dock:has(.lx-ok) {
+    background: var(--lx-ok-bg);
+    border-color: color-mix(in oklab, var(--lx-ok) 55%, transparent);
+  }
+  .lx .lx-fb-dock:has(.lx-no) {
+    background: var(--lx-err-bg);
+    border-color: color-mix(in oklab, var(--lx-err) 50%, transparent);
+  }
+  .lx .lx-fb-dock > section {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: 0;
+    animation: none;
+  }
+  .lx .lx-fb-head {
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+  .lx .lx-fb-head > svg {
+    width: 30px;
+    height: 30px;
+    padding: 9px;
+    box-sizing: content-box;
+    border-radius: 50%;
+    background: color-mix(in oklab, currentColor 14%, transparent);
+  }
+  .lx .lx-fb-head b {
+    font-size: 22px;
+  }
+  .lx .lx-fb-head span {
+    font-size: 14px;
+  }
+  .lx .lx-fb-word {
+    font-size: 34px;
+    gap: 14px;
+  }
+  .lx .lx-fb-word span {
+    font-size: 17px;
+  }
+  .lx .lx-fb-diff {
+    font-size: 16px;
+    gap: 10px 24px;
+    color: var(--lx-ink-soft);
+  }
+  .lx .lx-fb-diff b {
+    font-size: 16px;
+    padding: 3px 10px;
+  }
+  .lx .lx-fb-why {
+    max-width: 44ch;
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--lx-ink-soft);
+    max-height: none;
+  }
+  .lx .lx-fb-dock .lx-link {
+    align-self: flex-start;
+    padding-left: 0;
+  }
+  .lx .lx-fb-answer {
+    align-self: stretch;
+    gap: 12px;
+    padding: 22px 26px;
+    border-radius: 18px;
+    background: color-mix(in oklab, var(--lx-paper-in) 62%, transparent);
+  }
+  .lx .lx-fb-answer-main {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+  }
+  .lx .lx-fb-art {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 118px;
+    height: 118px;
+    border-radius: 50%;
+    background: color-mix(in oklab, var(--lx-line) 24%, transparent);
+  }
+  .lx .lx-fb-art img {
+    width: 88px;
+    height: 88px;
+    object-fit: contain;
+  }
+  .lx .lx-fb-dock > .lx-go {
+    margin-top: 0;
+    flex: 0 0 auto;
+  }
+}
+
 @media (max-width: 759px) and (max-height: 600px) {
   .lx .lx-learn .lx-hint {
     display: none;

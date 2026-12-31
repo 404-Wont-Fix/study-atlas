@@ -33,6 +33,7 @@ import type { ArtMap } from "./Figure";
 import { stop, speak } from "./audio";
 import { chime } from "./fx";
 import { calm } from "./prefs";
+import { Art } from "./Figure";
 import { Task, shownMode } from "./tasks";
 import type { Mode } from "./course";
 import "./player.css";
@@ -625,6 +626,7 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
                         : titles[em]
                       : ""}
               </h1>
+              <div className="lx-work">
               <Task
                 key={run.index}
                 step={s}
@@ -668,40 +670,77 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
                         <span>· 连续答对 {run.combo} 题</span>
                       )}
                     </div>
-                    {s.mode === "story" ? (
-                      <p>{f.answer}</p>
-                    ) : s.mode === "match" ? null : (
-                      <p className="lx-fb-word">
-                        {fw?.word}
-                        <span>{fw?.meaning}</span>
-                      </p>
-                    )}
-                    {!f.ok && s.mode !== "match" && s.mode !== "story" ? (
-                      <div className="lx-fb-diff">
-                        {!f.skipped && (
-                          <span>
-                            你选了 <b>{f.actual || "（未作答）"}</b>
-                          </span>
+                    {s.mode === "story" && s.story ? (
+                      <div className="lx-fb-answer">
+                        <div className="lx-fb-answer-main">
+                          <p className="lx-fb-word">
+                            {s.story.options[0]}
+                            <span>正确答案</span>
+                          </p>
+                        </div>
+                        {!f.ok && f.actual && (
+                          <p className="lx-fb-picked">
+                            你选了 <b>{f.actual}</b>
+                          </p>
                         )}
-                        <span>
-                          目标是 <b>{f.answer}</b>
-                        </span>
+                        <p className="lx-fb-why">{s.story.why}</p>
+                      </div>
+                    ) : s.mode === "match" ? (
+                      <div className="lx-fb-answer">
+                        <div className="lx-fb-stats">
+                          <div>
+                            <span>首配正确</span>
+                            <b>{run.match?.ok ?? 0} 组</b>
+                          </div>
+                          <div>
+                            <span>配对纠正</span>
+                            <b>{run.match?.fix ?? 0} 组</b>
+                          </div>
+                        </div>
                       </div>
                     ) : (
-                      <p className="lx-fb-why">
-                        {s.mode === "match"
-                          ? f.ok
-                            ? "全部配对完成。"
-                            : "已全部配好，错配记录已保留。"
-                          : f.ok
+                      <div className="lx-fb-answer">
+                        <div className="lx-fb-answer-main">
+                          {fw && art[fw.word.toLowerCase()] && (
+                            <div className="lx-fb-art" aria-hidden="true">
+                              <Art
+                                asset={fw.word.toLowerCase()}
+                                art={art}
+                                fallback={fw.word}
+                              />
+                            </div>
+                          )}
+                          <p className="lx-fb-word">
+                            {fw?.word}
+                            <span>{fw?.meaning}</span>
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                    {s.mode !== "match" &&
+                      s.mode !== "story" &&
+                      (!f.ok ? (
+                        <div className="lx-fb-diff">
+                          {!f.skipped && (
+                            <span>
+                              你选了 <b>{f.actual || "（未作答）"}</b>
+                            </span>
+                          )}
+                          <span>
+                            目标是 <b>{f.answer}</b>
+                          </span>
+                        </div>
+                      ) : (
+                        <p className="lx-fb-why">
+                          {f.ok
                             ? f.help
                               ? "借助提示完成，稍后会再练一次。"
                               : fw?.info?.parts?.[0]?.[1]
                                 ? `${fw.word} 的开头是 /${fw.info.parts[0][1].replaceAll("/", "")}/。`
                                 : "保持这个节奏。"
                             : "先跳过这一题，稍后会再练一次。"}
-                      </p>
-                    )}
+                        </p>
+                      ))}
                     <button
                       type="button"
                       className="lx-link"
@@ -753,6 +792,7 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
                   </button>
                 </div>
               )}
+              </div>
             </>
           )}
         </div>

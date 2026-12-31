@@ -581,21 +581,35 @@ function Dialogue({ step, snapshot, locked, words, art, submit }: Props) {
         ) : (
           <>
             <h3>{story.ask}</h3>
-            {options.map((t) => (
+            {options.map((t, i) => (
               <button
                 key={t}
-                onClick={() =>
+                aria-pressed={chosen[0] === i}
+                disabled={locked}
+                onClick={() => set([i])}
+              >
+                {t}
+              </button>
+            ))}
+            {!locked && (
+              <button
+                className="lx-go"
+                disabled={!chosen.length}
+                onClick={() => {
+                  const i = chosen[0];
+                  if (i === undefined) return;
+                  const t = options[i];
                   submit(
                     t,
                     t === story.options[0],
                     help,
                     story.options[0] + " · " + story.why,
-                  )
-                }
+                  );
+                }}
               >
-                {t}
+                检查
               </button>
-            ))}
+            )}
           </>
         )}
       </div>
@@ -984,12 +998,12 @@ function Question({
               disabled={locked}
               onChange={(e) => set(e.target.value)}
             />
+            {!locked && <div className="lx-row">{hintRow}</div>}
             {!locked && (
               <button className="lx-go" disabled={!value.trim()}>
                 检查
               </button>
             )}
-            {!locked && <div className="lx-row">{hintRow}</div>}
           </form>
         ) : (
           <>
