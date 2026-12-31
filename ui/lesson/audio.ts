@@ -37,24 +37,32 @@ function voice(uri: string) {
 }
 
 export function speak(word: string, rate?: number, fail = () => {}) {
-  stop();
   if (!window.speechSynthesis) return fail();
+  const busy = current !== null;
+  stop();
   const prefs = audioPrefs();
-  const utterance = new SpeechSynthesisUtterance(word);
-  utterance.lang = "en-US";
-  utterance.rate = rate ?? prefs.rate;
-  utterance.volume = prefs.volume;
-  const picked = voice(prefs.uri);
-  if (picked) utterance.voice = picked;
-  utterance.onstart = () => notify("tts");
-  utterance.onend = () => {
-    if (current === "tts") notify(null);
+  const start = () => {
+    const utterance = new SpeechSynthesisUtterance(word);
+    utterance.lang = "en-US";
+    utterance.rate = rate ?? prefs.rate;
+    utterance.volume = prefs.volume;
+    const picked = voice(prefs.uri);
+    if (picked) utterance.voice = picked;
+    utterance.onstart = () => notify("tts");
+    utterance.onend = () => {
+      if (current === "tts") notify(null);
+    };
+    utterance.onerror = (e) => {
+      if (current === "tts") notify(null);
+      if (!["interrupted", "canceled"].includes(e.error)) fail();
+    };
+    speechSynthesis.speak(utterance);
+    notify("tts");
   };
-  utterance.onerror = (e) => {
-    if (current === "tts") notify(null);
-    if (!["interrupted", "canceled"].includes(e.error)) fail();
-  };
-  speechSynthesis.speak(utterance);
+  // Chromium drops the new utterance's rate if speak() runs in the same task
+  // as cancel(), so let the queue settle first.
+  if (busy) window.setTimeout(start, 60);
+  else start();
 }
 
 export const sounds: Record<string, string> = {

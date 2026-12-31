@@ -40,7 +40,8 @@ function Voice({ text }: { text: string }) {
         className={"lx-voice-btn" + (playing === "tts" ? " lx-speaking" : "")}
         onClick={() => {
           set(false);
-          speak(text, audioPrefs().slow, () => set(true));
+          const prefs = audioPrefs();
+          speak(text, Math.min(prefs.slow, prefs.rate * 0.7), () => set(true));
         }}
       >
         <Turtle /> 慢速
