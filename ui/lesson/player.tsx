@@ -77,6 +77,10 @@ const modeIcon: Record<string, typeof BookOpen> = {
 };
 export function openLesson() {
   if (document.getElementById("atlas-native-lesson")) return;
+  const opener =
+    document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
   const dialog = document.createElement("dialog");
   dialog.id = "atlas-native-lesson";
   dialog.className = "lx";
@@ -94,6 +98,7 @@ export function openLesson() {
     window.removeEventListener("resize", fit);
     root.unmount();
     dialog.remove();
+    if (opener?.isConnected) opener.focus();
   };
   dialog.showModal();
   root.render(<Player owner={prefix} close={() => dialog.close()} />);
@@ -198,6 +203,7 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
   }, []);
   useEffect(() => {
     started.current = Date.now();
+    stop();
     main.current?.scrollTo(0, 0);
   }, [run?.index]);
   const s = run?.steps[run.index];
