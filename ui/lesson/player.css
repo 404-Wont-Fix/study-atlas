@@ -698,6 +698,17 @@ html.calm .lx .lx-settle-card {
   font-size: 15px;
   color: color-mix(in oklab, var(--lx-ink) 62%, var(--lx-paper));
 }
+.lx .lx-example {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed color-mix(in oklab, var(--lx-line) 60%, transparent);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--lx-ink-soft);
+  text-align: center;
+}
 .lx .lx-target {
   border-bottom: 3px dotted var(--lx-teal);
 }

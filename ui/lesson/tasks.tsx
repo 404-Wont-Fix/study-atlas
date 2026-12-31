@@ -163,6 +163,11 @@ function Learn({ step, words, art, submit, next }: Props) {
             <span className="lx-sub-hint">先看图和英文，回想一下它的意思</span>
           )}
         </p>
+        {shown && w.example && (
+          <p className="lx-example">
+            <span>{w.example}</span>
+          </p>
+        )}
       </div>
       <div className="lx-learn-side">
         <div className="lx-row lx-between">
@@ -224,7 +229,7 @@ function Learn({ step, words, art, submit, next }: Props) {
             </button>
           ) : (
             <button className="lx-go" onClick={() => reveal(true)}>
-              揭晓中文
+              看看意思
             </button>
           )}
         </div>
