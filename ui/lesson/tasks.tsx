@@ -18,6 +18,7 @@ export type Props = {
   art: ArtMap;
   next?: string;
   locked?: boolean;
+  onMode?: (mode: Mode) => void;
   submit: (
     actual: string,
     ok: boolean,
@@ -640,14 +641,15 @@ export function shownMode(step: Step, words: Word[], art: ArtMap): Mode {
   }
   return mode;
 }
-function Question({ step, words, art, submit, locked }: Props) {
+function Question({ step, words, art, submit, locked, onMode }: Props) {
   const w = words.find((x) => x.id === step.id)!,
     origin = step.mode,
     [help, hint] = useState(false),
     [value, set] = useState(""),
-    [picked, setPicked] = useState<number | null>(null);
+    [picked, setPicked] = useState<number | null>(null),
+    [textOnly, setTextOnly] = useState(false);
   const plan = useMemo(() => {
-    const base = shownMode(step, words, art);
+    const base = textOnly ? "meaning" : shownMode(step, words, art);
     const build = (mode: Mode) => {
       if (mode === "gap") return ["b", "m", "t", "c", "p"];
       if (mode === "sound") {
@@ -701,7 +703,7 @@ function Question({ step, words, art, submit, locked }: Props) {
       answer: answerText,
       choices: list.map((text, id) => ({ id, text })),
     };
-  }, [step, w, words, art]);
+  }, [step, w, words, art, textOnly]);
   const m = plan.mode;
   const zh = ["image", "meaning", "audioMeaning", "context"].includes(m);
   const audioMode = ["listen", "audioMeaning"].includes(m);
@@ -917,7 +919,14 @@ function Question({ step, words, art, submit, locked }: Props) {
           )}
           {!locked && <div className="lx-opt-foot">{hintRow}</div>}
           {audioMode && !locked && (
-            <button className="lx-wide lx-outline">
+            <button
+              className="lx-wide lx-outline"
+              onClick={() => {
+                hint(true);
+                setTextOnly(true);
+                onMode?.("meaning");
+              }}
+            >
               现在不方便听 🔊
             </button>
           )}

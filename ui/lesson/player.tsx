@@ -32,6 +32,7 @@ import { stop, speak } from "./audio";
 import { chime } from "./fx";
 import { calm } from "./prefs";
 import { Task, shownMode } from "./tasks";
+import type { Mode } from "./course";
 import "./player.css";
 const localArt: ArtMap = Object.fromEntries(
   Object.entries(artwork).map(([key, svg]) => [key, { svg, rev: 0 }]),
@@ -118,7 +119,8 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
     [busy, lock] = useState(true),
     [note, notify] = useState(""),
     [saved, finish] = useState(false),
-    [burst, pop] = useState(false);
+    [burst, pop] = useState(false),
+    [shown, setShown] = useState<Mode>();
   const alive = useRef(true),
     started = useRef(Date.now()),
     main = useRef<HTMLElement>(null);
@@ -419,6 +421,8 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
     dialog.addEventListener("pointerdown", down);
     return () => dialog.removeEventListener("pointerdown", down);
   }, []);
+  const em = shown ?? (s && run ? shownMode(s, run.words, art) : undefined);
+  useEffect(() => setShown(undefined), [run?.index]);
   const f = run?.feedback;
   const fw = run?.words.find((x) => x.id === s?.id);
   return (
@@ -436,7 +440,7 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
         </button>
         <div className="lx-crumb">
           <b>拾页英语</b>
-          <span>/ {s ? labels[shownMode(s, run?.words || [], art)] : "互动学词"}</span>
+          <span>/ {s && em ? labels[em] : "互动学词"}</span>
         </div>
         <progress
           value={run ? Math.min(run.index + 1, run.steps.length) : 0}
@@ -525,18 +529,20 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
             <div className="lx-meta">
               <span className="lx-tag">
                 {(() => {
-                  const Icon = modeIcon[shownMode(s, run.words, art)] || BookOpen;
+                  const Icon = (em && modeIcon[em]) || BookOpen;
                   return <Icon />;
                 })()}
                 {s.retry ? "错题回练 · " : ""}
-                {labels[shownMode(s, run.words, art)]}
+                {em ? labels[em] : ""}
               </span>
               <span className="lx-combo">连对 {run.combo}</span>
             </div>
             <h1 className="lx-title">
               {s.mode === "story" && s.story
                 ? s.story.title
-                : titles[shownMode(s, run.words, art)]}
+                : em
+                  ? titles[em]
+                  : ""}
             </h1>
             <Task
               key={run.index}
@@ -544,6 +550,7 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
               words={run.words}
               art={art}
               locked={!!f}
+              onMode={setShown}
               next={
                 run.steps[run.index + 1] &&
                 run.steps[run.index + 1].mode !== s.mode
