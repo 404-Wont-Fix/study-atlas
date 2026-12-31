@@ -1,8 +1,9 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Volume2, Turtle, Play, Ear } from "lucide-react";
 import { shuffle, type Word, type Step, type MatchEvidence } from "./course";
 import { playPart, speak, stop, subscribe, type Playing } from "./audio";
 import { audioPrefs } from "./prefs";
+import { tokenize } from "./words";
 export type Props = {
   step: Step;
   words: Word[];
@@ -349,7 +350,7 @@ function Match({ step, words, submit, locked }: Props) {
     </div>
   );
 }
-function Dialogue({ step, art, submit }: Props) {
+function Dialogue({ step, words, art, submit }: Props) {
   const story = step.story!,
     n = step.line!,
     line = story.lines[n],
@@ -372,25 +373,17 @@ function Dialogue({ step, art, submit }: Props) {
             <button aria-label="朗读整句" onClick={() => speak(l.say)}>
               <Volume2 />
             </button>
-            {i === n && tiles
-              ? "听音后排列词块"
-              : l.say.split(/([a-z]+)/i).map((t, j) =>
-                  /[a-z]/i.test(t) ? (
-                    <button
-                      className="lx-word"
-                      key={j}
-                      onClick={() => {
-                        speak(t);
-                        show(t + " · " + story.gloss[t.toLowerCase()]);
-                        mark(true);
-                      }}
-                    >
-                      {t}
-                    </button>
-                  ) : (
-                    t
-                  ),
-                )}
+            {i === n && tiles ? (
+              "听音后排列词块"
+            ) : (
+              <SentenceWords
+                text={l.say}
+                gloss={story.gloss}
+                lookup={(word) =>
+                  words.find((x) => x.word.toLowerCase() === word)
+                }
+              />
+            )}
           </div>
           <Picture svg={art[l.prop]} />
         </div>
@@ -478,6 +471,109 @@ function Dialogue({ step, art, submit }: Props) {
         </>
       )}
     </div>
+  );
+}
+function SentenceWords({
+  text,
+  gloss,
+  lookup,
+}: {
+  text: string;
+  gloss?: Record<string, string>;
+  lookup: (word: string) => Word | undefined;
+}) {
+  const [tag, setTag] = useState<{
+    word: string;
+    text: string;
+    top: number;
+    left: number;
+  } | null>(null);
+  useEffect(() => {
+    if (!tag) return;
+    const away = (e: Event) => {
+      const target = e.target;
+      if (target instanceof Element && target.closest(".lx-gloss, .lx-token"))
+        return;
+      setTag(null);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        setTag(null);
+      }
+    };
+    const dlg = document.querySelector("dialog.lx");
+    const cancel = (e: Event) => {
+      e.preventDefault();
+      setTag(null);
+    };
+    dlg?.addEventListener("cancel", cancel);
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", key, true);
+    return () => {
+      dlg?.removeEventListener("cancel", cancel);
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", key, true);
+    };
+  }, [tag]);
+  const word = tag ? (gloss?.[tag.word] ? undefined : lookup(tag.word)) : undefined;
+  const meaning = tag
+    ? (gloss?.[tag.word] ?? word?.meaning ?? "本句义暂未收录")
+    : "";
+  return (
+    <>
+      <span className="lx-sentence-words">
+        {tokenize(text).map((t, i) =>
+          t.word ? (
+            <button
+              key={i}
+              type="button"
+              className={"lx-token" + (tag?.word === t.word ? " lx-token-on" : "")}
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const width = 236;
+                const height = 168;
+                const left = Math.min(
+                  Math.max(12, rect.left + rect.width / 2 - width / 2),
+                  Math.max(12, window.innerWidth - width - 12),
+                );
+                const below = rect.bottom + 8;
+                const top =
+                  below + height > window.innerHeight
+                    ? Math.max(12, rect.top - height - 8)
+                    : below;
+                setTag({ word: t.word, text: t.text, top, left });
+                speak(t.text);
+              }}
+            >
+              {t.text}
+            </button>
+          ) : (
+            <span key={i}>{t.text}</span>
+          ),
+        )}
+      </span>
+      {tag && (
+        <div
+          className="lx-gloss"
+          role="dialog"
+          aria-label={`${tag.word} 的释义`}
+          style={{ top: tag.top, left: tag.left }}
+        >
+          <b>{tag.text}</b>
+          <p>{meaning}</p>
+          <div className="lx-gloss-acts">
+            <button type="button" onClick={() => speak(tag.word)}>
+              <Volume2 /> 再听
+            </button>
+            <button type="button" onClick={() => speak(text)}>
+              <Play /> 整句
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 function Question({ step, words, art, submit, locked }: Props) {
@@ -621,7 +717,16 @@ function Question({ step, words, art, submit, locked }: Props) {
     ) : (
       <div className="lx-prompt-card">
         {head && <h2 className="lx-word">{head}</h2>}
-        {sentence && <p className="lx-sentence-text">{sentence}</p>}
+        {sentence && (
+          <div className="lx-sentence-text">
+            <SentenceWords
+              text={sentence}
+              lookup={(word) =>
+                words.find((x) => x.word.toLowerCase() === word)
+              }
+            />
+          </div>
+        )}
         {mainPicture && (
           <div className="lx-pic-main">
             <Picture svg={mainPicture} />
@@ -742,6 +847,7 @@ export function Task(props: Props) {
   const Plugin = plugins[props.step.mode];
   return <Plugin {...props} />;
 }
+
 
 
 

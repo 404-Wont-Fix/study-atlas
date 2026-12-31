@@ -412,6 +412,93 @@ html.calm .lx .lx-settle-card {
   line-height: 1.6;
   color: var(--lx-ink);
 }
+.lx .lx-token {
+  display: inline;
+  padding: 0 1px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font: inherit;
+  color: inherit;
+  border-bottom: 2px dashed color-mix(in oklab, var(--lx-teal) 55%, transparent);
+  border-radius: 0;
+  cursor: pointer;
+}
+.lx .lx-sentence-words {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.lx .lx-line .lx-sentence-words {
+  display: block;
+}
+.lx .lx-line .lx-token {
+  display: inline;
+  min-height: 0;
+  padding: 0 1px;
+  border: 0;
+  border-bottom: 2px dashed
+    color-mix(in oklab, var(--lx-teal) 55%, transparent);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font: inherit;
+  color: inherit;
+}
+.lx .lx-token:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--lx-teal) 12%, transparent);
+  box-shadow: none;
+}
+.lx .lx-token:active:not(:disabled) {
+  transform: none;
+}
+.lx .lx-token-on {
+  background: color-mix(in oklab, var(--lx-teal) 18%, transparent);
+  border-bottom-style: solid;
+}
+.lx .lx-token:focus-visible {
+  outline: 2px solid var(--lx-teal);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.lx .lx-gloss {
+  position: fixed;
+  z-index: 40;
+  width: 236px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 2px solid var(--lx-line);
+  border-bottom-width: 3px;
+  border-radius: 14px;
+  background: var(--lx-paper-in);
+  box-shadow: 0 6px 18px rgb(60 45 25 / 18%);
+  text-align: left;
+  animation: lx-in 0.14s ease-out;
+}
+.lx .lx-gloss b {
+  font: 700 18px/1.2 "PT Serif", Georgia, serif;
+}
+.lx .lx-gloss p {
+  font-size: 14px;
+  color: var(--lx-ink);
+}
+.lx .lx-gloss-acts {
+  display: flex;
+  gap: 8px;
+}
+.lx .lx-gloss-acts button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+.lx .lx-gloss-acts svg {
+  width: 15px;
+  height: 15px;
+}
 .lx .lx-pic-main {
   display: grid;
   place-items: center;
