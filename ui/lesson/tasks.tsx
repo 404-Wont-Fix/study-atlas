@@ -4,10 +4,11 @@ import { shuffle, type Word, type Step, type MatchEvidence } from "./course";
 import { playPart, speak, stop, subscribe, type Playing } from "./audio";
 import { audioPrefs } from "./prefs";
 import { tokenize } from "./words";
+import { Art, type ArtMap } from "./Figure";
 export type Props = {
   step: Step;
   words: Word[];
-  art: Record<string, string>;
+  art: ArtMap;
   next?: string;
   locked?: boolean;
   submit: (
@@ -18,14 +19,7 @@ export type Props = {
     evidence?: MatchEvidence[],
   ) => void;
 };
-function Picture({ svg }: { svg?: string }) {
-  return svg ? (
-    <img
-      alt=""
-      src={"data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg)}
-    />
-  ) : null;
-}
+
 function Voice({ text }: { text: string }) {
   const [error, set] = useState(false);
   const [playing, setPlaying] = useState<Playing>(null);
@@ -99,7 +93,8 @@ function Learn({ step, words, art, submit, next }: Props) {
     key = w.word.toLowerCase(),
     units = w.info?.parts?.length ? w.info.parts : parts[key] || [];
   const [active, set] = useState(0),
-    [error, warn] = useState(false);
+    [error, warn] = useState(false),
+    [shown, reveal] = useState(false);
   const ipa = units.length
     ? "/" + units.map((u) => u[1].replaceAll("/", "")).join("") + "/"
     : "";
@@ -132,11 +127,7 @@ function Learn({ step, words, art, submit, next }: Props) {
     <div className="lx-learn">
       <div className="lx-learn-main">
         <div className="lx-pic-circle">
-          {art[key] ? (
-            <Picture svg={art[key]} />
-          ) : (
-            <span className="lx-bigword">{w.word}</span>
-          )}
+          <Art asset={key} art={art} fallback={w.word} />
         </div>
         <h2 className="lx-word">
           {at >= 0 ? (
@@ -150,9 +141,15 @@ function Learn({ step, words, art, submit, next }: Props) {
           )}
         </h2>
         <p className="lx-sub">
-          {ipa && <span>{ipa}</span>}
-          {ipa && <span> · </span>}
-          <span>{w.meaning}</span>
+          {shown ? (
+            <>
+              {ipa && <span>{ipa}</span>}
+              {ipa && <span> · </span>}
+              <span>{w.meaning}</span>
+            </>
+          ) : (
+            <span className="lx-sub-hint">先看图和英文，回想一下它的意思</span>
+          )}
         </p>
       </div>
       <div className="lx-learn-side">
@@ -204,12 +201,20 @@ function Learn({ step, words, art, submit, next }: Props) {
           </button>
         </div>
         {error && <small>该音暂缺独立录音，请听整词</small>}
-        <div className="lx-hint">点字母块单独听。播放时左边同步标出位置。</div>
+        {units.length > 0 && (
+          <div className="lx-hint">点字母块单独听。播放时左边同步标出位置。</div>
+        )}
         <div className="lx-learn-foot">
           <small>{next ? `下一步 ${next}` : "继续下一题"}</small>
-          <button className="lx-go" onClick={() => submit("", true, false, "")}>
-            {units.length > 0 ? "去试一试 →" : "记住了，继续 →"}
-          </button>
+          {shown ? (
+            <button className="lx-go" onClick={() => submit("", true, false, "")}>
+              {units.length > 0 ? "去试一试 →" : "记住了，继续 →"}
+            </button>
+          ) : (
+            <button className="lx-go" onClick={() => reveal(true)}>
+              揭晓中文
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -368,7 +373,7 @@ function Dialogue({ step, words, art, submit }: Props) {
       <p className="lx-story-intro">{story.intro}</p>
       {story.lines.slice(0, n + 1).map((l, i) => (
         <div className="lx-line" key={i}>
-          <Picture svg={art[l.who === "A" ? "cat" : "guest"]} />
+          <Art asset={l.who === "A" ? "cat" : "guest"} art={art} />
           <div>
             <button aria-label="朗读整句" onClick={() => speak(l.say)}>
               <Volume2 />
@@ -385,7 +390,7 @@ function Dialogue({ step, words, art, submit }: Props) {
               />
             )}
           </div>
-          <Picture svg={art[l.prop]} />
+          <Art asset={l.prop} art={art} />
         </div>
       ))}
       <small>{hint}</small>
@@ -578,10 +583,17 @@ function SentenceWords({
 }
 function Question({ step, words, art, submit, locked }: Props) {
   const w = words.find((x) => x.id === step.id)!,
-    m = step.mode,
+    origin = step.mode,
     [help, hint] = useState(false),
     [value, set] = useState(""),
     [picked, setPicked] = useState<number | null>(null);
+  const missing = !art[w.word.toLowerCase()];
+  const m =
+    missing && (origin === "image" || origin === "picture")
+      ? origin === "image"
+        ? "meaning"
+        : "reverse"
+      : origin;
   const zh = ["image", "meaning", "audioMeaning", "context"].includes(m);
   const audioMode = ["listen", "audioMeaning"].includes(m);
   const answer =
@@ -648,11 +660,14 @@ function Question({ step, words, art, submit, locked }: Props) {
     "context",
     "sound",
   ].includes(m);
-  const pictureOf = (text: string) => {
+  const pictureOf = (text: string): string | undefined => {
     const target = words.find((x) => x.meaning === text);
-    return target ? art[target.word.toLowerCase()] : undefined;
+    return target && art[target.word.toLowerCase()]
+      ? target.word.toLowerCase()
+      : undefined;
   };
-  const mainPicture = m === "picture" ? art[w.word.toLowerCase()] : undefined;
+  const mainPicture =
+    m === "picture" ? w.word.toLowerCase() : undefined;
   function check(t: string) {
     submit(
       t,
@@ -729,7 +744,7 @@ function Question({ step, words, art, submit, locked }: Props) {
         )}
         {mainPicture && (
           <div className="lx-pic-main">
-            <Picture svg={mainPicture} />
+            <Art asset={mainPicture} art={art} fallback={w.word} />
           </div>
         )}
         {showVoice && <Voice text={m === "context" ? sentence : w.word} />}
@@ -767,7 +782,7 @@ function Question({ step, words, art, submit, locked }: Props) {
           {m === "image" || m === "picture" ? (
             <div className="lx-grid lx-pics">
               {choices.map((c, i) => {
-                const svg = m === "image" ? pictureOf(c.text) : undefined;
+                const asset = m === "image" ? pictureOf(c.text) : undefined;
                 return (
                   <button
                     key={c.id}
@@ -776,7 +791,11 @@ function Question({ step, words, art, submit, locked }: Props) {
                     aria-disabled={locked}
                     onClick={() => !locked && choose(i)}
                   >
-                    {svg ? <Picture svg={svg} /> : c.text}
+                    {asset ? (
+                      <Art asset={asset} art={art} fallback={c.text} />
+                    ) : (
+                      c.text
+                    )}
                   </button>
                 );
               })}
@@ -847,6 +866,7 @@ export function Task(props: Props) {
   const Plugin = plugins[props.step.mode];
   return <Plugin {...props} />;
 }
+
 
 
 

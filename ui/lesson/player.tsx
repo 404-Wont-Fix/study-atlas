@@ -27,9 +27,13 @@ import {
   type MatchEvidence,
 } from "./course";
 import { artwork } from "./art";
+import type { ArtMap } from "./Figure";
 import { stop, speak } from "./audio";
 import { Task } from "./tasks";
 import "./player.css";
+const localArt: ArtMap = Object.fromEntries(
+  Object.entries(artwork).map(([key, svg]) => [key, { svg, rev: 0 }]),
+);
 // Classic host supplies its authenticated request function and data-source namespace.
 declare const prefix: string;
 declare function api<T>(path: string, body?: unknown): Promise<T>;
@@ -108,7 +112,7 @@ export function openLesson() {
 function Player({ owner, close }: { owner: string; close: () => void }) {
   const key = owner + "nativeLesson.1";
   const [run, set] = useState<Run>(),
-    [art, setArt] = useState(artwork),
+    [art, setArt] = useState<ArtMap>(localArt),
     [busy, lock] = useState(true),
     [note, notify] = useState(""),
     [saved, finish] = useState(false);
@@ -142,7 +146,7 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
       }
       const [p, library] = await Promise.all([
         api<Plan>("study/plan"),
-        api<{ assets: { asset: string; svg: string }[] }>(
+        api<{ assets: { asset: string; svg: string; rev?: number }[] }>(
           "lesson/assets",
         ).catch(() => ({ assets: [] })),
       ]);
@@ -150,7 +154,10 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
         ...artwork,
         ...Object.fromEntries(library.assets.map((a) => [a.asset, a.svg])),
       };
-      setArt(pictures);
+      const loaded: ArtMap = { ...localArt };
+      for (const item of library.assets)
+        loaded[item.asset] = { svg: item.svg, rev: Number(item.rev) || 1 };
+      setArt(loaded);
       const { words, steps, review } = course(p, pictures);
       if (
         old &&
@@ -629,3 +636,5 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
     </div>
   );
 }
+
+

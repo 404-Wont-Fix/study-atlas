@@ -127,7 +127,7 @@ export function shuffle<T>(values: T[]) {
   }
   return a;
 }
-export function course(p: Plan, art: Record<string, string>) {
+export function course(p: Plan, art: Record<string, unknown>) {
   const review =
     !p.settings.dailyNew || new Date(p.date + "T12:00Z").getUTCDay() === 0;
   const words: Word[] = [],
@@ -208,7 +208,7 @@ export function course(p: Plan, art: Record<string, string>) {
 export function fromScene(
   scene: Scene,
   words: Word[],
-  art: Record<string, string>,
+  art: Record<string, unknown>,
 ) {
   const out: Step[] = [];
   for (const node of scene.nodes.slice(0, 12)) {
@@ -271,3 +271,4 @@ export function record(
     questionId: crypto.randomUUID(),
   };
 }
+

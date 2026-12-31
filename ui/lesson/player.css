@@ -690,6 +690,10 @@ html.calm .lx .lx-settle-card {
   color: var(--lx-ink-soft);
   font-size: 18px;
 }
+.lx .lx-sub-hint {
+  font-size: 15px;
+  color: color-mix(in oklab, var(--lx-ink) 62%, var(--lx-paper));
+}
 .lx .lx-target {
   border-bottom: 3px dotted var(--lx-teal);
 }
