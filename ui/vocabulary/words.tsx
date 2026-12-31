@@ -7,6 +7,7 @@ import {
   CalendarClock,
   Compass,
   Feather,
+  Flame,
   Headphones,
   Leaf,
   Target,
@@ -84,9 +85,24 @@ function Ring({
     </div>
   );
 }
+function readStreak() {
+  try {
+    const days = Number(localStorage.getItem("lesson.streak.days") || 0),
+      day = localStorage.getItem("lesson.streak.day") || "";
+    return days > 0 && day ? { days, day } : null;
+  } catch {
+    return null;
+  }
+}
+function weekIndex() {
+  return (new Date().getDay() + 6) % 7;
+}
 export function WordRoom(m: Plan) {
   const s = m.summary,
-    p = s.plan;
+    p = s.plan,
+    reviewOnly = !m.fresh && s.due > 0,
+    doneToday = s.total > 0 && !m.paused && !s.due && !s.fresh,
+    streak = readStreak();
   return (
     <section className="depot5 study10">
       <div className="front10 home10">
@@ -99,38 +115,47 @@ export function WordRoom(m: Plan) {
               ? "接着上次那一页"
               : !s.total
                 ? "从第一张词卡开始"
-                : m.fresh
-                  ? "翻开今日新词"
-                  : s.due
-                    ? "到复习时间了"
-                    : "重温熟悉的单词"}
+                : doneToday
+                  ? "今天的词都过完了"
+                  : m.fresh
+                    ? "翻开今日新词"
+                    : s.due
+                      ? "到复习时间了"
+                      : "重温熟悉的单词"}
           </h2>
           <p>
             {m.paused
               ? "进度已保存，接着上次的位置练习。"
               : !s.total
                 ? "先添加单词，再开始练习。"
-                : m.fresh
-                  ? "翻卡初识　→　词义匹配　→　拼写与听写"
-                  : "先复习到期的词，再练习容易出错的部分。"}
+                : doneToday
+                  ? "想多练一会儿的话，可以自主加练。"
+                  : m.fresh
+                    ? "翻卡初识　→　词义匹配　→　拼写与听写"
+                    : "先复习到期的词，再练习容易出错的部分。"}
           </p>
           <div className="home10-goal">
-            <span>今日新词</span>
+            <span>{reviewOnly ? "待复习" : "今日新词"}</span>
             <b>
-              {m.done} <small>/ {m.goal}</small>
+              {reviewOnly ? s.due : m.done}{" "}
+              <small>/ {reviewOnly ? m.review || s.due : m.goal}</small>
             </b>
           </div>
           <div
             className="home10-bar"
             role="progressbar"
             aria-valuemin={0}
-            aria-valuemax={m.goal}
-            aria-valuenow={m.done}
+            aria-valuemax={Math.max(1, reviewOnly ? m.review || s.due : m.goal)}
+            aria-valuenow={reviewOnly ? s.due : m.done}
           >
             <i
               style={{
                 width:
-                  (m.goal ? Math.min(100, (100 * m.done) / m.goal) : 0) + "%",
+                  Math.min(
+                    100,
+                    (100 * (reviewOnly ? s.due : m.done)) /
+                      Math.max(1, reviewOnly ? m.review || s.due : m.goal),
+                  ) + "%",
               }}
             />
           </div>
@@ -147,7 +172,7 @@ export function WordRoom(m: Plan) {
               </Button>
             ) : s.total ? (
               <Button data-a="wcStart" size="lg">
-                {m.action}
+                {doneToday ? "自主加练" : m.action}
                 <ArrowRight />
               </Button>
             ) : (
@@ -213,12 +238,62 @@ export function WordRoom(m: Plan) {
           </details>
         )}
       </div>
+      {streak && (
+        <div className="home10-streak">
+          <div className="home10-streak-head">
+            <b>
+              <Flame /> 连续学习 {streak.days} 天
+            </b>
+            <small>本周打卡</small>
+          </div>
+          <div className="home10-week">
+            {["一", "二", "三", "四", "五", "六", "日"].map((d, i) => {
+              const today = weekIndex(),
+                on =
+                  streak.day === m.day &&
+                  i <= today &&
+                  i > today - streak.days;
+              return (
+                <span
+                  key={d}
+                  className={
+                    "home10-day" +
+                    (on ? " done" : "") +
+                    (i === today ? " today" : "")
+                  }
+                >
+                  <small>{d}</small>
+                  <i>{on ? (i === today ? streak.days : "✓") : ""}</i>
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
       <div className="split">
         <h3>专项练习</h3>
         <Button data-lab="menu" variant="outline">
           <Compass />
           探索全部场景
         </Button>
+      </div>
+      <div className="home10-routes">
+        <button onClick={() => openLesson()}>
+          <Headphones />
+          <span>
+            <b>自由拼读</b>
+            <small>拆开听，再连起来读</small>
+          </span>
+          <ArrowRight />
+        </button>
+        <button data-a="wcStart">
+          <Target />
+          <span>
+            <b>薄弱专项</b>
+            <small>从上次听错的词开始</small>
+          </span>
+          <ArrowRight />
+        </button>
       </div>
       <div className="excursions">
         <button data-lab="starsDirect">
@@ -547,3 +622,4 @@ export function Practice(m: Round) {
     </div>
   );
 }
+

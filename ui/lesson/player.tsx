@@ -275,6 +275,17 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
         day: r.date,
         source: "interactive-lesson",
       }).catch(() => null);
+      if (reward?.currentDays) {
+        try {
+          localStorage.setItem(
+            "lesson.streak.days",
+            String(reward.currentDays),
+          );
+          localStorage.setItem("lesson.streak.day", r.date);
+        } catch {
+          /* 存储不可用时只影响首页打卡展示 */
+        }
+      }
       notify(
         "成绩已同步" +
           (reward

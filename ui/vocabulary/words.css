@@ -103,6 +103,122 @@ body .study10 {
   flex-wrap: wrap;
   gap: 2px 6px;
 }
+.home10-streak {
+  background: var(--paper10);
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 4px var(--line);
+  padding: 16px 18px;
+}
+.home10-streak-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.home10-streak-head b {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  color: var(--ink);
+}
+.home10-streak-head b svg {
+  width: 18px;
+  height: 18px;
+  color: #c56f42;
+}
+.home10-streak-head small {
+  color: color-mix(in oklab, var(--ink) 62%, var(--card));
+}
+.home10-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  justify-items: center;
+}
+.home10-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: color-mix(in oklab, var(--ink) 58%, var(--card));
+}
+.home10-day i {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px dashed color-mix(in oklab, var(--line) 70%, var(--paper10));
+  font: 700 13px/1 var(--hand);
+  font-style: normal;
+  color: color-mix(in oklab, var(--ink) 45%, var(--card));
+}
+.home10-day.done i {
+  border-style: solid;
+  border-color: #82924a;
+  background: #82924a;
+  color: #fff8e7;
+}
+.home10-day.today i {
+  border-style: solid;
+  border-color: #c56f42;
+  color: #c56f42;
+  background: color-mix(in oklab, #c56f42 14%, var(--paper10));
+}
+.home10-routes {
+  display: grid;
+  gap: 10px;
+}
+.home10-routes > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 16px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper10);
+  box-shadow: 0 3px var(--line);
+  text-align: left;
+  color: var(--ink);
+}
+.home10-routes > button > svg:first-child {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: #82924a;
+}
+.home10-routes > button > svg:last-child {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin-left: auto;
+  color: color-mix(in oklab, var(--ink) 45%, var(--card));
+}
+.home10-routes > button span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.home10-routes > button b {
+  font-size: 16px;
+}
+.home10-routes > button small {
+  color: color-mix(in oklab, var(--ink) 62%, var(--card));
+}
+.home10-routes > button:hover {
+  background: color-mix(in oklab, var(--paper10) 78%, #e7d9b6);
+}
+@media (min-width: 760px) {
+  .home10-routes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .rings10 {
   display: flex;
   gap: 17px;
@@ -684,3 +800,4 @@ html body .nightLine .nlCar.held10 {
     animation: none;
   }
 }
+
