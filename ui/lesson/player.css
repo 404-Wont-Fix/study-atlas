@@ -351,6 +351,36 @@ dialog.lx {
   flex-basis: 100%;
   text-align: center;
 }
+.lx .lx-voice-btn.lx-speaking {
+  border-color: var(--lx-olive);
+  background: color-mix(in oklab, var(--lx-olive) 15%, var(--lx-paper-in));
+  animation: lx-pulse 1.1s ease-in-out infinite;
+}
+@keyframes lx-pulse {
+  0%,
+  100% {
+    box-shadow: 0 2px 0 var(--lx-olive-dark);
+  }
+  50% {
+    box-shadow:
+      0 2px 0 var(--lx-olive-dark),
+      0 0 0 4px color-mix(in oklab, var(--lx-olive) 22%, transparent);
+  }
+}
+html.calm .lx .lx-voice-btn.lx-speaking,
+html.calm .lx .lx-wave i,
+html.calm .lx section,
+html.calm .lx .lx-settle-card {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lx .lx-voice-btn.lx-speaking,
+  .lx .lx-wave i,
+  .lx section,
+  .lx .lx-settle-card {
+    animation: none;
+  }
+}
 
 /* 提示卡与选项 */
 .lx .lx-prompt-card {

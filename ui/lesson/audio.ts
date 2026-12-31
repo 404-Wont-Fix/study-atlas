@@ -1,4 +1,24 @@
+import { audioPrefs } from "./prefs";
+
+export type Playing = "tts" | "sample" | null;
+
 let sample: HTMLAudioElement | undefined;
+let current: Playing = null;
+const listeners = new Set<(state: Playing) => void>();
+
+function notify(state: Playing) {
+  current = state;
+  for (const listener of listeners) listener(state);
+}
+
+export function subscribe(listener: (state: Playing) => void) {
+  listeners.add(listener);
+  listener(current);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
 export function stop() {
   window.speechSynthesis?.cancel();
   if (sample) {
@@ -6,18 +26,37 @@ export function stop() {
     sample.onended = null;
     sample = undefined;
   }
+  if (current) notify(null);
 }
-export function speak(word: string, rate = 0.9, fail = () => {}) {
+
+function voice(uri: string) {
+  if (!uri || !window.speechSynthesis) return undefined;
+  return window.speechSynthesis
+    .getVoices()
+    .find((item) => item.voiceURI === uri);
+}
+
+export function speak(word: string, rate?: number, fail = () => {}) {
   stop();
   if (!window.speechSynthesis) return fail();
+  const prefs = audioPrefs();
   const utterance = new SpeechSynthesisUtterance(word);
   utterance.lang = "en-US";
-  utterance.rate = rate;
+  utterance.rate = rate ?? prefs.rate;
+  utterance.volume = prefs.volume;
+  const picked = voice(prefs.uri);
+  if (picked) utterance.voice = picked;
+  utterance.onstart = () => notify("tts");
+  utterance.onend = () => {
+    if (current === "tts") notify(null);
+  };
   utterance.onerror = (e) => {
+    if (current === "tts") notify(null);
     if (!["interrupted", "canceled"].includes(e.error)) fail();
   };
   speechSynthesis.speak(utterance);
 }
+
 export const sounds: Record<string, string> = {
   k: "k",
   æ: "ae",
@@ -35,13 +74,23 @@ export const sounds: Record<string, string> = {
   ɪ: "i",
   e: "e",
 };
+
 export function playPart(sound: string, end: () => void, fail: () => void) {
   stop();
   const id = sounds[sound.replaceAll("/", "")];
   if (!id) return fail();
+  const prefs = audioPrefs();
   sample = new Audio("/audio/" + id + ".mp3");
-  sample.onended = end;
-  sample.play().catch((e) => {
+  sample.volume = prefs.volume;
+  sample.onplay = () => notify("sample");
+  sample.onended = () => {
+    if (sample) sample = undefined;
+    notify(null);
+    end();
+  };
+  sample.play().catch((e: DOMException) => {
+    if (sample) sample = undefined;
+    if (current === "sample") notify(null);
     if (e.name !== "AbortError") fail();
   });
 }

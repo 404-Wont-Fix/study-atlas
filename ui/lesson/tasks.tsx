@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo } from "react";
 import { Volume2, Turtle, Play, Ear } from "lucide-react";
 import { shuffle, type Word, type Step, type MatchEvidence } from "./course";
-import { playPart, speak, stop } from "./audio";
+import { playPart, speak, stop, subscribe, type Playing } from "./audio";
+import { audioPrefs } from "./prefs";
 export type Props = {
   step: Step;
   words: Word[];
@@ -26,21 +27,32 @@ function Picture({ svg }: { svg?: string }) {
 }
 function Voice({ text }: { text: string }) {
   const [error, set] = useState(false);
+  const [playing, setPlaying] = useState<Playing>(null);
+  useEffect(() => subscribe(setPlaying), []);
   return (
     <div className="lx-voice">
       <button
-        className="lx-voice-btn"
-        onClick={() => speak(text, 0.93, () => set(true))}
+        className={"lx-voice-btn" + (playing === "tts" ? " lx-speaking" : "")}
+        aria-pressed={playing === "tts"}
+        onClick={() => {
+          set(false);
+          speak(text, undefined, () => set(true));
+        }}
       >
         <Volume2 /> 朗读
       </button>
       <button
-        className="lx-voice-btn"
-        onClick={() => speak(text, 0.64, () => set(true))}
+        className={"lx-voice-btn" + (playing === "tts" ? " lx-speaking" : "")}
+        onClick={() => {
+          set(false);
+          speak(text, audioPrefs().slow, () => set(true));
+        }}
       >
         <Turtle /> 慢速
       </button>
-      {error && <small className="lx-voice-err">设备无法朗读，可查看提示</small>}
+      {error && (
+        <small className="lx-voice-err">设备无法朗读，可用文字继续</small>
+      )}
     </div>
   );
 }
@@ -267,7 +279,7 @@ function Match({ step, words, submit, locked }: Props) {
                           ? choose(id)
                           : note("先点左边的发音")
                         : (set(id),
-                          speak(word(id).word, 0.92, () =>
+                          speak(word(id).word, undefined, () =>
                             note("朗读不可用，请显示英文"),
                           ))
                     }
@@ -730,5 +742,6 @@ export function Task(props: Props) {
   const Plugin = plugins[props.step.mode];
   return <Plugin {...props} />;
 }
+
 
 
