@@ -1257,13 +1257,64 @@ html.calm .lx .lx-confetti {
     padding: calc(12px + env(safe-area-inset-top)) 16px 8px;
   }
   .lx main {
-    padding: 12px 16px calc(18px + env(safe-area-inset-bottom));
+    padding: 8px 14px calc(10px + env(safe-area-inset-bottom));
+    scrollbar-width: none;
+    overscroll-behavior: contain;
+  }
+  .lx main::-webkit-scrollbar {
+    display: none;
+  }
+  .lx .lx-meta {
+    font-size: 13px;
+  }
+  .lx .lx-title {
+    font-size: 22px;
+    margin-bottom: 2px;
+  }
+  .lx .lx-q,
+  .lx .lx-learn,
+  .lx .lx-story {
+    gap: 8px;
+  }
+  .lx .lx-prompt-card {
+    padding: 12px 12px 14px;
+    gap: 6px;
+  }
+  .lx .lx-prompt-card .lx-word {
+    font-size: 30px;
+  }
+  .lx .lx-grid,
+  .lx .lx-stack,
+  .lx .lx-letters {
+    gap: 8px;
+  }
+  .lx .lx-grid > button,
+  .lx .lx-stack > button,
+  .lx .lx-letters > button {
+    min-height: 52px;
+    padding: 8px 12px;
   }
   .lx .lx-foot {
     padding: 8px 16px calc(12px + env(safe-area-inset-bottom));
   }
   .lx .lx-stage {
     max-width: none;
+    min-height: 100%;
+  }
+  .lx .lx-q,
+  .lx .lx-learn,
+  .lx .lx-match {
+    flex: 1;
+  }
+  .lx .lx-q > .lx-go,
+  .lx .lx-match > .lx-go {
+    margin-top: auto;
+  }
+  .lx .lx-learn-side {
+    flex: 1;
+  }
+  .lx .lx-learn-foot {
+    margin-top: auto;
   }
   .lx .lx-learn-main {
     padding: 16px 14px;
@@ -1290,9 +1341,10 @@ html.calm .lx .lx-confetti {
   .lx .lx-fb-dock {
     position: sticky;
     bottom: -1px;
-    margin-top: 4px;
-    padding: 10px 0 2px;
+    margin-top: 2px;
+    padding: 8px 0 calc(2px + env(safe-area-inset-bottom));
     background: var(--lx-paper);
+    box-shadow: 0 -10px 18px color-mix(in oklab, var(--lx-paper) 70%, transparent);
   }
 }
 
