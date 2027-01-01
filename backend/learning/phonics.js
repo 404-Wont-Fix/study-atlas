@@ -39,7 +39,7 @@ const WORD_SHAPE = /^[a-z][a-z'-]{0,47}$/
 const AUDIO_IDS = new Set([
   'k', 'ae', 't', 'uh', 'p', 'm', 's', 'b', 'd', 'f', 'n', 'l', 'sh', 'i', 'e',
   'g', 'h', 'r', 'v', 'w', 'y', 'z', 'ch', 'th', 'ng', 'oo', 'oh', 'ow', 'oi',
-  'air', 'ear', 'er', 'ure', 'ai', 'ay', 'a', 'aa', 'u', 'uu', 'o', 'schwa', 'zh', 'dj', 'ii',
+  'air', 'ear', 'er', 'ure', 'ai', 'ay', 'aa', 'u', 'uu', 'o', 'schwa', 'zh', 'dj', 'ii', 'dh6',
 ])
 
 // 旧 parts 只给出音素文本，能在录音表里唯一对上时才补 audio；不改变音素本身。
@@ -313,3 +313,5 @@ export function auditRows(entries = []) {
   for (const item of missing) counts[item.code] = Number(counts[item.code] || 0) + 1
   return {rows, missing, counts}
 }
+
+

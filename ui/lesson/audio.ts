@@ -1,11 +1,21 @@
 import { audioPrefs } from "./prefs";
+import {
+  assetByFile,
+  audioUrl,
+  classifyProbe,
+  phonemeOf,
+  reasonText,
+  type ProbeResult,
+} from "./phonemes";
 
 export type Playing = "tts" | "sample" | null;
+export type PlayFailure = "missing" | "empty" | "format" | "blocked" | "unknown";
 
 let generation = 0;
 let sample: HTMLAudioElement | undefined;
 let current: Playing = null;
 const listeners = new Set<(state: Playing) => void>();
+const probes = new Map<string, Promise<ProbeResult>>();
 
 function notify(state: Playing) {
   current = state;
@@ -71,31 +81,83 @@ export function speak(word: string, rate?: number, fail = () => {}) {
   else start();
 }
 
-export const sounds: Record<string, string> = {
-  k: "k",
-  æ: "ae",
-  t: "t",
-  ʌ: "uh",
-  p: "p",
-  m: "m",
-  s: "s",
-  b: "b",
-  d: "d",
-  f: "f",
-  n: "n",
-  l: "l",
-  ʃ: "sh",
-  ɪ: "i",
-  e: "e",
-};
+function metadataOf(url: string): Promise<number> {
+  return new Promise((resolve) => {
+    const audio = new Audio();
+    let settled = false;
+    const finish = (ms: number) => {
+      if (settled) return;
+      settled = true;
+      audio.onloadedmetadata = null;
+      audio.onerror = null;
+      audio.src = "";
+      resolve(ms);
+    };
+    audio.preload = "metadata";
+    audio.onloadedmetadata = () =>
+      finish(
+        Number.isFinite(audio.duration) ? Math.round(audio.duration * 1000) : 0,
+      );
+    audio.onerror = () => finish(0);
+    window.setTimeout(() => finish(0), 8000);
+    audio.src = url;
+  });
+}
 
-export function playPart(sound: string, end: () => void, fail: () => void) {
+/** 探测一个音素文件：能播给时长，失败了再取 HTTP 信息区分缺文件 / 空文件 / 格式错误。 */
+export function probeAudio(file: string, force = false): Promise<ProbeResult> {
+  const id = String(file ?? "").trim();
+  if (!id) return Promise.resolve({ state: "missing" });
+  if (force) probes.delete(id);
+  const cached = probes.get(id);
+  if (cached) return cached;
+  const task = runProbe(id);
+  probes.set(id, task);
+  return task;
+}
+
+async function runProbe(file: string): Promise<ProbeResult> {
+  const url = audioUrl(file);
+  const durationMs = await metadataOf(url);
+  if (durationMs > 0) return classifyProbe({ durationMs, bytes: -1 });
+  try {
+    const res = await fetch(url, { cache: "no-store" });
+    const blob = await res.blob();
+    return classifyProbe({
+      status: res.status,
+      bytes: blob.size,
+      contentType: res.headers.get("content-type") || "",
+      error: true,
+    });
+  } catch {
+    return { state: "missing" };
+  }
+}
+
+export function clearProbeCache() {
+  probes.clear();
+}
+
+/** 兼容旧调用：既接受文件 id（k、ae），也接受音素符号（/k/、ʃ）。 */
+function resolveFile(value: string): string | undefined {
+  const text = String(value ?? "").trim();
+  if (!text) return undefined;
+  const direct = assetByFile(text);
+  if (direct) return direct.file;
+  return phonemeOf(text)?.file;
+}
+
+export function playAudioFile(
+  file: string,
+  end: () => void,
+  fail: (reason: PlayFailure) => void,
+) {
+  const id = resolveFile(file);
+  if (!id) return fail("unknown");
   stop();
-  const id = sounds[sound.replaceAll("/", "")];
-  if (!id) return fail();
   const prefs = audioPrefs();
   const ticket = generation;
-  sample = new Audio("/audio/" + id + ".mp3");
+  sample = new Audio(audioUrl(id));
   sample.volume = prefs.volume;
   sample.onplay = () => {
     if (ticket === generation) notify("sample");
@@ -110,6 +172,29 @@ export function playPart(sound: string, end: () => void, fail: () => void) {
     if (ticket !== generation) return;
     sample = undefined;
     if (current === "sample") notify(null);
-    if (e.name !== "AbortError") fail();
+    if (e.name === "AbortError") return;
+    if (e.name === "NotAllowedError") return fail("blocked");
+    void probeAudio(id).then((result) => {
+      fail(result.state === "ok" ? "blocked" : result.state);
+    });
   });
+}
+
+/** 音素播放：先按清单解析，绝不把 IPA 符号交给浏览器 TTS。 */
+export function playPhoneme(
+  symbol: string,
+  end: () => void,
+  fail: (reason: PlayFailure) => void,
+) {
+  const asset = phonemeOf(symbol);
+  if (!asset) return fail("unknown");
+  playAudioFile(asset.file, end, fail);
+}
+
+export function failureText(reason: PlayFailure): string {
+  if (reason === "missing") return reasonText("missing");
+  if (reason === "empty") return reasonText("empty");
+  if (reason === "format") return reasonText("format");
+  if (reason === "blocked") return "浏览器拦截了自动播放，点一下再试";
+  return "这一段还没有对应录音，先听整词";
 }

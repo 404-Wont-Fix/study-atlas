@@ -902,9 +902,9 @@ body .studio .phonicsAudit .paSearch {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  flex: 1 1 0;
+  flex: 1 1 150px;
   min-height: 42px;
-  min-width: 0;
+  min-width: 130px;
   padding: 0 12px;
   border: 2px solid var(--line);
   border-radius: 12px;
@@ -1204,3 +1204,36 @@ body .studio .lessonCatalog .catalogRow button {
 
 
 
+
+/* E02 P28：音素录音只读清单 */
+body .studio .phonicsAudit .paAudioNote {
+  margin: 0;
+  font-size: 12px;
+  color: var(--soft);
+}
+body .studio .phonicsAudit .paAudioRow .paSummary {
+  gap: 10px;
+}
+body .studio .phonicsAudit .paAudioRow > small {
+  font-size: 12px;
+  color: var(--soft);
+}
+body .studio .phonicsAudit .paAudioRow[data-state="none"] {
+  border-style: dashed;
+}
+body .studio .phonicsAudit .paAudioRow[data-state="pending"] {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+}
+
+
+body .studio .phonicsAudit .paAudio .paRows {
+  max-height: 560px;
+  overflow: auto;
+  padding-right: 4px;
+  overscroll-behavior: contain;
+}
+@media (max-width: 720px) {
+  body .studio .phonicsAudit .paAudio .paRows {
+    max-height: 62vh;
+  }
+}

@@ -9,6 +9,16 @@ import {
   Volume2,
 } from "lucide-react";
 import { Button } from "../kit/button";
+import {
+  AUDIO_ASSETS,
+  PLAY_LABEL,
+  assetByFile,
+  playState,
+  reasonText,
+  type PlayState,
+  type ProbeResult,
+} from "../lesson/phonemes";
+import { failureText, playAudioFile, probeAudio } from "../lesson/audio";
 
 declare function api<T>(path: string, body?: unknown): Promise<T>;
 
@@ -87,13 +97,6 @@ const countLabel: Record<string, string> = {
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "请检查网络或权限后重试";
 
-function playSample(id: string) {
-  if (!id) return;
-  const sample = new Audio("/audio/" + id + ".mp3");
-  sample.volume = 0.8;
-  void sample.play().catch(() => undefined);
-}
-
 function draftOf(row: Row): Draft {
   return {
     word: row.word,
@@ -125,6 +128,126 @@ function payload(draft: Draft, verify: boolean) {
   };
 }
 
+function AudioList({
+  probes,
+  filter,
+  query,
+  scanning,
+}: {
+  probes: Record<string, ProbeResult | "loading">;
+  filter: "all" | PlayState;
+  query: string;
+  scanning: boolean;
+}) {
+  const stateOf = (file: string, index: number): PlayState | "loading" => {
+    const asset = AUDIO_ASSETS[index];
+    const probe = probes[file];
+    if (!probe || probe === "loading") return "loading";
+    return playState(asset, probe);
+  };
+  const counts: Record<string, number> = { playable: 0, pending: 0, none: 0 };
+  AUDIO_ASSETS.forEach((asset, i) => {
+    const state = stateOf(asset.file, i);
+    if (state !== "loading") counts[state] += 1;
+  });
+  const text = query.trim().toLowerCase();
+  const rows = AUDIO_ASSETS.map((asset, i) => ({
+    asset,
+    state: stateOf(asset.file, i),
+    probe: probes[asset.file],
+  })).filter(({ asset, state }) => {
+    if (filter !== "all" && state !== filter) return false;
+    if (!text) return true;
+    return (
+      asset.symbol + " " + asset.example + " " + asset.file + " " + asset.group
+    )
+      .toLowerCase()
+      .includes(text);
+  });
+  const kindLabel: Record<string, string> = {
+    phoneme: "音素",
+    letter: "字母名",
+    example: "真人例词",
+    legacy: "旧版",
+  };
+  return (
+    <div className="paAudio">
+      <p className="paAudioNote">
+        只在本页检测文件可否播放，不保存结论；字母名录音不能当音素使用。
+        {scanning ? " 正在检测…" : ""}
+      </p>
+      <div className="paCounts">
+        <span className="paChip">可播 {counts.playable}</span>
+        <span className="paChip">待核验 {counts.pending}</span>
+        <span className="paChip">暂无录音 {counts.none}</span>
+      </div>
+      <div className="paRows">
+        {rows.map(({ asset, state, probe }) => {
+          const detail =
+            probe && probe !== "loading" ? probe : undefined;
+          return (
+            <article
+              className="paRow paAudioRow"
+              key={asset.file}
+              data-state={state}
+            >
+              <div className="paRowHead">
+                <div className="paWord">
+                  <b>{asset.symbol}</b>
+                  <span
+                    className={
+                      "paState " +
+                      (state === "none"
+                        ? "pa-missing"
+                        : state === "pending"
+                          ? "pa-guided"
+                          : "pa-verified")
+                    }
+                  >
+                    {state === "loading" ? "检测中" : PLAY_LABEL[state]}
+                  </span>
+                  <small>
+                    {kindLabel[asset.kind] || asset.kind} · {asset.file}.mp3
+                  </small>
+                </div>
+                {state !== "loading" && (
+                  <div className="paActions">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      data-pa="play"
+                      data-audio={asset.file}
+                    >
+                      <Volume2 size={14} />
+                      试听
+                    </Button>
+                  </div>
+                )}
+              </div>
+              <div className="paSummary">
+                <span className="paSeg">{asset.example}</span>
+                <span>{asset.accent}</span>
+                <span>{asset.credit}</span>
+                {detail?.durationMs ? (
+                  <span>
+                    {Math.round((detail.durationMs / 1000) * 10) / 10} 秒
+                  </span>
+                ) : null}
+              </div>
+              <small>{asset.tip}</small>
+              {asset.note && <small className="paWarn">{asset.note}</small>}
+              {state === "none" && detail && (
+                <small className="paWarn">{reasonText(detail.state)}</small>
+              )}
+            </article>
+          );
+        })}
+        {!rows.length && <p>当前筛选没有条目。</p>}
+      </div>
+    </div>
+  );
+}
+
 export function PhonicsAudit() {
   const [reply, setReply] = useState<Reply>();
   const [type, setType] = useState("word");
@@ -133,10 +256,38 @@ export function PhonicsAudit() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [draft, setDraft] = useState<Draft>();
+  const [audioProbes, setAudioProbes] = useState<
+    Record<string, ProbeResult | "loading">
+  >({});
+  const [audioFilter, setAudioFilter] = useState<"all" | PlayState>("all");
+  const [audioQuery, setAudioQuery] = useState("");
+  const [scanning, setScanning] = useState(false);
+  const scanStarted = useRef(false);
+  const scanningRef = useRef(false);
   const box = useRef<HTMLElement>(null);
+
+  async function scanAll() {
+    if (scanningRef.current) return;
+    scanningRef.current = true;
+    setScanning(true);
+    setNote("");
+    let index = 0;
+    const worker = async () => {
+      while (index < AUDIO_ASSETS.length) {
+        const asset = AUDIO_ASSETS[index++];
+        setAudioProbes((old) => ({ ...old, [asset.file]: "loading" }));
+        const result = await probeAudio(asset.file, true);
+        setAudioProbes((old) => ({ ...old, [asset.file]: result }));
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    scanningRef.current = false;
+    setScanning(false);
+  }
 
   async function load(next?: { type?: string; status?: string; q?: string }) {
     const nextType = next?.type ?? type;
+    if (nextType === "audio") return;
     const nextStatus = next?.status ?? status;
     const nextQuery = next?.q ?? q;
     setBusy(true);
@@ -227,7 +378,26 @@ export function PhonicsAudit() {
       if (typeButton && el.contains(typeButton)) {
         const value = typeButton.dataset.paType || "word";
         setType(value);
-        void live.current.load({ type: value });
+        setNote("");
+        if (value === "audio") {
+          if (!scanStarted.current) {
+            scanStarted.current = true;
+            void scanAll();
+          }
+        } else {
+          void live.current.load({ type: value });
+        }
+        return true;
+      }
+      const audioFilterButton = target.closest<HTMLElement>(
+        "[data-pa-audio-filter]",
+      );
+      if (audioFilterButton && el.contains(audioFilterButton)) {
+        setAudioFilter(
+          (audioFilterButton.dataset.paAudioFilter || "all") as
+            | "all"
+            | PlayState,
+        );
         return true;
       }
       const statusButton = target.closest<HTMLElement>("[data-pa-status]");
@@ -265,9 +435,19 @@ export function PhonicsAudit() {
           return true;
         case "play": {
           const id = button.dataset.audio || "";
-          if (id) playSample(id);
+          if (id) {
+            setNote("");
+            playAudioFile(
+              id,
+              () => undefined,
+              (reason) => setNote(failureText(reason)),
+            );
+          }
           return true;
         }
+        case "audio-scan":
+          void scanAll();
+          return true;
         default:
           return false;
       }
@@ -288,6 +468,10 @@ export function PhonicsAudit() {
       if (!(target instanceof HTMLInputElement)) return;
       if (target.dataset.paSearch !== undefined) {
         setQ(target.value);
+        return;
+      }
+      if (target.dataset.paAudioSearch !== undefined) {
+        setAudioQuery(target.value);
         return;
       }
       if (target.dataset.paField) {
@@ -326,6 +510,7 @@ export function PhonicsAudit() {
             [
               ["word", "单词片段"],
               ["pattern", "拼读规律"],
+              ["audio", "音素录音"],
             ] as [string, string][]
           ).map(([value, text]) => (
             <button
@@ -341,37 +526,80 @@ export function PhonicsAudit() {
         <label className="paSearch">
           <Search size={15} aria-hidden="true" />
           <input
-            aria-label="查找词或规律"
-            placeholder="查找词或规律"
-            data-pa-search=""
-            defaultValue={q}
+            aria-label={type === "audio" ? "查音标、例词或文件" : "查找词或规律"}
+            placeholder={
+              type === "audio" ? "查音标 / 例词 / 文件" : "查找词或规律"
+            }
+            data-pa-search={type === "audio" ? undefined : ""}
+            data-pa-audio-search={type === "audio" ? "" : undefined}
+            defaultValue={type === "audio" ? audioQuery : q}
           />
         </label>
-        <Button variant="outline" data-pa="filter" disabled={busy}>
-          查询
-        </Button>
-      </div>
-      <div className="paStatus" role="group" aria-label="审核状态">
-        {(
-          [
-            ["", "全部"],
-            ["guided", "待审"],
-            ["verified", "已通过"],
-            ["retired", "停用"],
-          ] as [string, string][]
-        ).map(([value, text]) => (
-          <button
-            key={value || "all"}
-            type="button"
-            data-pa-status={value}
-            aria-pressed={status === value}
+        {type === "audio" ? (
+          <Button
+            variant="outline"
+            data-pa="audio-scan"
+            disabled={scanning}
           >
-            {text}
-          </button>
-        ))}
+            <RefreshCw />
+            {scanning ? "检测中…" : "检测全部"}
+          </Button>
+        ) : (
+          <Button variant="outline" data-pa="filter" disabled={busy}>
+            查询
+          </Button>
+        )}
       </div>
+      {type === "audio" ? (
+        <div className="paStatus" role="group" aria-label="录音状态">
+          {(
+            [
+              ["all", "全部"],
+              ["playable", "可播"],
+              ["pending", "待核验"],
+              ["none", "暂无录音"],
+            ] as ["all" | PlayState, string][]
+          ).map(([value, text]) => (
+            <button
+              key={value}
+              type="button"
+              data-pa-audio-filter={value}
+              aria-pressed={audioFilter === value}
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="paStatus" role="group" aria-label="审核状态">
+          {(
+            [
+              ["", "全部"],
+              ["guided", "待审"],
+              ["verified", "已通过"],
+              ["retired", "停用"],
+            ] as [string, string][]
+          ).map(([value, text]) => (
+            <button
+              key={value || "all"}
+              type="button"
+              data-pa-status={value}
+              aria-pressed={status === value}
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+      )}
       {note && <p role="status">{note}</p>}
-      {!reply ? (
+      {type === "audio" ? (
+        <AudioList
+          probes={audioProbes}
+          filter={audioFilter}
+          query={audioQuery}
+          scanning={scanning}
+        />
+      ) : !reply ? (
         <p>正在读取审核清单…</p>
       ) : !reply.migrated ? (
         <p>
@@ -462,15 +690,23 @@ export function PhonicsAudit() {
                               [{segment.start},{segment.end}) /{segment.phoneme}/
                             </i>
                             {segment.audio ? (
-                              <button
-                                type="button"
-                                className="paPlay"
-                                data-pa="play"
-                                data-audio={segment.audio}
-                                aria-label={"听 " + segment.letters}
-                              >
-                                <Volume2 size={13} />
-                              </button>
+                              <>
+                                <button
+                                  type="button"
+                                  className="paPlay"
+                                  data-pa="play"
+                                  data-audio={segment.audio}
+                                  aria-label={"听 " + segment.letters}
+                                >
+                                  <Volume2 size={13} />
+                                </button>
+                                <small className="paAudioTag">
+                                  {assetByFile(segment.audio)?.review ===
+                                  "pending"
+                                    ? PLAY_LABEL.pending
+                                    : PLAY_LABEL.playable}
+                                </small>
+                              </>
                             ) : (
                               <em className="paWarn">无录音</em>
                             )}

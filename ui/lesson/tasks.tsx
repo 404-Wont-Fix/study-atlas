@@ -12,7 +12,24 @@ import {
   type MatchEvidence,
   type PhonicSegment,
 } from "./course";
-import { playPart, speak, stop, subscribe, type Playing } from "./audio";
+import {
+  failureText,
+  playAudioFile,
+  probeAudio,
+  speak,
+  stop,
+  subscribe,
+  type Playing,
+} from "./audio";
+import {
+  PLAY_LABEL,
+  assetByFile,
+  classifyProbe,
+  phonemeOf,
+  playState,
+  type PlayState,
+  type ProbeResult,
+} from "./phonemes";
 import { audioPrefs } from "./prefs";
 import { tokenize } from "./words";
 import { Art, type ArtMap } from "./Figure";
@@ -88,48 +105,106 @@ function AudioCard({ text, caption }: { text: string; caption?: string }) {
     </div>
   );
 }
-const parts: Record<string, string[][]> = {
-  cat: [
-    ["c", "k"],
-    ["a", "æ"],
-    ["t", "t"],
-  ],
-  cup: [
-    ["c", "k"],
-    ["u", "ʌ"],
-    ["p", "p"],
-  ],
+type SegmentUnit = {
+  letters: string;
+  phoneme: string;
+  file?: string;
+  review: "ok" | "pending";
+  silent?: boolean;
 };
+function unitsOf(w: Word): SegmentUnit[] {
+  const verified = w.phonics?.segments;
+  if (verified?.length)
+    return verified.map((segment) => ({
+      letters: segment.letters,
+      phoneme: segment.phoneme,
+      file: segment.silent
+        ? undefined
+        : segment.audio || phonemeOf(segment.phoneme)?.file,
+      review: segment.audioReady === false ? "pending" : "ok",
+      silent: segment.silent,
+    }));
+  const legacy = w.info?.parts;
+  if (legacy?.length)
+    return legacy.map(([letters, phoneme]) => ({
+      letters,
+      phoneme,
+      file: phonemeOf(phoneme)?.file,
+      review: "pending" as const,
+    }));
+  return [];
+}
 function Learn({ step, snapshot, words, art, submit, next }: Props) {
   const w = words.find((x) => x.id === step.id)!,
     key = w.word.toLowerCase(),
-    units = w.info?.parts?.length ? w.info.parts : parts[key] || [];
+    units = useMemo(() => unitsOf(w), [w]);
   const [active, set] = useState(-1),
-    [error, warn] = useState(false),
+    [note, setNote] = useState(""),
+    [probes, setProbes] = useState<Record<number, ProbeResult | "loading">>({}),
     [shown, reveal] = useState(!!step.draft?.revealed);
   useEffect(() => snapshot({ revealed: shown }), [shown]);
+  useEffect(() => {
+    let live = true;
+    const loading: Record<number, ProbeResult | "loading"> = {};
+    units.forEach((unit, i) => {
+      if (unit.file) loading[i] = "loading";
+    });
+    setProbes(loading);
+    units.forEach((unit, i) => {
+      if (!unit.file) return;
+      void probeAudio(unit.file, true).then((result) => {
+        if (!live) return;
+        setProbes((old) => ({ ...old, [i]: result }));
+      });
+    });
+    return () => {
+      live = false;
+    };
+  }, [units]);
+  function statusOf(i: number): PlayState | "loading" {
+    const unit = units[i];
+    if (!unit || !unit.file) return "none";
+    const probe = probes[i];
+    if (!probe || probe === "loading") return "loading";
+    const asset = assetByFile(unit.file);
+    return asset ? playState(asset, probe) : "none";
+  }
   const ipa = units.length
-    ? "/" + units.map((u) => u[1].replaceAll("/", "")).join("") + "/"
+    ? "/" + units.map((u) => u.phoneme.replaceAll("/", "")).join("") + "/"
     : "";
-  const target = units[active]?.[0] ?? "";
+  const target = units[active]?.letters ?? "";
   const at = target
-    ? units.slice(0, active).reduce((n, u) => n + u[0].length, 0)
+    ? units.slice(0, active).reduce((n, u) => n + u.letters.length, 0)
     : -1;
   function play(i: number, all = false) {
+    if (i >= units.length) {
+      set(-1);
+      if (all) speak(w.word);
+      return;
+    }
+    const unit = units[i];
+    const probe = probes[i];
+    if (!unit.file || (probe && probe !== "loading" && probe.state !== "ok")) {
+      setNote(
+        probe && probe !== "loading" && probe.state !== "ok"
+          ? failureText(probe.state)
+          : "这一段暂无录音，先听整词",
+      );
+      if (all) play(i + 1, true);
+      return;
+    }
     set(i);
-    warn(false);
-    playPart(
-      units[i][1],
+    if (!all || i === 0) setNote("");
+    playAudioFile(
+      unit.file,
       () => {
-        if (all && i + 1 < units.length) play(i + 1, true);
-        else {
-          set(-1);
-          if (all) speak(w.word);
-        }
+        if (all) play(i + 1, true);
+        else set(-1);
       },
-      () => {
+      (reason) => {
         set(-1);
-        warn(true);
+        setNote(failureText(reason));
+        if (all) play(i + 1, true);
       },
     );
   }
@@ -184,23 +259,42 @@ function Learn({ step, snapshot, words, art, submit, next }: Props) {
             </div>
             {units.length > 0 ? (
               <div className="lx-segments">
-                {units.map(([g, s], i) => (
-                  <button
-                    key={i}
-                    className="lx-seg"
-                    aria-pressed={i === active}
-                    onClick={() => play(i)}
-                  >
-                    <b>{g}</b>
-                    <span>{s.startsWith("/") ? s : "/" + s + "/"}</span>
-                    {i === active && <span className="lx-seg-check">✓</span>}
-                  </button>
-                ))}
+                {units.map((unit, i) => {
+                  const state = statusOf(i);
+                  return (
+                    <button
+                      key={i}
+                      className="lx-seg"
+                      aria-pressed={i === active}
+                      onClick={() => play(i)}
+                      aria-label={
+                        unit.letters +
+                        " /" +
+                        unit.phoneme +
+                        "/ " +
+                        (state === "loading" ? "检测中" : PLAY_LABEL[state])
+                      }
+                    >
+                      <b>{unit.letters}</b>
+                      <span>
+                        {unit.phoneme.startsWith("/")
+                          ? unit.phoneme
+                          : "/" + unit.phoneme + "/"}
+                      </span>
+                      {state !== "loading" && (
+                        <small className={"lx-seg-state is-" + state}>
+                          {PLAY_LABEL[state]}
+                        </small>
+                      )}
+                      {i === active && <span className="lx-seg-check">✓</span>}
+                    </button>
+                  );
+                })}
               </div>
             ) : (
               <p className="lx-hint">该词暂无拆分录音，先听整词。</p>
             )}
-            {units.length > 0 && active >= 0 && !error && (
+            {units.length > 0 && active >= 0 && !note && (
               <p className="lx-playing">
                 <Volume2 /> 正在听第 {active + 1} 个音
               </p>
@@ -221,7 +315,12 @@ function Learn({ step, snapshot, words, art, submit, next }: Props) {
                 <Volume2 /> 听整词
               </button>
             </div>
-            {error && <small>该音暂缺独立录音，请听整词</small>}
+            {note && <small className="lx-phonics-note">{note}</small>}
+            {units.some((unit, i) => statusOf(i) === "pending") && (
+              <small className="lx-phonics-note">
+                “待核验”表示这段录音可用但还没确认，先以整词读音为准。
+              </small>
+            )}
             {units.length > 0 && (
               <div className="lx-hint">
                 点字母块单独听。播放时单词同步标出位置。
@@ -1053,7 +1152,7 @@ function Question({
                 type="button"
                 className="lx-link"
                 onClick={() =>
-                  playPart(
+                  playAudioFile(
                     phonic.audio,
                     () => undefined,
                     () => undefined,
@@ -1080,7 +1179,7 @@ function Question({
             type="button"
             className="lx-link"
             onClick={() =>
-              playPart(
+              playAudioFile(
                 phonic.audio,
                 () => undefined,
                 () => undefined,
@@ -1321,3 +1420,4 @@ export function Task(props: Props) {
       : plugins[props.step.mode];
   return <Plugin {...props} />;
 }
+

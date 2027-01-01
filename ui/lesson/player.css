@@ -2489,3 +2489,30 @@ html.calm .lx .lx-confetti {
   font-size: 12px;
   color: var(--lx-ink-soft);
 }
+
+/* E02 P05：片段录音三态 */
+.lx .lx-seg {
+  padding-bottom: 22px;
+}
+.lx .lx-seg-state {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.lx .lx-seg-state.is-playable {
+  color: var(--lx-olive-ink);
+  background: color-mix(in oklab, var(--lx-olive) 55%, var(--lx-paper-in));
+}
+.lx .lx-seg-state.is-pending {
+  color: var(--lx-clay);
+  background: color-mix(in oklab, var(--lx-clay) 16%, var(--lx-paper-in));
+}
+.lx .lx-seg-state.is-none {
+  color: var(--lx-ink-soft);
+  background: color-mix(in oklab, var(--lx-ink-soft) 14%, var(--lx-paper-in));
+}

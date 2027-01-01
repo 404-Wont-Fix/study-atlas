@@ -5560,7 +5560,6 @@ var AUDIO_IDS = /* @__PURE__ */ new Set([
   "ure",
   "ai",
   "ay",
-  "a",
   "aa",
   "u",
   "uu",
@@ -5568,7 +5567,8 @@ var AUDIO_IDS = /* @__PURE__ */ new Set([
   "schwa",
   "zh",
   "dj",
-  "ii"
+  "ii",
+  "dh6"
 ]);
 var AUDIO_BY_PHONEME = Object.freeze({
   k: "k",
