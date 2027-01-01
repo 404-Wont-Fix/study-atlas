@@ -111,7 +111,7 @@
   let mpOpen = false, mpMinimized = false, mpPinned = false, mpMode = 'answer'
   let mpTarget = null, mpObjectId = '', mpOnSave = null, mpInsertPoint = null
   let mpTab = 'common', mpPane = 'keys', mpStash = '', mpBusy = false
-  let mpDrag = null, mpGeoObserver = null, mpOpenedAt = 0
+  let mpDrag = null, mpGeoObserver = null, mpOpenedAt = 0, mpOpenedIdx = 0
   const mpStashMap = new Map()
   let pendingAnswer = null
 
@@ -505,6 +505,7 @@
   function open(opts) {
     build()
     mpOpenedAt = Date.now()
+    mpOpenedIdx = typeof activeIndex === 'function' ? activeIndex() : 0
     if (mpOpen && mpMinimized) restore()
     stashCurrent()
     mpMode = (opts && opts.mode) || 'answer'
@@ -633,8 +634,9 @@
   function close(opts) {
     if (!mpEl || !mpOpen) return
     const silent = opts && opts.silent
-    if (typeof atlasAct === 'function') atlasAct('数学键盘', mpOpenedAt ? Date.now() - mpOpenedAt : 0)
+    if (typeof atlasAct === 'function') atlasAct('数学键盘', mpOpenedAt ? Date.now() - mpOpenedAt : 0, mpOpenedIdx)
     mpOpenedAt = 0
+    mpOpenedIdx = 0
     stashCurrent()
     if (!silent && value().trim()) warn('公式内容已保留，重新打开可继续编辑')
     mpOpen = false
@@ -803,8 +805,11 @@
     fillAnswer: fillAnswer,
     setInsertPoint: setInsertPoint,
     onQuestionChange: onQuestionChange,
+    flush: function () { if (mpOpen) close({ silent: true }) },
     isOpen: function () { return mpOpen },
     isReady: function () { return !!(mpField && mpReady) },
     value: value
   }
 })()
+
+

@@ -4,11 +4,13 @@ import { BookOpen, Volume2, Turtle, Play, Ear } from "lucide-react";
 import {
   shuffle,
   optionPool,
+  phonicTarget,
   type Mode,
   type Word,
   type Step,
   type Draft,
   type MatchEvidence,
+  type PhonicSegment,
 } from "./course";
 import { playPart, speak, stop, subscribe, type Playing } from "./audio";
 import { audioPrefs } from "./prefs";
@@ -739,12 +741,7 @@ function poolFor(mode: Mode, w: Word, words: Word[], art: ArtMap): string[] {
     return firstUnit(w).length > 1
       ? ["sh", "ch", "th", "ph"]
       : ["b", "m", "t", "c", "p"];
-  if (mode === "sound") {
-    const ipa = w.info?.parts?.[0]?.[1] ?? "";
-    return ["k", "s", "p", "t"].map((x) =>
-      ipa.startsWith("/") ? "/" + x + "/" : x,
-    );
-  }
+  if (mode === "sound") return ["k", "s", "p", "t"];
   const zhMode = ["image", "meaning", "audioMeaning", "context"].includes(mode);
   const list = optionPool(w, words, zhMode ? "zh" : "en");
   return mode === "image"
@@ -766,14 +763,66 @@ export function shownMode(step: Step, words: Word[], art: ArtMap): Mode {
   if (!w) return mode;
   if ((mode === "image" || mode === "picture") && !art[w.word.toLowerCase()])
     mode = mode === "image" ? "meaning" : "reverse";
+  // 没有已审核片段、静音、一对多或缺音素录音时，改整词练习，不猜映射。
+  if ((mode === "sound" || mode === "phoneme") && phonicTarget(w) === undefined)
+    mode = "gap";
   if (
-    !["gap", "sound", "recall", "dictation"].includes(mode) &&
+    !["gap", "sound", "phoneme", "recall", "dictation"].includes(mode) &&
     poolFor(mode, w, words, art).length < 3
   ) {
     const next = degrade[mode];
     if (next) mode = next;
   }
   return mode;
+}
+function PhonicsContrast({
+  word,
+  segment,
+  words,
+}: {
+  word: Word;
+  segment: PhonicSegment;
+  words: Word[];
+}) {
+  const other = useMemo(() => {
+    const phoneme = segment.phoneme.trim().toLowerCase();
+    for (const candidate of words) {
+      if (candidate.id === word.id) continue;
+      const hit = (candidate.phonics?.segments ?? []).find(
+        (x) =>
+          x.phoneme.trim().toLowerCase() === phoneme &&
+          x.letters.toLowerCase() !== segment.letters.toLowerCase(),
+      );
+      if (hit) return { word: candidate.word, segment: hit };
+    }
+    return undefined;
+  }, [word.id, segment, words]);
+  if (!other)
+    return (
+      <small className="lx-phonics-note">
+        /{segment.phoneme}/ 在本组暂无对照词，记住它在这个词里的写法。
+      </small>
+    );
+  return (
+    <div className="lx-phonics-contrast">
+      <small>对照 · 同一个音，不同写法与位置</small>
+      <div className="lx-pair">
+        <span>
+          <b>{word.word}</b>
+          <i>
+            {segment.letters} [{segment.start},{segment.end})
+          </i>
+        </span>
+        <span>
+          <b>{other.word}</b>
+          <i>
+            {other.segment.letters} [{other.segment.start},{other.segment.end})
+          </i>
+        </span>
+      </div>
+      <small>都包含 /{segment.phoneme}/，但字母组合不同，不能把所有同音都归到一种写法。</small>
+    </div>
+  );
 }
 function Question({
   step,
@@ -805,19 +854,35 @@ function Question({
       listen: "meaning",
       audioMeaning: "meaning",
     };
-    const locked = ["gap", "sound", "recall", "dictation"].includes(mode);
+    const locked = [
+      "gap",
+      "sound",
+      "phoneme",
+      "recall",
+      "dictation",
+    ].includes(mode);
     if (!locked && pool.length < 3 && next[mode]) {
       mode = next[mode]!;
       pool = build(mode);
     }
+    const target = w.phonics?.segments?.[step.part ?? 0];
     const answerText =
       mode === "gap"
         ? w.word[0]
-        : mode === "sound"
-          ? w.info!.parts![0][1]
+        : mode === "sound" || mode === "phoneme"
+          ? (target?.phoneme ?? "")
           : ["image", "meaning", "audioMeaning", "context"].includes(mode)
             ? w.meaning
             : w.word;
+    if (mode === "phoneme")
+      return {
+        mode,
+        answer: answerText,
+        choices: (w.phonics?.segments ?? []).map((segment, id) => ({
+          id,
+          text: segment.letters,
+        })),
+      };
     const list =
       (step.draft?.textOnly === textOnly &&
       step.draft.order?.includes(answerText)
@@ -838,6 +903,7 @@ function Question({
     };
   }, [step, w, words, art, textOnly]);
   const m = plan.mode;
+  const phonic = w.phonics?.segments?.[step.part ?? 0];
   useEffect(() => onMode?.(m), [m, onMode]);
   const zh = ["image", "meaning", "audioMeaning", "context"].includes(m);
   const audioMode = ["listen", "audioMeaning"].includes(m);
@@ -854,7 +920,10 @@ function Question({
       }),
     [help, value, picked, choices, textOnly],
   );
-  const typing = m === "recall" || m === "dictation" || choices.length === 1;
+  const typing =
+    m === "phoneme"
+      ? false
+      : m === "recall" || m === "dictation" || choices.length === 1;
   const long = choices.some(
     (c) => c.text.length > 9 || /[，。？！,.?!]/.test(c.text),
   );
@@ -892,11 +961,30 @@ function Question({
   };
   const mainPicture = m === "picture" ? w.word.toLowerCase() : undefined;
   function check(t: string) {
+    const ok = phonic
+      ? t.trim().toLowerCase() === phonic.phoneme.trim().toLowerCase()
+      : t.trim().toLowerCase() === answer.toLowerCase();
     submit(
       t,
-      t.trim().toLowerCase() === answer.toLowerCase(),
+      ok,
       help,
-      m === "sound" ? w.word + " · " + answer : answer,
+      m === "sound" || m === "phoneme" ? w.word + " · " + answer : answer,
+    );
+  }
+  function submitPhoneme(index: number) {
+    const list = w.phonics?.segments ?? [];
+    const segment = list[index],
+      target = list[step.part ?? 0];
+    if (!segment || !target) return;
+    const same =
+      index === (step.part ?? 0) &&
+      segment.phoneme.trim().toLowerCase() ===
+        target.phoneme.trim().toLowerCase();
+    submit(
+      same ? target.phoneme : segment.phoneme,
+      same,
+      help,
+      w.word + " · " + target.phoneme,
     );
   }
   function choose(i: number) {
@@ -947,10 +1035,66 @@ function Question({
     ) : m === "sound" ? (
       <div className="lx-prompt-card">
         <h2 className="lx-word">
-          <u>{firstUnit(w)}</u>
-          {w.word.slice(firstUnit(w).length)}
+          {phonic ? (
+            <>
+              {w.word.slice(0, phonic.start)}
+              <u>{w.word.slice(phonic.start, phonic.end)}</u>
+              {w.word.slice(phonic.end)}
+            </>
+          ) : (
+            w.word
+          )}
         </h2>
         <Voice text={w.word} />
+        {phonic && (
+          <div className="lx-row">
+            {phonic.audioReady ? (
+              <button
+                type="button"
+                className="lx-link"
+                onClick={() =>
+                  playPart(
+                    phonic.audio,
+                    () => undefined,
+                    () => undefined,
+                  )
+                }
+              >
+                听这个音
+              </button>
+            ) : (
+              <small className="lx-phonics-note">
+                暂无音素录音，先听整词再作答
+              </small>
+            )}
+          </div>
+        )}
+      </div>
+    ) : m === "phoneme" ? (
+      <div className="lx-prompt-card">
+        <h2 className="lx-phoneme">
+          /{phonic?.phoneme ?? "?"}/
+        </h2>
+        {phonic?.audioReady ? (
+          <button
+            type="button"
+            className="lx-link"
+            onClick={() =>
+              playPart(
+                phonic.audio,
+                () => undefined,
+                () => undefined,
+              )
+            }
+          >
+            听这个音
+          </button>
+        ) : (
+          <small className="lx-phonics-note">
+            暂无音素录音，按文字作答
+          </small>
+        )}
+        <small className="lx-slot-hint">在下面的词里选出这组字母</small>
       </div>
     ) : (
       <div className="lx-prompt-card">
@@ -981,7 +1125,55 @@ function Question({
     <div className={"lx-q lx-q-" + m}>
       {prompt}
       <div className="lx-answer">
-        {typing ? (
+        {m === "phoneme" ? (
+          <>
+            <div className="lx-seg-picks">
+              {(w.phonics?.segments ?? []).map((segment, i) => {
+                const chosen = picked === i;
+                const right = locked && i === (step.part ?? 0);
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    className={
+                      "lx-seg-pick" +
+                      (right
+                        ? " lx-right"
+                        : chosen && locked
+                          ? " lx-wrong"
+                          : chosen
+                            ? " lx-picked"
+                            : "")
+                    }
+                    aria-pressed={chosen}
+                    disabled={locked}
+                    onClick={() => choose(i)}
+                  >
+                    <b>{segment.letters}</b>
+                    <small>
+                      [{segment.start},{segment.end})
+                    </small>
+                  </button>
+                );
+              })}
+            </div>
+            {locked && phonic && (
+              <PhonicsContrast word={w} segment={phonic} words={words} />
+            )}
+            {!locked && <div className="lx-opt-foot">{hintRow}</div>}
+            {!locked && (
+              <button
+                className="lx-go"
+                disabled={picked === null}
+                onClick={() => {
+                  if (picked !== null) submitPhoneme(picked);
+                }}
+              >
+                检查
+              </button>
+            )}
+          </>
+        ) : typing ? (
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -1095,6 +1287,9 @@ function Question({
             )}
           </>
         )}
+        {m === "sound" && locked && phonic && (
+          <PhonicsContrast word={w} segment={phonic} words={words} />
+        )}
       </div>
     </div>
   );
@@ -1115,6 +1310,7 @@ export const plugins = {
   dictation: Question,
   context: Question,
   sound: Question,
+  phoneme: Question,
 };
 export function Task(props: Props) {
   useEffect(() => () => stop(), []);

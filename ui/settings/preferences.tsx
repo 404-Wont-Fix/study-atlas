@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { Button } from "../kit/button";
 import { LessonCatalog, type CatalogRow } from "./lesson-catalog";
+import { PhonicsAudit } from "./phonics-audit";
 export type SettingsPage = Panels & {
   kind: "preferences";
   theme: string;
@@ -110,6 +111,7 @@ export function Preferences(m: SettingsPage) {
         <small>新试卷使用此设置，已有草稿保留上次的答题方式。</small>
       </section>
       <LessonCatalog rows={m.catalog} onRefresh={m.catalogRefresh} onToggle={m.catalogToggle} />
+      <PhonicsAudit />
       <Source m={m.connection} />
       <Voice m={m.audio} />
       <Access m={m.ai} />{" "}

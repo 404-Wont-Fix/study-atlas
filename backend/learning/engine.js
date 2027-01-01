@@ -69,13 +69,20 @@ function blankRow(entryType, id, ability, form = '') {
   }
 }
 
+function phonemeOf(value) {
+  return String(value ?? '').trim().replace(/^\/+|\/+$/g, '').replace(/[[\]]/g, '').toLowerCase()
+}
+
 function inputOk(entry, ability, event) {
   if (event.skip || event.unknown || event.kind === '初识') return false
   const input = String(event.input ?? '').trim().toLowerCase()
   const answer = String(entry.word ?? '').trim().toLowerCase()
   if (ability === 'phonics') {
+    const part = Number(event.part)
+    const mapped = entry.phonics?.segments?.[Number.isInteger(part) ? part : 0]?.phoneme
     const parts = parse(entry.info, {})?.parts
-    return String(parts?.[event.part]?.[1] ?? '').toLowerCase() === input
+    const expected = mapped ?? parts?.[Number.isInteger(part) ? part : 0]?.[1]
+    return phonemeOf(expected).length > 0 && phonemeOf(expected) === phonemeOf(input)
   }
   return input.length > 0 && input === answer
 }

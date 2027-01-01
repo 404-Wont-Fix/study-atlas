@@ -830,3 +830,377 @@ body:has(.work4, .observatory, dialog[open]) .texture {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* E01 P28：知识与拼读审核 + 场景目录（紧凑卡片） */
+body .studio .phonicsAudit {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+body .studio .phonicsAudit .paHead {
+  align-items: flex-start;
+}
+body .studio .phonicsAudit .paHead small {
+  display: block;
+  max-width: 46ch;
+  margin-top: 2px;
+  color: var(--soft);
+  line-height: 1.45;
+}
+body .studio .phonicsAudit .paToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+body .studio .phonicsAudit .paTypes,
+body .studio .phonicsAudit .paStatus {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tint) 55%, var(--paper10));
+}
+body .studio .phonicsAudit .paStatus {
+  justify-self: start;
+  background: transparent;
+  border-color: transparent;
+  padding: 0;
+  gap: 6px;
+}
+body .studio .phonicsAudit .paTypes button,
+body .studio .phonicsAudit .paStatus button {
+  min-height: 36px;
+  padding: 4px 14px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--soft);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: none;
+  cursor: pointer;
+}
+body .studio .phonicsAudit .paStatus button {
+  border: 2px solid var(--line);
+  background: var(--paper10);
+  min-height: 34px;
+}
+body .studio .phonicsAudit .paTypes button[aria-pressed="true"] {
+  background: var(--btn);
+  color: #fffbe9;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--btn) 55%, #000);
+}
+body .studio .phonicsAudit .paStatus button[aria-pressed="true"] {
+  border-color: var(--btn);
+  background: color-mix(in srgb, var(--btn) 20%, var(--paper10));
+  color: var(--ink);
+}
+body .studio .phonicsAudit .paSearch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 0;
+  min-height: 42px;
+  min-width: 0;
+  padding: 0 12px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper10);
+  color: var(--soft);
+}
+body .studio .phonicsAudit .paSearch input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+body .studio .phonicsAudit .paCounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--soft);
+}
+body .studio .phonicsAudit .paChip {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px dashed var(--line);
+  background: color-mix(in srgb, var(--accent) 8%, var(--paper10));
+  color: var(--ink);
+  letter-spacing: 0.02em;
+}
+body .studio .phonicsAudit .paRows {
+  display: grid;
+  gap: 8px;
+}
+body .studio .phonicsAudit .paRow {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper10);
+  box-shadow: 0 2px 0 var(--line);
+}
+body .studio .phonicsAudit .paRow:hover {
+  border-color: color-mix(in srgb, var(--btn) 55%, var(--line));
+}
+body .studio .phonicsAudit .paRowHead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+body .studio .phonicsAudit .paWord {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+  min-width: 0;
+}
+body .studio .phonicsAudit .paWord b {
+  font:
+    700 19px/1.1 "PT Serif",
+    Georgia,
+    serif;
+  color: var(--ink);
+}
+body .studio .phonicsAudit .paWord small {
+  font-size: 12px;
+  color: var(--soft);
+}
+body .studio .phonicsAudit .paState {
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: var(--tint);
+}
+body .studio .phonicsAudit .pa-verified {
+  border-color: color-mix(in srgb, var(--btn) 60%, var(--line));
+  background: color-mix(in srgb, var(--btn) 22%, var(--paper10));
+}
+body .studio .phonicsAudit .pa-guided {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: color-mix(in srgb, var(--accent) 14%, var(--paper10));
+}
+body .studio .phonicsAudit .pa-missing {
+  border-style: dashed;
+}
+body .studio .phonicsAudit .paSummary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--soft);
+}
+body .studio .phonicsAudit .paSeg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--tint) 60%, var(--paper10));
+  color: var(--ink);
+  font-weight: 700;
+}
+body .studio .phonicsAudit .paSeg i {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--soft);
+}
+body .studio .phonicsAudit .paPlay {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper10);
+  color: var(--ink);
+  font-size: 12px;
+  cursor: pointer;
+}
+body .studio .phonicsAudit .paPlay:hover {
+  background: color-mix(in srgb, var(--btn) 14%, var(--paper10));
+}
+body .studio .phonicsAudit .paWarn {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--accent);
+}
+body .studio .phonicsAudit .paIssues {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 8px 10px;
+  list-style: none;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  font-size: 12px;
+  color: var(--soft);
+}
+body .studio .phonicsAudit .paIssues b {
+  color: var(--accent);
+  margin-right: 4px;
+}
+body .studio .phonicsAudit .paIssues em {
+  margin-left: 4px;
+  font-style: normal;
+  font-size: 11px;
+  color: var(--accent);
+}
+body .studio .phonicsAudit .paActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+body .studio .phonicsAudit .paActions button {
+  min-height: 36px;
+}
+body .studio .phonicsAudit .paEditor {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+body .studio .phonicsAudit .paEditRow {
+  display: grid;
+  grid-template-columns: 1.1fr 0.5fr 0.5fr 1fr 0.9fr 0.8fr 1.4fr auto;
+  gap: 6px;
+  align-items: end;
+}
+body .studio .phonicsAudit .paEditRow label {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--soft);
+}
+body .studio .phonicsAudit .paEditRow input {
+  min-height: 38px;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper10);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+body .studio .phonicsAudit .paEditRow .paBad input {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--paper10));
+}
+body .studio .phonicsAudit .paAppendix {
+  border-top: 1px dashed var(--line);
+  padding-top: 8px;
+  font-size: 12px;
+  color: var(--soft);
+}
+body .studio .phonicsAudit .paAppendix summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--ink);
+}
+body .studio .phonicsAudit .paAppendix ul {
+  display: grid;
+  gap: 3px;
+  margin: 8px 0;
+  padding-left: 18px;
+}
+body .studio .phonicsAudit .paAppendix dl {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 0;
+}
+body .studio .phonicsAudit .paAppendix dl div {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 8px;
+}
+body .studio .phonicsAudit .paAppendix dt {
+  font-weight: 700;
+  color: var(--ink);
+}
+body .studio .phonicsAudit .paAppendix dd {
+  margin: 0;
+}
+@media (max-width: 1180px) {
+  body .studio .phonicsAudit .paEditRow {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  body .studio .phonicsAudit .paTypes,
+  body .studio .phonicsAudit .paStatus {
+    width: 100%;
+  }
+  body .studio .phonicsAudit .paTypes {
+    justify-content: center;
+  }
+  body .studio .phonicsAudit .paStatus {
+    justify-content: flex-start;
+  }
+  body .studio .phonicsAudit .paEditRow {
+    grid-template-columns: 1fr 1fr;
+  }
+  body .studio .phonicsAudit .paAppendix dl div {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 学习场景与插件：两列紧凑卡片，避免纵向堆成一条 */
+body .studio .lessonCatalog .catalogRows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 8px;
+}
+body .studio .lessonCatalog .catalogRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper10);
+  box-shadow: 0 2px 0 var(--line);
+}
+body .studio .lessonCatalog .catalogRow div {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+body .studio .lessonCatalog .catalogRow b {
+  font-size: 14px;
+  color: var(--ink);
+}
+body .studio .lessonCatalog .catalogRow small {
+  font-size: 11px;
+  color: var(--soft);
+}
+body .studio .lessonCatalog .catalogRow button {
+  min-height: 34px;
+  flex: 0 0 auto;
+}
+
+
+
+

@@ -87,6 +87,7 @@ const modeIcon: Record<string, typeof BookOpen> = {
   dictation: PenLine,
   context: BookOpen,
   sound: AudioLines,
+  phoneme: AudioLines,
   story: MessageCircle,
 };
 export function openLesson() {

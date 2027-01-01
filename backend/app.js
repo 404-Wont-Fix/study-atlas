@@ -12,6 +12,7 @@ import {pluginManifest} from './learning/plugins.js'
 import {composeCourse} from './learning/course.js'
 import {deterministicScenePlan,sceneManifest,validateScenePlan,SCENE_TEMPLATES} from './learning/scenes.js'
 import {LESSON_PLUGINS} from './learning/plugins.js'
+import {PHONICS_FIELDS,auditRows,knownAudio,learnerMapPayload,legacySegments,normalizeWord,validateSegments,verifyGate} from './learning/phonics.js'
 import {sameAnswer} from './math/answer.js'
 const rates = new Map();
 function allow(ip) {
@@ -50,6 +51,12 @@ export default {
   const reply=(obj,status=200)=>Response.json(obj,{status,headers});
   const db=env.DB, stmt=(sql,...args)=>args.length?db.prepare(sql).bind(...args):db.prepare(sql);
   const first=(...args)=>stmt(...args).first(), all=async(...args)=>(await stmt(...args).all()).results;
+  const hasPhonics=async()=>!!(await first("SELECT 1 FROM sqlite_master WHERE type='table' AND name='phonics_segments'"));
+  const phonicsRowsFor=async(words)=>{
+    const keys=[...new Set((words||[]).map(normalizeWord).filter(Boolean))].slice(0,200);
+    if(!keys.length)return [];
+    return all('SELECT * FROM phonics_segments WHERE word IN(SELECT value FROM json_each(?)) ORDER BY word,start',JSON.stringify(keys));
+  };
   try {
     if(origin && origin!==url.origin) {
       check((env.ORIGIN||'').split(',').map(s=>s.trim()).includes(origin),'来源未授权',403);
@@ -323,9 +330,15 @@ export default {
       const wordMap=new Map(words.map(w=>[w.id,w]))
       const phraseMap=new Map(phrases.map(p=>[p.id,p]))
       const entries=new Map()
+      let phonicsMap={}
+      if(words.length&&await hasPhonics()){
+        const segments=await all("SELECT * FROM phonics_segments WHERE status='verified' AND word IN(SELECT value FROM json_each(?)) ORDER BY word,start",JSON.stringify([...new Set(words.map(w=>normalizeWord(w.word)))]))
+        phonicsMap=learnerMapPayload(segments)
+      }
       for(const w of words){
         const info=json(w.info,{})
-        entries.set('word:'+w.id,{entryType:'word',id:w.id,word:w.word,meaning:w.meaning,example:w.example,info,seen:!!w.seen,met:w.met,last:w.last,mastery:Number(w.mastery)||0,level:w.level,rev:w.rev,tries:w.tries})
+        const mapped=phonicsMap[normalizeWord(w.word)]
+        entries.set('word:'+w.id,{entryType:'word',id:w.id,word:w.word,meaning:w.meaning,example:w.example,info,seen:!!w.seen,met:w.met,last:w.last,mastery:Number(w.mastery)||0,level:w.level,rev:w.rev,tries:w.tries,...(mapped&&mapped.length?{phonics:{segments:mapped,status:'verified'}}:{})})
       }
       for(const p of phrases){
         entries.set('phrase:'+p.id,{entryType:'phrase',id:p.id,word:p.text,meaning:p.meaning,example:p.example,info:json(p.info,{}),seen:!!p.seen,met:p.met,last:p.last,mastery:Number(p.mastery)||0,level:0,rev:p.rev,tries:0})
@@ -514,6 +527,77 @@ export default {
       await db.batch(list.map(item=>stmt(`INSERT INTO lesson_knowledge(kind,key,label,status,source,metadata) VALUES(?,?,?,?,?,?) ON CONFLICT(kind,key) DO UPDATE SET label=excluded.label,status=excluded.status,source=excluded.source,metadata=excluded.metadata,updated=CURRENT_TIMESTAMP`,item.kind,item.key,item.label,item.status,String(item.source||'manual').slice(0,40),JSON.stringify(item.metadata&&typeof item.metadata==='object'?item.metadata:{}))))
       return reply({ok:true,rows:await all('SELECT * FROM lesson_knowledge WHERE key IN(SELECT value FROM json_each(?))',JSON.stringify(list.map(x=>x.key)))})
     }
+    if(path==='lesson/phonics/audit'&&!post){
+      const ready=await hasPhonics()
+      if(!ready)return reply({migrated:false,dictionary:PHONICS_FIELDS,rows:[],missing:[],counts:{}})
+      const q=(param('q')||'').trim().toLowerCase(),status=param('status')||'',type=param('type')||'word'
+      const stored=await all('SELECT * FROM phonics_segments ORDER BY word,start')
+      const byWord=new Map()
+      for(const row of stored){const key=normalizeWord(row.word);if(!byWord.has(key))byWord.set(key,[]);byWord.get(key).push(row)}
+      const sourceRows=await all('SELECT v.word,l.info FROM vocabulary v LEFT JOIN lesson_notes l USING(id) ORDER BY (l.info IS NULL) DESC,v.rowid LIMIT 200')
+      const entries=sourceRows.map(w=>{
+        const key=normalizeWord(w.word)
+        const info=json(w.info,{})
+        return {word:key,rows:byWord.get(key)||[],legacy:legacySegments(key,info.parts)}
+      })
+      const audit=auditRows(entries)
+      let rows=audit.rows.map(row=>({...row,mapped:!!(byWord.get(row.word)||[]).length}))
+      if(type==='pattern'){
+        const patterns=await first("SELECT 1 FROM sqlite_master WHERE type='table' AND name='phonics_patterns'")
+        const list=patterns?await all('SELECT * FROM phonics_patterns ORDER BY pattern,phoneme LIMIT 200'):[]
+        rows=list.map(p=>({word:p.pattern,origin:'pattern',status:p.status,verified:p.status==='verified',mapped:true,segments:[],issues:[],audioMissing:knownAudio(p.audio)?[]:[p.phoneme],sourceMissing:p.source?[]:[p.phoneme],pattern:{phoneme:p.phoneme,label:p.label,examples:json(p.examples,[]),mouth:p.mouth,audio:p.audio}}))
+      }
+      if(q)rows=rows.filter(x=>String(x.word).toLowerCase().includes(q))
+      if(status)rows=rows.filter(x=>x.status===status)
+      const missing=audit.missing.filter(x=>!q||x.word.includes(q))
+      const counts={}
+      for(const x of missing)counts[x.code]=Number(counts[x.code]||0)+1
+      return reply({migrated:true,dictionary:PHONICS_FIELDS,rows,missing,counts,types:['word','pattern'],statuses:['guided','verified','retired']})
+    }
+    if(path==='lesson/phonics/audit'&&post&&!isAI){
+      check(await hasPhonics(),'请先执行 upgrade-11.2-phonics.sql 建立拼读映射表',409,'PHONICS_MIGRATION')
+      const list=Array.isArray(data.rows)?data.rows:[data]
+      check(list.length>=1&&list.length<=50,'拼读映射数量无效')
+      const touched=[]
+      const ops=[]
+      for(const item of list){
+        const word=normalizeWord(item&&item.word)
+        check(/^[a-z][a-z'-]{0,47}$/.test(word)&&Array.isArray(item.segments)&&item.segments.length>=1&&item.segments.length<=13,'拼读映射格式有误')
+        const checked=validateSegments(word,item.segments)
+        if(!checked.ok){
+          const bad=checked.fatal[0]
+          throw {status:400,msg:bad.message,code:'PHONICS_'+bad.code,field:bad.field,at:Number.isInteger(bad.at)?bad.at:undefined}
+        }
+        const verify=item.verify===true||item.segments.some(s=>s&&s.status==='verified')
+        if(verify){
+          const gate=verifyGate(word,checked.segments)
+          if(!gate.ok){
+            const bad=gate.blocked[0]
+            throw {status:400,msg:bad.message,code:'PHONICS_'+bad.code,field:bad.field,at:Number.isInteger(bad.at)?bad.at:undefined}
+          }
+        }
+        const existing=await all('SELECT status FROM phonics_segments WHERE word=?',word)
+        const wasVerified=existing.some(x=>x.status==='verified')
+        const status=verify?'verified':wasVerified?'guided':'guided'
+        ops.push(stmt('DELETE FROM phonics_segments WHERE word=?',word))
+        for(const s of checked.segments){
+          ops.push(stmt(`INSERT INTO phonics_segments(word,start,end,letters,phoneme,phonemes,position,audio,accent,silent,status,origin,source,note) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+            word,s.start,s.end,s.letters,s.phoneme,JSON.stringify(s.phonemes),s.position,s.audio,s.accent,s.silent?1:0,status,'manual',s.source,s.note))
+        }
+        touched.push({word,status})
+      }
+      await db.batch(ops)
+      const rows=await all('SELECT * FROM phonics_segments WHERE word IN(SELECT value FROM json_each(?)) ORDER BY word,start',JSON.stringify(touched.map(x=>x.word)))
+      return reply({ok:true,rows:rows.map(x=>({...x,phonemes:json(x.phonemes,[]),audioReady:knownAudio(x.audio)})),touched})
+    }
+    if(path==='lesson/phonics/map'&&!post){
+      const ready=await hasPhonics()
+      if(!ready)return reply({migrated:false,rows:{}})
+      const keys=(param('words')||'').split(',').map(normalizeWord).filter(Boolean).slice(0,24)
+      const stored=await phonicsRowsFor(keys)
+      const verified=stored.filter(x=>x.status==='verified')
+      return reply({migrated:true,rows:learnerMapPayload(verified)})
+    }
     if(path==='lesson/course'&&!post){
       const size=Math.max(1,Math.min(100,Number(param('size')||24)||24))
       const rows=await all('SELECT id,word,meaning,seen,mastery FROM word_book ORDER BY CASE WHEN seen THEN 1 ELSE 0 END,seq LIMIT ?',size)
@@ -566,6 +650,15 @@ export default {
       const selectedIds=[...new Set(plan.items.map(item=>item.id))]
       const wordRows=selectedIds.length?await all('SELECT * FROM word_book WHERE id IN(SELECT value FROM json_each(?))',JSON.stringify(selectedIds)):[]
       const rowMap=new Map(wordRows.map(w=>[w.id,{...w,state:json(w.state,{}),info:json(w.info,{})}]))
+      if(wordRows.length&&await hasPhonics()){
+        const keys=[...new Set(wordRows.map(w=>normalizeWord(w.word)))]
+        const segments=await all("SELECT * FROM phonics_segments WHERE status='verified' AND word IN(SELECT value FROM json_each(?)) ORDER BY word,start",JSON.stringify(keys))
+        const map=learnerMapPayload(segments)
+        for(const w of rowMap.values()){
+          const list=map[normalizeWord(w.word)]
+          if(list&&list.length)w.phonics={segments:list,status:'verified'}
+        }
+      }
       const contexts=selectedIds.length?await all(`SELECT id,word_id,sentence,kind,translation,options,answer_key FROM word_contexts WHERE status='verified' AND word_id IN(SELECT value FROM json_each(?)) ORDER BY last_used,created,id`,JSON.stringify(selectedIds)):[]
       for(const c of contexts){const w=rowMap.get(c.word_id);if(w&&!w.verifiedContext&&(' '+c.sentence.toLowerCase().replace(/[^a-z'’]+/g,' ')+' ').includes(' '+w.word.toLowerCase()+' '))w.verifiedContext=c}
       plan.items=plan.items.map(item=>({...item,row:rowMap.get(item.id)||null}))
@@ -1119,8 +1212,20 @@ export default {
         else if(r.kind==='草稿纸'){q.scratch++;q.scratchMs+=r.ms}
         else if(r.kind==='数学键盘'){q.math++;q.mathMs+=r.ms}
       }
+      // 首答时刻是开考后的绝对秒数；换算成"本题从开始到首次作答"的用时，避免逐题累加看起来像用时。
+      let cursor=0
+      const startAt={}
+      for(const g of grades){
+        startAt[g.i]=cursor
+        cursor+=Math.max(0,Number(clock.find(c=>c.i===g.i)?.seconds)||0)
+      }
       return reply({exam:{id:a.id,p:a.p,s:a.s,v:a.v,seconds:a.seconds,created:a.created},
-        questions:grades.map(g=>({i:g.i,seconds:clock.find(c=>c.i===g.i)?.seconds??null,status:g.c,earned:g.earned,flagged:!!g.flag,firstAnswer:null,revisions:0,...(by[g.i]||{acts:0,edits:0,flags:0,jumps:0,scratch:0,scratchMs:0,math:0,mathMs:0,first:null,last:null})})).sort((a,b)=>a.i-b.i),
+        questions:grades.map(g=>{
+          const q=by[g.i]||{acts:0,edits:0,flags:0,jumps:0,scratch:0,scratchMs:0,math:0,mathMs:0,first:null,last:null}
+          const at=q.firstAnswer==null?null:q.firstAnswer
+          const firstAnswer=at==null?null:Math.max(0,at-(startAt[g.i]||0))
+          return {i:g.i,seconds:clock.find(c=>c.i===g.i)?.seconds??null,status:g.c,earned:g.earned,flagged:!!g.flag,revisions:0,...q,firstAnswer,firstAnswerAt:at}
+        }).sort((a,b)=>a.i-b.i),
         events:rows.slice(0,800)})
     }
     if(path==='point')return reply(await all('SELECT * FROM evidence WHERE s=? AND k=? ORDER BY seq DESC LIMIT 40',param('s'),param('k')));
@@ -1162,7 +1267,7 @@ export default {
       return reply(await all('SELECT * FROM '+table+' ORDER BY rowid LIMIT 100 OFFSET ?',off));
     }
     return reply({error:'接口不存在'},404);
-  } catch(e){if(!e.status||e.status>=500)console.error('API_ERROR',e?.message||e,e?.stack||'');return reply({error:e.msg||'服务暂不可用，请重试',...(e.code?{code:e.code}:{})},e.status||500)}
+  } catch(e){if(!e.status||e.status>=500)console.error('API_ERROR',e?.message||e,e?.stack||'');return reply({error:e.msg||'服务暂不可用，请重试',...(e.code?{code:e.code}:{}),...(e.field?{field:e.field}:{}),...(Number.isInteger(e.at)?{at:e.at}:{})},e.status||500)}
  }
 };
 

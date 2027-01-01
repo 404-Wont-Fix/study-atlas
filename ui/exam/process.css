@@ -1,0 +1,205 @@
+/* 作答回放：统计卡与逐题用时条形图 */
+.rpStats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+.rpStats > div {
+  display: grid;
+  gap: 1px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--card) 82%, var(--tint));
+}
+.rpStats small {
+  font-size: 11px;
+  color: var(--soft);
+}
+.rpStats b {
+  font:
+    700 22px/1.15 "PT Serif",
+    Georgia,
+    serif;
+  color: var(--ink);
+}
+.rpStats b i {
+  margin-left: 2px;
+  font: 400 11px/1 inherit;
+  color: var(--soft);
+}
+.rpStats span {
+  font-size: 11px;
+  color: var(--soft);
+}
+.rpChart {
+  display: grid;
+  gap: 7px;
+}
+.rpRow {
+  display: grid;
+  grid-template-columns: 62px minmax(80px, 1fr) 48px minmax(150px, 210px);
+  gap: 10px;
+  align-items: center;
+}
+.rpNo {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.rpTrack {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  min-height: 18px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--tint) 55%, var(--line));
+  overflow: hidden;
+}
+.rpFirst {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--btn) 88%, white),
+    var(--btn)
+  );
+}
+.rpRest {
+  background: color-mix(in srgb, var(--btn) 32%, var(--card));
+}
+.rpTrack > span {
+  display: block;
+  transition: width 0.35s ease;
+}
+.rpTool {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--accent);
+  opacity: 0.85;
+}
+.rpBlank {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  color: var(--soft);
+  background: transparent !important;
+}
+.rpSec {
+  font:
+    700 14px/1 "PT Serif",
+    Georgia,
+    serif;
+  color: var(--ink);
+  text-align: right;
+  white-space: nowrap;
+}
+.rpSec i {
+  margin-left: 1px;
+  font: 400 10px/1 inherit;
+  color: var(--soft);
+}
+.rpMeta {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--soft);
+}
+.rpRow[data-ok="false"] .rpSec {
+  color: var(--accent);
+}
+.rpRow[data-ok="true"] .rpSec {
+  color: var(--btn);
+}
+.rpLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 9px;
+  font-size: 11px;
+  color: var(--soft);
+}
+.rpLegend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.rpDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+.rpDotFirst {
+  background: var(--btn);
+}
+.rpDotRest {
+  background: color-mix(in srgb, var(--btn) 32%, var(--card));
+  border: 1px solid var(--line);
+}
+.rpDotTool {
+  height: 3px;
+  background: var(--accent);
+  border-radius: 2px;
+}
+.rpRaw {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--soft);
+}
+.rpRaw summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--ink);
+}
+.rpRaw > div {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+.rpRaw > div > div {
+  display: grid;
+  gap: 1px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.rpRaw b {
+  font-size: 12px;
+  color: var(--ink);
+}
+@media (max-width: 720px) {
+  .rpRow {
+    grid-template-columns: 54px minmax(60px, 1fr) 40px;
+    grid-template-areas:
+      "no track sec"
+      "meta meta meta";
+    row-gap: 3px;
+  }
+  .rpNo {
+    grid-area: no;
+  }
+  .rpTrack {
+    grid-area: track;
+  }
+  .rpSec {
+    grid-area: sec;
+  }
+  .rpMeta {
+    grid-area: meta;
+    font-size: 10px;
+  }
+}
+
+html.dark .rpFirst {
+  background: linear-gradient(180deg, #b9c47a, #7f8d49);
+}
+html.dark .rpRest {
+  background: color-mix(in srgb, var(--btn) 42%, var(--card));
+}
+html.dark .rpRow[data-ok="true"] .rpSec {
+  color: #c3cf8b;
+}

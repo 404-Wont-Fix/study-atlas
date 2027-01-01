@@ -57,7 +57,7 @@ async function go(n){
  if(n!==page){stopSound();meter(true)}
  if(n===10&&!english()){n=6;noEnglish()}
  if(n!==8)stop()
- if(page===8&&n!==8&&typeof scratchDiscard==='function')scratchDiscard()
+ if(page===8&&n!==8){flushTools();if(typeof scratchDiscard==='function')scratchDiscard()}
  // 离开学习统计时退出观测台全屏视图，再次进入时回到普通统计页
  if(page===5&&n!==5&&typeof ixFull!=='undefined')ixFull=false
  page=n;++renderId;clearTimeout(searchTimer)
@@ -113,7 +113,12 @@ function averageTime(){const a=Object.values(D?.times||{}).filter(x=>x>0);return
 // 作答动作记录：只存动作种类、题号、相对时间与持续时长，不存任何作答内容。
 const actNames={flag:'标记',unknown:'不会',guessed:'蒙猜',clear:'清空',jump:'跳题',nextTodo:'跳下一题',turnExam:'翻页',answerSheet:'答题卡',readRate:'朗读',autoRead:'自动朗读',doubt:'存疑',mode:'视图切换',theme:'主题'}
 function logAct(kind,ms=0,i){if(page!==8||!D||D.pending)return;const at=Math.max(0,Math.round(elapsed||0));D.acts=D.acts||[];if(D.acts.length>=800)return;const idx=Number.isInteger(i)?i:(activeIndex()||0);const last=D.acts[D.acts.length-1];if(kind==='输入'&&last&&last.k===kind&&last.i===idx&&at-last.at<3){last.at=at;last.m=Math.max(last.m,Math.min(600000,Math.round(ms)));return}D.acts.push({i:idx,at,k:String(kind).slice(0,24),m:Math.max(0,Math.min(600000,Math.round(ms)))})}
-window.atlasAct=function(kind,ms){logAct(kind,ms)}
+window.atlasAct=function(kind,ms,i){logAct(kind,ms,i)}
+// 交卷或离开前先把仍打开的草稿纸/数学键盘计时结清，否则这段时长会随面板一起被丢弃。
+function flushTools(){
+ try{if(typeof window.scratchFlush==='function')window.scratchFlush()}catch{}
+ try{if(window.MathPad&&typeof window.MathPad.flush==='function')window.MathPad.flush()}catch{}
+}
 function heatNumber(){
  const box=$('.exam .numbers');if(!box)return
  const avg=averageTime()
@@ -335,7 +340,7 @@ function confirmSubmit(){
 async function send(){
 if(busy)return;busy=true;let b=$('[data-a=send]');b.disabled=true;b.textContent='提交中…'
 try{
-if(!D.pending){D.seconds=seconds();let {id,p,v,schema,seconds:duration,answers}=D;D.pending={id,p,v,schema,seconds:duration,days:D.days,times:answers.map((_,i)=>Math.max(0,Math.round(D.times?.[i]||0))),acts:(D.acts||[]).filter(x=>x.i>=0&&x.i<answers.length),answers:answers.map(({pair,...r})=>({...r,c:r.c==='guessed'&&!r.x.length?'unmarked':r.c,...(r.x.length&&pair?.length===2?{pair}:{})}))}}
+if(!D.pending){flushTools();D.seconds=seconds();let {id,p,v,schema,seconds:duration,answers}=D;D.pending={id,p,v,schema,seconds:duration,days:D.days,times:answers.map((_,i)=>Math.max(0,Math.round(D.times?.[i]||0))),acts:(D.acts||[]).filter(x=>x.i>=0&&x.i<answers.length),answers:answers.map(({pair,...r})=>({...r,c:r.c==='guessed'&&!r.x.length?'unmarked':r.c,...(r.x.length&&pair?.length===2?{pair}:{})}))}}
 await save();let r=await api('attempt',D.pending);if(r.id!==D.id)throw Error('未收到有效回执')
 try{const st=focusStats(),m=JSON.parse(ls.getItem('focusStats')||'{}');m[r.id]=st;ls.setItem('focusStats',JSON.stringify(m))}catch{}
 await local('delete','d:'+D.p+':'+D.v+':'+D.id);if(typeof scratchDiscard==='function')scratchDiscard();$('dialog').close();stop();reset();currentId=r.id;page=9;cache={};await home()
@@ -1220,3 +1225,4 @@ document.addEventListener('paste',e=>{
 })
 
 paths.push('M3 5h18v16H3zM3 10h18M8 3v5M16 3v5M8 15l3 3 5-5')
+

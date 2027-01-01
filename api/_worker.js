@@ -9,7 +9,7 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// ../src/node_modules/ts-fsrs/dist/schema-utils-D3LyFZWY.mjs
+// node_modules/ts-fsrs/dist/schema-utils-D3LyFZWY.mjs
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
 }
@@ -26,11 +26,11 @@ function isNumberArray(value) {
   return true;
 }
 var init_schema_utils_D3LyFZWY = __esm({
-  "../src/node_modules/ts-fsrs/dist/schema-utils-D3LyFZWY.mjs"() {
+  "node_modules/ts-fsrs/dist/schema-utils-D3LyFZWY.mjs"() {
   }
 });
 
-// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/schema-DqIdTp8W.js
+// node_modules/@open-spaced-repetition/srs-kit/dist/esm/schema-DqIdTp8W.js
 function isObject2(value) {
   return !!value && !Array.isArray(value) && typeof value === "object";
 }
@@ -174,12 +174,12 @@ function runMiddlewares(handlers, context, terminal) {
 }
 var emptyRecordPrototype, SRSSchemaError, emptyObjectSchema, numberSchema, dateSchema, desiredRetentionSchema, elapsedDaysSchema, scheduledDaysSchema, fractionalDaysConfigSchema;
 var init_schema_DqIdTp8W = __esm({
-  "../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/schema-DqIdTp8W.js"() {
+  "node_modules/@open-spaced-repetition/srs-kit/dist/esm/schema-DqIdTp8W.js"() {
     emptyRecordPrototype = Object.freeze(/* @__PURE__ */ Object.create(null));
     SRSSchemaError = class SRSSchemaError2 extends Error {
       issues;
       constructor(issues) {
-        super(issues.map((issue) => issue.message).join("\n"));
+        super(issues.map((issue2) => issue2.message).join("\n"));
         this.name = "SRSSchemaError";
         this.issues = issues;
         Error?.captureStackTrace?.(this, SRSSchemaError2);
@@ -203,7 +203,7 @@ var init_schema_DqIdTp8W = __esm({
   }
 });
 
-// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/define-chrono-C3QDeBIF.js
+// node_modules/@open-spaced-repetition/srs-kit/dist/esm/define-chrono-C3QDeBIF.js
 function defineChronoTimeNormalizer(validate) {
   return defineSchema(validate);
 }
@@ -225,15 +225,15 @@ function defineChrono(definition) {
   };
 }
 var init_define_chrono_C3QDeBIF = __esm({
-  "../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/define-chrono-C3QDeBIF.js"() {
+  "node_modules/@open-spaced-repetition/srs-kit/dist/esm/define-chrono-C3QDeBIF.js"() {
     init_schema_DqIdTp8W();
   }
 });
 
-// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/state-NPwq38gs.js
+// node_modules/@open-spaced-repetition/srs-kit/dist/esm/state-NPwq38gs.js
 var Rating, ratings, grades, ratingSchema, gradeSchema, State, states, stateSchema;
 var init_state_NPwq38gs = __esm({
-  "../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/state-NPwq38gs.js"() {
+  "node_modules/@open-spaced-repetition/srs-kit/dist/esm/state-NPwq38gs.js"() {
     init_schema_DqIdTp8W();
     Rating = Object.freeze({
       Manual: 0,
@@ -273,13 +273,13 @@ var init_state_NPwq38gs = __esm({
   }
 });
 
-// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/middleware-DRu8gnqy.js
+// node_modules/@open-spaced-repetition/srs-kit/dist/esm/middleware-DRu8gnqy.js
 function defineMiddleware(definition) {
   return definition;
 }
 var statsConfigSchema, statsFieldsSchema, schedulerStatsMiddleware;
 var init_middleware_DRu8gnqy = __esm({
-  "../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/middleware-DRu8gnqy.js"() {
+  "node_modules/@open-spaced-repetition/srs-kit/dist/esm/middleware-DRu8gnqy.js"() {
     init_state_NPwq38gs();
     init_schema_DqIdTp8W();
     statsConfigSchema = defineSchema((value) => {
@@ -341,19 +341,19 @@ var init_middleware_DRu8gnqy = __esm({
   }
 });
 
-// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/model/index.js
+// node_modules/@open-spaced-repetition/srs-kit/dist/esm/model/index.js
 function defineModel(definition) {
   return definition;
 }
 var init_model = __esm({
-  "../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/model/index.js"() {
+  "node_modules/@open-spaced-repetition/srs-kit/dist/esm/model/index.js"() {
   }
 });
 
-// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/status-aJAVjOeP.js
+// node_modules/@open-spaced-repetition/srs-kit/dist/esm/status-aJAVjOeP.js
 var scheduleStatuses, scheduleStatusSchema;
 var init_status_aJAVjOeP = __esm({
-  "../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/status-aJAVjOeP.js"() {
+  "node_modules/@open-spaced-repetition/srs-kit/dist/esm/status-aJAVjOeP.js"() {
     init_schema_DqIdTp8W();
     scheduleStatuses = Object.freeze([
       "new",
@@ -364,7 +364,7 @@ var init_status_aJAVjOeP = __esm({
   }
 });
 
-// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/scheduler-B7ow3Zw2.js
+// node_modules/@open-spaced-repetition/srs-kit/dist/esm/scheduler-B7ow3Zw2.js
 function getAttachedValue(target, key) {
   return target[key];
 }
@@ -602,7 +602,7 @@ function defineScheduler(definition) {
 }
 var parsedModelConfigSymbol, parsedCardMemoryStateSymbol, DEFAULT_DESIRED_RETENTION, FORWARD_PREPARE_OPTIONS, ReviewInput, BaseScheduler, emptyMiddlewares;
 var init_scheduler_B7ow3Zw2 = __esm({
-  "../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/scheduler-B7ow3Zw2.js"() {
+  "node_modules/@open-spaced-repetition/srs-kit/dist/esm/scheduler-B7ow3Zw2.js"() {
     init_state_NPwq38gs();
     init_status_aJAVjOeP();
     init_schema_DqIdTp8W();
@@ -935,9 +935,9 @@ var init_scheduler_B7ow3Zw2 = __esm({
   }
 });
 
-// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/index.js
+// node_modules/@open-spaced-repetition/srs-kit/dist/esm/index.js
 var init_esm = __esm({
-  "../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/index.js"() {
+  "node_modules/@open-spaced-repetition/srs-kit/dist/esm/index.js"() {
     init_schema_DqIdTp8W();
     init_middleware_DRu8gnqy();
     init_state_NPwq38gs();
@@ -946,10 +946,10 @@ var init_esm = __esm({
   }
 });
 
-// ../src/node_modules/ts-fsrs/dist/schema-BcQtDzN0.mjs
+// node_modules/ts-fsrs/dist/schema-BcQtDzN0.mjs
 var FSRSMemoryStateSchema;
 var init_schema_BcQtDzN0 = __esm({
-  "../src/node_modules/ts-fsrs/dist/schema-BcQtDzN0.mjs"() {
+  "node_modules/ts-fsrs/dist/schema-BcQtDzN0.mjs"() {
     init_schema_utils_D3LyFZWY();
     init_esm();
     FSRSMemoryStateSchema = defineSchema((value) => {
@@ -962,10 +962,10 @@ var init_schema_BcQtDzN0 = __esm({
   }
 });
 
-// ../src/node_modules/ts-fsrs/dist/error.mjs
+// node_modules/ts-fsrs/dist/error.mjs
 var FSRSError, FSRSValidationError;
 var init_error = __esm({
-  "../src/node_modules/ts-fsrs/dist/error.mjs"() {
+  "node_modules/ts-fsrs/dist/error.mjs"() {
     FSRSError = class FSRSError2 extends Error {
       constructor(message = "FSRS Error") {
         super(message);
@@ -983,10 +983,10 @@ var init_error = __esm({
   }
 });
 
-// ../src/node_modules/ts-fsrs/dist/constants-BFd8TK4z.mjs
+// node_modules/ts-fsrs/dist/constants-BFd8TK4z.mjs
 var FSRS5_DECAY, FSRS5_FACTOR, FSRS5_W17_W18_CEILING, FSRS5_MODEL_BOUNDS, FSRS5_DEFAULT_WEIGHTS, FSRS5ParameterBounds;
 var init_constants_BFd8TK4z = __esm({
-  "../src/node_modules/ts-fsrs/dist/constants-BFd8TK4z.mjs"() {
+  "node_modules/ts-fsrs/dist/constants-BFd8TK4z.mjs"() {
     FSRS5_DECAY = 0.5;
     FSRS5_FACTOR = 19 / 81;
     FSRS5_W17_W18_CEILING = 2;
@@ -1041,14 +1041,14 @@ var init_constants_BFd8TK4z = __esm({
   }
 });
 
-// ../src/node_modules/ts-fsrs/dist/fsrs-6-CsW_0HyY.mjs
+// node_modules/ts-fsrs/dist/fsrs-6-CsW_0HyY.mjs
 function forgetting_curve(decayOrParams, elapsed_days, stability) {
   const { decay, factor } = computeDecayFactor(decayOrParams);
   return roundTo(Math.pow(1 + factor * elapsed_days / stability, decay), 8);
 }
 var FSRS6_DECAY, FSRS6_W17_W18_CEILING, FSRS6_MODEL_BOUNDS, FSRS6_DEFAULT_WEIGHTS, FSRS6ParameterBounds, decaySchema, clipFSRS6Parameters, checkFSRS6Parameters, migrateFSRS6Parameters, fsrs6ConfigSchema, computeDecayFactor, FSRS6Algorithm, createFSRS6Model, FSRS6Model;
 var init_fsrs_6_CsW_0HyY = __esm({
-  "../src/node_modules/ts-fsrs/dist/fsrs-6-CsW_0HyY.mjs"() {
+  "node_modules/ts-fsrs/dist/fsrs-6-CsW_0HyY.mjs"() {
     init_error();
     init_schema_utils_D3LyFZWY();
     init_schema_BcQtDzN0();
@@ -1341,7 +1341,7 @@ var init_fsrs_6_CsW_0HyY = __esm({
   }
 });
 
-// ../src/node_modules/ts-fsrs/dist/models/fsrs-3.mjs
+// node_modules/ts-fsrs/dist/models/fsrs-3.mjs
 var fsrs_3_exports = {};
 __export(fsrs_3_exports, {
   FSRS3Algorithm: () => FSRS3Algorithm,
@@ -1360,7 +1360,7 @@ function forgetting_curve2(elapsed_days, stability) {
 }
 var FSRS3Algorithm, FSRS3_MODEL_BOUNDS, FSRS3_DEFAULT_WEIGHTS, FSRS3ParameterBounds, clipFSRS3Parameters, checkFSRS3Parameters, migrateFSRS3Parameters, fsrs3ConfigSchema, createFSRS3Model, FSRS3Model;
 var init_fsrs_3 = __esm({
-  "../src/node_modules/ts-fsrs/dist/models/fsrs-3.mjs"() {
+  "node_modules/ts-fsrs/dist/models/fsrs-3.mjs"() {
     init_error();
     init_schema_utils_D3LyFZWY();
     init_schema_BcQtDzN0();
@@ -1540,7 +1540,7 @@ var init_fsrs_3 = __esm({
   }
 });
 
-// ../src/node_modules/ts-fsrs/dist/models/fsrs-4.mjs
+// node_modules/ts-fsrs/dist/models/fsrs-4.mjs
 var fsrs_4_exports = {};
 __export(fsrs_4_exports, {
   FSRS4Algorithm: () => FSRS4Algorithm,
@@ -1558,7 +1558,7 @@ function forgetting_curve3(elapsed_days, stability) {
 }
 var FSRS4Algorithm, FSRS4_MODEL_BOUNDS, FSRS4_DEFAULT_WEIGHTS, FSRS4ParameterBounds, clipFSRS4Parameters, checkFSRS4Parameters, migrateFSRS4Parameters, fsrs4ConfigSchema, createFSRS4Model, FSRS4Model;
 var init_fsrs_4 = __esm({
-  "../src/node_modules/ts-fsrs/dist/models/fsrs-4.mjs"() {
+  "node_modules/ts-fsrs/dist/models/fsrs-4.mjs"() {
     init_error();
     init_schema_utils_D3LyFZWY();
     init_schema_BcQtDzN0();
@@ -1747,7 +1747,7 @@ var init_fsrs_4 = __esm({
   }
 });
 
-// ../src/node_modules/ts-fsrs/dist/models/fsrs-4dot5.mjs
+// node_modules/ts-fsrs/dist/models/fsrs-4dot5.mjs
 var fsrs_4dot5_exports = {};
 __export(fsrs_4dot5_exports, {
   FSRS4Dot5Algorithm: () => FSRS4Dot5Algorithm,
@@ -1767,7 +1767,7 @@ function forgetting_curve4(elapsed_days, stability) {
 }
 var FSRS4Dot5_DECAY, FSRS4Dot5_FACTOR, FSRS4Dot5_MODEL_BOUNDS, FSRS4Dot5_DEFAULT_WEIGHTS, FSRS4Dot5ParameterBounds, FSRS4Dot5Algorithm, clipFSRS4Dot5Parameters, checkFSRS4Dot5Parameters, migrateFSRS4Dot5Parameters, fsrs4Dot5ConfigSchema, createFSRS4Dot5Model, FSRS4Dot5Model;
 var init_fsrs_4dot5 = __esm({
-  "../src/node_modules/ts-fsrs/dist/models/fsrs-4dot5.mjs"() {
+  "node_modules/ts-fsrs/dist/models/fsrs-4dot5.mjs"() {
     init_error();
     init_schema_utils_D3LyFZWY();
     init_schema_BcQtDzN0();
@@ -1959,7 +1959,7 @@ var init_fsrs_4dot5 = __esm({
   }
 });
 
-// ../src/node_modules/ts-fsrs/dist/models/fsrs-5.mjs
+// node_modules/ts-fsrs/dist/models/fsrs-5.mjs
 var fsrs_5_exports = {};
 __export(fsrs_5_exports, {
   FSRS5Algorithm: () => FSRS5Algorithm,
@@ -1980,7 +1980,7 @@ function forgetting_curve5(elapsed_days, stability) {
 }
 var FSRS5Algorithm, clipFSRS5Parameters, checkFSRS5Parameters, migrateFSRS5Parameters, fsrs5ConfigSchema, createFSRS5Model, FSRS5Model;
 var init_fsrs_5 = __esm({
-  "../src/node_modules/ts-fsrs/dist/models/fsrs-5.mjs"() {
+  "node_modules/ts-fsrs/dist/models/fsrs-5.mjs"() {
     init_error();
     init_schema_utils_D3LyFZWY();
     init_constants_BFd8TK4z();
@@ -2169,7 +2169,7 @@ var init_fsrs_5 = __esm({
   }
 });
 
-// ../src/node_modules/ts-fsrs/dist/models/fsrs-6.mjs
+// node_modules/ts-fsrs/dist/models/fsrs-6.mjs
 var fsrs_6_exports = {};
 __export(fsrs_6_exports, {
   FSRS6Algorithm: () => FSRS6Algorithm,
@@ -2187,12 +2187,12 @@ __export(fsrs_6_exports, {
   migrateFSRS6Parameters: () => migrateFSRS6Parameters
 });
 var init_fsrs_6 = __esm({
-  "../src/node_modules/ts-fsrs/dist/models/fsrs-6.mjs"() {
+  "node_modules/ts-fsrs/dist/models/fsrs-6.mjs"() {
     init_fsrs_6_CsW_0HyY();
   }
 });
 
-// ../src/node_modules/ts-fsrs/dist/models/fsrs-7.mjs
+// node_modules/ts-fsrs/dist/models/fsrs-7.mjs
 var fsrs_7_exports = {};
 __export(fsrs_7_exports, {
   FSRS7Algorithm: () => FSRS7Algorithm,
@@ -2304,7 +2304,7 @@ function createFSRS7Model(config) {
 }
 var FSRS7_MODEL_BOUNDS, sMin, dMin, dMax, FSRS7ParameterBounds, FSRS7_DEFAULT_WEIGHTS, MIN_T, LOG_MIN_T, DR_MIN, DR_MAX, FSRS7Algorithm, decaySchema2, fsrs7ConfigSchema, FSRS7MemoryStateSchema, FSRS7Model;
 var init_fsrs_7 = __esm({
-  "../src/node_modules/ts-fsrs/dist/models/fsrs-7.mjs"() {
+  "node_modules/ts-fsrs/dist/models/fsrs-7.mjs"() {
     init_error();
     init_schema_utils_D3LyFZWY();
     init_esm();
@@ -2873,7 +2873,7 @@ var REASON_LABELS = {
   legacy_unknown: "\u65E7\u8BB0\u5F55"
 };
 
-// ../src/node_modules/ts-fsrs/dist/middlewares-BTDACQpv.mjs
+// node_modules/ts-fsrs/dist/middlewares-BTDACQpv.mjs
 init_schema_utils_D3LyFZWY();
 init_schema_BcQtDzN0();
 init_error();
@@ -3493,12 +3493,12 @@ var schedulerScheduledDaysMiddleware = defineMiddleware({
   }
 });
 
-// ../src/node_modules/ts-fsrs/dist/index.mjs
+// node_modules/ts-fsrs/dist/index.mjs
 init_error();
 init_fsrs_6_CsW_0HyY();
 init_esm();
 
-// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/chrono/date/index.js
+// node_modules/@open-spaced-repetition/srs-kit/dist/esm/chrono/date/index.js
 init_define_chrono_C3QDeBIF();
 init_schema_DqIdTp8W();
 var MS_PER_DAY = 864e5;
@@ -3600,7 +3600,7 @@ function dateDiffInDays(last, cur) {
   return Math.floor((utc2 - utc1) / MS_PER_DAY);
 }
 
-// ../src/node_modules/ts-fsrs/dist/index.mjs
+// node_modules/ts-fsrs/dist/index.mjs
 var Grades = Object.freeze([
   Rating.Again,
   Rating.Hard,
@@ -3848,13 +3848,19 @@ function blankRow(entryType, id, ability, form = "") {
     legacy_merged: 0
   };
 }
+function phonemeOf(value) {
+  return String(value ?? "").trim().replace(/^\/+|\/+$/g, "").replace(/[[\]]/g, "").toLowerCase();
+}
 function inputOk(entry, ability, event) {
   if (event.skip || event.unknown || event.kind === "\u521D\u8BC6") return false;
   const input = String(event.input ?? "").trim().toLowerCase();
   const answer = String(entry.word ?? "").trim().toLowerCase();
   if (ability === "phonics") {
+    const part = Number(event.part);
+    const mapped = entry.phonics?.segments?.[Number.isInteger(part) ? part : 0]?.phoneme;
     const parts = parse2(entry.info, {})?.parts;
-    return String(parts?.[event.part]?.[1] ?? "").toLowerCase() === input;
+    const expected = mapped ?? parts?.[Number.isInteger(part) ? part : 0]?.[1];
+    return phonemeOf(expected).length > 0 && phonemeOf(expected) === phonemeOf(input);
   }
   return input.length > 0 && input === answer;
 }
@@ -5487,6 +5493,320 @@ function composeCourse({ words = [], history = [], max = 24 } = {}) {
   return { version: 1, source: "deterministic", plugins: pluginManifest(), steps };
 }
 
+// backend/learning/phonics.js
+var PHONICS_FIELDS = Object.freeze([
+  { name: "word", type: "string", required: true, note: "\u5C0F\u5199\u8BCD\u952E\uFF0C\u5FC5\u987B\u80FD\u5728\u8BCD\u5E93\u4E2D\u8FD8\u539F\u6210\u539F\u8BCD" },
+  { name: "start", type: "integer", required: true, note: "\u7247\u6BB5\u8D77\u59CB\u4E0B\u6807\uFF0C0 \u57FA\uFF0C\u542B" },
+  { name: "end", type: "integer", required: true, note: "\u7247\u6BB5\u7ED3\u675F\u4E0B\u6807\uFF0C0 \u57FA\uFF0C\u4E0D\u542B\uFF1Bend>start \u4E14 end<=\u8BCD\u957F" },
+  { name: "letters", type: "string", required: true, note: "\u7247\u6BB5\u539F\u6587\uFF0C\u5FC5\u987B\u7B49\u4E8E word.slice(start,end)" },
+  { name: "phoneme", type: "string", required: true, note: "\u4E3B\u97F3\u7D20\uFF08IPA\uFF0C\u4E0D\u542B\u659C\u6760\uFF09\uFF1B\u9759\u97F3\u5199 -\uFF0C\u591A\u97F3\u7528 + \u8FDE\u63A5" },
+  { name: "phonemes", type: "string[]", required: false, note: "\u4E00\u4E2A\u7247\u6BB5\u5BF9\u5E94\u591A\u4E2A\u97F3\u7D20\u65F6\u9010\u9879\u5217\u51FA\uFF0C\u6B64\u65F6\u53EA\u80FD\u5F85\u5BA1" },
+  { name: "position", type: "integer", required: false, note: "\u7247\u6BB5\u5728\u8BCD\u5185\u7684\u987A\u5E8F\uFF0C\u4ECE 0 \u5F00\u59CB\uFF0C\u7531\u670D\u52A1\u7AEF\u6309 start \u91CD\u6392" },
+  { name: "audio", type: "string", required: false, note: "\u97F3\u7D20\u5F55\u97F3 id\uFF0C\u5BF9\u5E94 web/audio/<id>.mp3\uFF1B\u7F3A\u5931\u4E0D\u5F97\u7528\u6574\u8BCD\u6216 TTS \u4EE3\u66FF" },
+  { name: "accent", type: "string", required: false, note: "\u5F55\u97F3\u53E3\u97F3\u6807\u8BB0\uFF0C\u5982 en-GB\uFF1B\u901A\u8FC7\u5BA1\u6838\u524D\u5FC5\u987B\u586B\u5199" },
+  { name: "silent", type: "boolean", required: false, note: "\u9759\u97F3\u7247\u6BB5\uFF1B\u53EF\u4EE5\u4FDD\u7559\u7ED3\u6784\uFF0C\u4F46\u4E0D\u5F97\u8FDB\u5165\u542C\u8FA8\u9898" },
+  { name: "status", type: "string", required: true, note: "guided \u5F85\u5BA1 / verified \u5DF2\u901A\u8FC7 / retired \u505C\u7528" },
+  { name: "origin", type: "string", required: false, note: "manual \u4EBA\u5DE5\u5F55\u5165 / legacy \u7531\u65E7 info.parts \u53EA\u8BFB\u8F6C\u6362" },
+  { name: "source", type: "string", required: false, note: "\u4F9D\u636E\u6765\u6E90\uFF1B\u901A\u8FC7\u5BA1\u6838\u524D\u5FC5\u987B\u586B\u5199" },
+  { name: "note", type: "string", required: false, note: "\u5BA1\u6838\u5907\u6CE8\uFF0C\u4F8B\u5982\u4F8B\u5916\u8BCD\u6216\u4E0D\u5EFA\u8BAE\u62C6\u5206\u7684\u539F\u56E0" }
+]);
+var ISSUE_LABELS = Object.freeze({
+  OUT_OF_RANGE: "\u8D8A\u754C",
+  OVERLAP: "\u91CD\u53E0",
+  MISMATCH: "\u9519\u62FC",
+  GAP: "\u7F3A\u6BB5",
+  SILENT: "\u9759\u97F3",
+  ONE_TO_MANY: "\u4E00\u5BF9\u591A",
+  NO_AUDIO: "\u65E0\u5F55\u97F3",
+  NO_SOURCE: "\u7F3A\u6765\u6E90",
+  NOT_MAPPED: "\u672A\u6620\u5C04",
+  LEGACY_ONLY: "\u4EC5\u65E7\u6570\u636E"
+});
+var FATAL = /* @__PURE__ */ new Set(["OUT_OF_RANGE", "OVERLAP", "MISMATCH"]);
+var WORD_SHAPE = /^[a-z][a-z'-]{0,47}$/;
+var AUDIO_IDS = /* @__PURE__ */ new Set([
+  "k",
+  "ae",
+  "t",
+  "uh",
+  "p",
+  "m",
+  "s",
+  "b",
+  "d",
+  "f",
+  "n",
+  "l",
+  "sh",
+  "i",
+  "e",
+  "g",
+  "h",
+  "r",
+  "v",
+  "w",
+  "y",
+  "z",
+  "ch",
+  "th",
+  "ng",
+  "oo",
+  "oh",
+  "ow",
+  "oi",
+  "air",
+  "ear",
+  "er",
+  "ure",
+  "ai",
+  "ay",
+  "a",
+  "aa",
+  "u",
+  "uu",
+  "o",
+  "schwa",
+  "zh",
+  "dj",
+  "ii"
+]);
+var AUDIO_BY_PHONEME = Object.freeze({
+  k: "k",
+  \u00E6: "ae",
+  t: "t",
+  \u028C: "uh",
+  p: "p",
+  m: "m",
+  s: "s",
+  b: "b",
+  d: "d",
+  f: "f",
+  n: "n",
+  l: "l",
+  \u0283: "sh",
+  \u026A: "i",
+  e: "e"
+});
+function normalizeWord(value) {
+  return String(value ?? "").trim().toLowerCase();
+}
+function knownAudio(id) {
+  return AUDIO_IDS.has(String(id ?? "").trim());
+}
+function phonemeText(value) {
+  return String(value ?? "").trim().replace(/^\/+|\/+$/g, "").replace(/[[\]]/g, "").toLowerCase();
+}
+function parsePhonemes(value) {
+  if (Array.isArray(value)) return value.map(phonemeText).filter(Boolean);
+  if (typeof value !== "string" || !value.trim()) return [];
+  try {
+    const parsed = JSON.parse(value);
+    if (Array.isArray(parsed)) return parsed.map(phonemeText).filter(Boolean);
+  } catch {
+  }
+  return value.split("+").map(phonemeText).filter(Boolean);
+}
+function issue(code, at, field, message) {
+  return { code, label: ISSUE_LABELS[code] || code, at: Number.isInteger(at) ? at : null, field, message, fatal: FATAL.has(code) };
+}
+function validateSegments(word2, segments) {
+  const key = normalizeWord(word2);
+  const list = Array.isArray(segments) ? segments : [];
+  const fatal = [];
+  const flags = [];
+  if (!WORD_SHAPE.test(key)) {
+    fatal.push(issue("MISMATCH", null, "word", "\u8BCD\u952E\u9700\u4E3A\u5C0F\u5199\u82F1\u6587\uFF0C\u957F\u5EA6 1\u201348"));
+    return { ok: false, word: key, segments: [], fatal, flags, flagsOnly: [] };
+  }
+  const clean = [];
+  list.forEach((item, index) => {
+    const start = Number(item?.start);
+    const end = Number(item?.end);
+    const letters = String(item?.letters ?? "").trim().toLowerCase();
+    const phonemes = parsePhonemes(item?.phonemes ?? item?.phoneme);
+    const at = Number.isInteger(start) ? start : index;
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end <= start || end > key.length) {
+      fatal.push(issue("OUT_OF_RANGE", at, "end", `\u7247\u6BB5 [${start},${end}) \u8D85\u51FA ${key} \u7684\u8303\u56F4`));
+      return;
+    }
+    if (letters !== key.slice(start, end)) {
+      fatal.push(issue("MISMATCH", start, "letters", `letters\u300C${letters}\u300D\u4E0E ${key} \u7684 [${start},${end})\u300C${key.slice(start, end)}\u300D\u4E0D\u7B26`));
+      return;
+    }
+    if (!phonemes.length) {
+      fatal.push(issue("MISMATCH", start, "phoneme", "\u7F3A\u5C11\u97F3\u7D20"));
+      return;
+    }
+    const silent = phonemes[0] === "-" || !!item?.silent;
+    const audio = String(item?.audio ?? "").trim().toLowerCase();
+    const accent = String(item?.accent ?? "").trim();
+    const status = ["guided", "verified", "retired"].includes(item?.status) ? item.status : "guided";
+    const origin = item?.origin === "legacy" ? "legacy" : "manual";
+    const segment = {
+      start,
+      end,
+      letters,
+      phoneme: phonemes.join("+"),
+      phonemes,
+      audio,
+      accent,
+      silent,
+      status,
+      origin,
+      source: String(item?.source ?? "").trim().slice(0, 120),
+      note: String(item?.note ?? "").trim().slice(0, 240)
+    };
+    clean.push(segment);
+    if (silent) flags.push(issue("SILENT", start, "phoneme", `${letters} \u6807\u4E3A\u9759\u97F3\uFF0C\u4E0D\u5F97\u8FDB\u5165\u542C\u8FA8\u9898`));
+    if (phonemes.length > 1) flags.push(issue("ONE_TO_MANY", start, "phonemes", `${letters} \u5BF9\u5E94 ${phonemes.length} \u4E2A\u97F3\u7D20\uFF0C\u53EA\u80FD\u5F85\u5BA1`));
+    if (!audio) flags.push(issue("NO_AUDIO", start, "audio", `${letters} \u672A\u7ED1\u5B9A\u97F3\u7D20\u5F55\u97F3`));
+    else if (!knownAudio(audio)) flags.push(issue("NO_AUDIO", start, "audio", `\u5F55\u97F3 id\u300C${audio}\u300D\u4E0D\u5728\u53EF\u7528\u5F55\u97F3\u6E05\u5355`));
+    if (!segment.source) flags.push(issue("NO_SOURCE", start, "source", `${letters} \u7F3A\u5C11\u4F9D\u636E\u6765\u6E90`));
+  });
+  clean.sort((a, b) => a.start - b.start || a.end - b.end);
+  for (let i = 1; i < clean.length; i++) {
+    const prev = clean[i - 1];
+    const now2 = clean[i];
+    if (prev.end > now2.start) fatal.push(issue("OVERLAP", now2.start, "start", `[${prev.start},${prev.end}) \u4E0E [${now2.start},${now2.end}) \u91CD\u53E0`));
+  }
+  if (!fatal.length) {
+    let cursor = 0;
+    for (const segment of clean) {
+      if (segment.start > cursor) flags.push(issue("GAP", cursor, "start", `${key.slice(cursor, segment.start)} \u6CA1\u6709\u6620\u5C04\uFF0C\u9700\u4EBA\u5DE5\u786E\u8BA4\u6216\u4FDD\u7559\u4E3A\u4E0D\u62C6`));
+      cursor = Math.max(cursor, segment.end);
+    }
+    if (cursor < key.length) flags.push(issue("GAP", cursor, "start", `${key.slice(cursor)} \u6CA1\u6709\u6620\u5C04\uFF0C\u9700\u4EBA\u5DE5\u786E\u8BA4\u6216\u4FDD\u7559\u4E3A\u4E0D\u62C6`));
+  }
+  const positioned = clean.map((segment, index) => ({ ...segment, position: index }));
+  return { ok: !fatal.length, word: key, segments: positioned, fatal, flags, flagsOnly: flags };
+}
+function verifyGate(word2, segments) {
+  const checked = validateSegments(word2, segments);
+  const blocked = checked.fatal.slice();
+  if (!checked.segments.length) blocked.push(issue("NOT_MAPPED", null, "start", "\u6CA1\u6709\u4EFB\u4F55\u7247\u6BB5\uFF0C\u4E0D\u80FD\u901A\u8FC7"));
+  for (const segment of checked.segments) {
+    if (!segment.source || segment.source.startsWith("legacy:")) blocked.push(issue("NO_SOURCE", segment.start, "source", `${segment.letters} \u7F3A\u5C11\u4F9D\u636E\u6765\u6E90`));
+    if (segment.silent) continue;
+    if (segment.phonemes.length !== 1) blocked.push(issue("ONE_TO_MANY", segment.start, "phonemes", `${segment.letters} \u5BF9\u5E94\u591A\u4E2A\u97F3\u7D20\uFF0C\u4E0D\u80FD\u76F4\u63A5\u901A\u8FC7`));
+    if (!knownAudio(segment.audio)) blocked.push(issue("NO_AUDIO", segment.start, "audio", `${segment.letters} \u7F3A\u5C11\u53EF\u7528\u97F3\u7D20\u5F55\u97F3`));
+    if (!segment.accent) blocked.push(issue("NO_SOURCE", segment.start, "accent", `${segment.letters} \u7F3A\u5C11\u53E3\u97F3\u6807\u8BB0`));
+  }
+  if (checked.flags.some((x) => x.code === "GAP")) blocked.push(issue("GAP", null, "start", "\u8FD8\u6709\u5B57\u6BCD\u6CA1\u6709\u6620\u5C04"));
+  return { ok: !blocked.length, blocked };
+}
+function legacySegments(word2, parts) {
+  const key = normalizeWord(word2);
+  if (!Array.isArray(parts) || !parts.length) return { segments: [], issues: [] };
+  let cursor = 0;
+  const raw = [];
+  for (const part of parts.slice(0, 24)) {
+    if (!Array.isArray(part)) continue;
+    const letters = String(part[0] ?? "").trim().toLowerCase();
+    const phoneme = String(part[1] ?? "").trim();
+    if (!letters) continue;
+    raw.push({
+      start: cursor,
+      end: cursor + letters.length,
+      letters,
+      phoneme,
+      phonemes: phoneme.split("+").map(phonemeText).filter(Boolean),
+      audio: AUDIO_BY_PHONEME[phonemeText(phoneme)] || "",
+      accent: "",
+      silent: phonemeText(phoneme) === "-",
+      status: "guided",
+      origin: "legacy",
+      source: "legacy:info.parts",
+      note: ""
+    });
+    cursor += letters.length;
+  }
+  const checked = validateSegments(key, raw);
+  const issues = [...checked.fatal, ...checked.flags];
+  if (cursor !== key.length) issues.push(issue("MISMATCH", cursor, "letters", `\u65E7 parts \u62FC\u51FA ${key.slice(0, cursor)}\uFF0C\u4E0E ${key} \u4E0D\u5B8C\u6574\u76F8\u7B26`));
+  return { segments: checked.segments, issues, fatal: checked.fatal };
+}
+function rowSegment(row) {
+  const phonemes = parsePhonemes(row.phonemes?.length ? row.phonemes : row.phoneme);
+  return {
+    start: Number(row.start),
+    end: Number(row.end),
+    letters: String(row.letters || ""),
+    phoneme: String(row.phoneme || "").trim() || phonemes.join("+"),
+    phonemes,
+    position: Number(row.position) || 0,
+    audio: String(row.audio || "").trim(),
+    accent: String(row.accent || "").trim(),
+    silent: !!row.silent,
+    status: String(row.status || "guided"),
+    origin: row.origin === "legacy" ? "legacy" : "manual",
+    source: String(row.source || ""),
+    note: String(row.note || ""),
+    audioReady: knownAudio(row.audio)
+  };
+}
+function learnerMap(rows = []) {
+  const byWord = /* @__PURE__ */ new Map();
+  for (const row of rows) {
+    const segment = rowSegment(row);
+    if (segment.status !== "verified" || segment.silent || segment.phonemes.length !== 1) continue;
+    const word2 = normalizeWord(row.word);
+    if (!byWord.has(word2)) byWord.set(word2, []);
+    if (!byWord.get(word2).some((x) => x.start === segment.start && x.end === segment.end))
+      byWord.get(word2).push(segment);
+  }
+  const out = /* @__PURE__ */ new Map();
+  for (const [word2, segments] of byWord) {
+    segments.sort((a, b) => a.start - b.start);
+    if (segments.length) out.set(word2, segments.map((x, i) => ({ ...x, position: i })));
+  }
+  return out;
+}
+function learnerMapPayload(rows = []) {
+  const out = {};
+  for (const [word2, segments] of learnerMap(rows)) out[word2] = segments;
+  return out;
+}
+function auditRows(entries = []) {
+  const rows = [];
+  const missing = [];
+  for (const entry of entries) {
+    const word2 = normalizeWord(entry.word);
+    const mapping = (entry.rows || []).map(rowSegment);
+    const legacy = entry.legacy?.segments || [];
+    const legacyIssues = entry.legacy?.issues || [];
+    const segments = mapping.length ? mapping : legacy;
+    const origin = mapping.length ? "mapping" : legacy.length ? "legacy" : "none";
+    const verified = mapping.length > 0 && mapping.every((x) => x.status === "verified");
+    const issues = mapping.length ? [] : legacyIssues;
+    if (mapping.length) {
+      const checked = validateSegments(word2, mapping);
+      issues.push(...checked.fatal, ...checked.flags);
+    }
+    const audioMissing = segments.filter((x) => !knownAudio(x.audio)).map((x) => x.letters);
+    const sourceMissing = segments.filter((x) => !x.source || String(x.source).startsWith("legacy:")).map((x) => x.letters);
+    if (!segments.length) missing.push({ word: word2, code: "NOT_MAPPED", detail: "\u6CA1\u6709\u5B57\u6BCD\u7247\u6BB5\u6620\u5C04" });
+    else if (origin === "legacy") missing.push({ word: word2, code: "LEGACY_ONLY", detail: "\u53EA\u6709\u65E7 info.parts\uFF0C\u5C1A\u672A\u5BA1\u6838\u5165\u5E93" });
+    else if (!verified) missing.push({ word: word2, code: "NOT_MAPPED", detail: "\u5B58\u5728\u4F46\u5C1A\u672A\u901A\u8FC7\u5BA1\u6838" });
+    if (audioMissing.length) missing.push({ word: word2, code: "NO_AUDIO", detail: audioMissing.join("\u3001") + " \u7F3A\u5C11\u97F3\u7D20\u5F55\u97F3" });
+    if (segments.some((x) => x.silent)) missing.push({ word: word2, code: "SILENT", detail: "\u542B\u9759\u97F3\u7247\u6BB5\uFF0C\u9700\u4EBA\u5DE5\u786E\u8BA4" });
+    if (segments.some((x) => x.phonemes.length > 1)) missing.push({ word: word2, code: "ONE_TO_MANY", detail: "\u5B58\u5728\u4E00\u5BF9\u591A\u7247\u6BB5" });
+    if (issues.some((x) => x.code === "GAP")) missing.push({ word: word2, code: "GAP", detail: "\u5B58\u5728\u672A\u8986\u76D6\u5B57\u6BCD" });
+    rows.push({
+      word: word2,
+      origin,
+      status: verified ? "verified" : segments.length ? "guided" : "missing",
+      verified,
+      segments,
+      issues,
+      audioMissing,
+      sourceMissing
+    });
+  }
+  const counts = {};
+  for (const item of missing) counts[item.code] = Number(counts[item.code] || 0) + 1;
+  return { rows, missing, counts };
+}
+
 // backend/math/answer.js
 function basicNorm(value) {
   return String(value ?? "").replace(/^ +| +$/g, "").replace(/[A-Z]/g, (c) => c.toLowerCase());
@@ -5726,6 +6046,12 @@ var app_default = {
     const reply = (obj, status = 200) => Response.json(obj, { status, headers });
     const db = env.DB, stmt = (sql, ...args) => args.length ? db.prepare(sql).bind(...args) : db.prepare(sql);
     const first3 = (...args) => stmt(...args).first(), all = async (...args) => (await stmt(...args).all()).results;
+    const hasPhonics = async () => !!await first3("SELECT 1 FROM sqlite_master WHERE type='table' AND name='phonics_segments'");
+    const phonicsRowsFor = async (words) => {
+      const keys = [...new Set((words || []).map(normalizeWord).filter(Boolean))].slice(0, 200);
+      if (!keys.length) return [];
+      return all("SELECT * FROM phonics_segments WHERE word IN(SELECT value FROM json_each(?)) ORDER BY word,start", JSON.stringify(keys));
+    };
     try {
       if (origin && origin !== url.origin) {
         check((env.ORIGIN || "").split(",").map((s) => s.trim()).includes(origin), "\u6765\u6E90\u672A\u6388\u6743", 403);
@@ -6051,9 +6377,15 @@ var app_default = {
         const wordMap = new Map(words.map((w) => [w.id, w]));
         const phraseMap = new Map(phrases.map((p) => [p.id, p]));
         const entries = /* @__PURE__ */ new Map();
+        let phonicsMap = {};
+        if (words.length && await hasPhonics()) {
+          const segments = await all("SELECT * FROM phonics_segments WHERE status='verified' AND word IN(SELECT value FROM json_each(?)) ORDER BY word,start", JSON.stringify([...new Set(words.map((w) => normalizeWord(w.word)))]));
+          phonicsMap = learnerMapPayload(segments);
+        }
         for (const w of words) {
           const info = json3(w.info, {});
-          entries.set("word:" + w.id, { entryType: "word", id: w.id, word: w.word, meaning: w.meaning, example: w.example, info, seen: !!w.seen, met: w.met, last: w.last, mastery: Number(w.mastery) || 0, level: w.level, rev: w.rev, tries: w.tries });
+          const mapped = phonicsMap[normalizeWord(w.word)];
+          entries.set("word:" + w.id, { entryType: "word", id: w.id, word: w.word, meaning: w.meaning, example: w.example, info, seen: !!w.seen, met: w.met, last: w.last, mastery: Number(w.mastery) || 0, level: w.level, rev: w.rev, tries: w.tries, ...mapped && mapped.length ? { phonics: { segments: mapped, status: "verified" } } : {} });
         }
         for (const p of phrases) {
           entries.set("phrase:" + p.id, { entryType: "phrase", id: p.id, word: p.text, meaning: p.meaning, example: p.example, info: json3(p.info, {}), seen: !!p.seen, met: p.met, last: p.last, mastery: Number(p.mastery) || 0, level: 0, rev: p.rev, tries: 0 });
@@ -6265,6 +6597,96 @@ var app_default = {
         await db.batch(list.map((item) => stmt(`INSERT INTO lesson_knowledge(kind,key,label,status,source,metadata) VALUES(?,?,?,?,?,?) ON CONFLICT(kind,key) DO UPDATE SET label=excluded.label,status=excluded.status,source=excluded.source,metadata=excluded.metadata,updated=CURRENT_TIMESTAMP`, item.kind, item.key, item.label, item.status, String(item.source || "manual").slice(0, 40), JSON.stringify(item.metadata && typeof item.metadata === "object" ? item.metadata : {}))));
         return reply({ ok: true, rows: await all("SELECT * FROM lesson_knowledge WHERE key IN(SELECT value FROM json_each(?))", JSON.stringify(list.map((x) => x.key))) });
       }
+      if (path === "lesson/phonics/audit" && !post) {
+        const ready = await hasPhonics();
+        if (!ready) return reply({ migrated: false, dictionary: PHONICS_FIELDS, rows: [], missing: [], counts: {} });
+        const q = (param("q") || "").trim().toLowerCase(), status = param("status") || "", type2 = param("type") || "word";
+        const stored = await all("SELECT * FROM phonics_segments ORDER BY word,start");
+        const byWord = /* @__PURE__ */ new Map();
+        for (const row of stored) {
+          const key = normalizeWord(row.word);
+          if (!byWord.has(key)) byWord.set(key, []);
+          byWord.get(key).push(row);
+        }
+        const sourceRows = await all("SELECT v.word,l.info FROM vocabulary v LEFT JOIN lesson_notes l USING(id) ORDER BY (l.info IS NULL) DESC,v.rowid LIMIT 200");
+        const entries = sourceRows.map((w) => {
+          const key = normalizeWord(w.word);
+          const info = json3(w.info, {});
+          return { word: key, rows: byWord.get(key) || [], legacy: legacySegments(key, info.parts) };
+        });
+        const audit = auditRows(entries);
+        let rows = audit.rows.map((row) => ({ ...row, mapped: !!(byWord.get(row.word) || []).length }));
+        if (type2 === "pattern") {
+          const patterns = await first3("SELECT 1 FROM sqlite_master WHERE type='table' AND name='phonics_patterns'");
+          const list = patterns ? await all("SELECT * FROM phonics_patterns ORDER BY pattern,phoneme LIMIT 200") : [];
+          rows = list.map((p) => ({ word: p.pattern, origin: "pattern", status: p.status, verified: p.status === "verified", mapped: true, segments: [], issues: [], audioMissing: knownAudio(p.audio) ? [] : [p.phoneme], sourceMissing: p.source ? [] : [p.phoneme], pattern: { phoneme: p.phoneme, label: p.label, examples: json3(p.examples, []), mouth: p.mouth, audio: p.audio } }));
+        }
+        if (q) rows = rows.filter((x) => String(x.word).toLowerCase().includes(q));
+        if (status) rows = rows.filter((x) => x.status === status);
+        const missing = audit.missing.filter((x) => !q || x.word.includes(q));
+        const counts = {};
+        for (const x of missing) counts[x.code] = Number(counts[x.code] || 0) + 1;
+        return reply({ migrated: true, dictionary: PHONICS_FIELDS, rows, missing, counts, types: ["word", "pattern"], statuses: ["guided", "verified", "retired"] });
+      }
+      if (path === "lesson/phonics/audit" && post && !isAI) {
+        check(await hasPhonics(), "\u8BF7\u5148\u6267\u884C upgrade-11.2-phonics.sql \u5EFA\u7ACB\u62FC\u8BFB\u6620\u5C04\u8868", 409, "PHONICS_MIGRATION");
+        const list = Array.isArray(data.rows) ? data.rows : [data];
+        check(list.length >= 1 && list.length <= 50, "\u62FC\u8BFB\u6620\u5C04\u6570\u91CF\u65E0\u6548");
+        const touched = [];
+        const ops = [];
+        for (const item of list) {
+          const word2 = normalizeWord(item && item.word);
+          check(/^[a-z][a-z'-]{0,47}$/.test(word2) && Array.isArray(item.segments) && item.segments.length >= 1 && item.segments.length <= 13, "\u62FC\u8BFB\u6620\u5C04\u683C\u5F0F\u6709\u8BEF");
+          const checked = validateSegments(word2, item.segments);
+          if (!checked.ok) {
+            const bad = checked.fatal[0];
+            throw { status: 400, msg: bad.message, code: "PHONICS_" + bad.code, field: bad.field, at: Number.isInteger(bad.at) ? bad.at : void 0 };
+          }
+          const verify = item.verify === true || item.segments.some((s) => s && s.status === "verified");
+          if (verify) {
+            const gate2 = verifyGate(word2, checked.segments);
+            if (!gate2.ok) {
+              const bad = gate2.blocked[0];
+              throw { status: 400, msg: bad.message, code: "PHONICS_" + bad.code, field: bad.field, at: Number.isInteger(bad.at) ? bad.at : void 0 };
+            }
+          }
+          const existing = await all("SELECT status FROM phonics_segments WHERE word=?", word2);
+          const wasVerified = existing.some((x) => x.status === "verified");
+          const status = verify ? "verified" : wasVerified ? "guided" : "guided";
+          ops.push(stmt("DELETE FROM phonics_segments WHERE word=?", word2));
+          for (const s of checked.segments) {
+            ops.push(stmt(
+              `INSERT INTO phonics_segments(word,start,end,letters,phoneme,phonemes,position,audio,accent,silent,status,origin,source,note) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+              word2,
+              s.start,
+              s.end,
+              s.letters,
+              s.phoneme,
+              JSON.stringify(s.phonemes),
+              s.position,
+              s.audio,
+              s.accent,
+              s.silent ? 1 : 0,
+              status,
+              "manual",
+              s.source,
+              s.note
+            ));
+          }
+          touched.push({ word: word2, status });
+        }
+        await db.batch(ops);
+        const rows = await all("SELECT * FROM phonics_segments WHERE word IN(SELECT value FROM json_each(?)) ORDER BY word,start", JSON.stringify(touched.map((x) => x.word)));
+        return reply({ ok: true, rows: rows.map((x) => ({ ...x, phonemes: json3(x.phonemes, []), audioReady: knownAudio(x.audio) })), touched });
+      }
+      if (path === "lesson/phonics/map" && !post) {
+        const ready = await hasPhonics();
+        if (!ready) return reply({ migrated: false, rows: {} });
+        const keys = (param("words") || "").split(",").map(normalizeWord).filter(Boolean).slice(0, 24);
+        const stored = await phonicsRowsFor(keys);
+        const verified = stored.filter((x) => x.status === "verified");
+        return reply({ migrated: true, rows: learnerMapPayload(verified) });
+      }
       if (path === "lesson/course" && !post) {
         const size = Math.max(1, Math.min(100, Number(param("size") || 24) || 24));
         const rows = await all("SELECT id,word,meaning,seen,mastery FROM word_book ORDER BY CASE WHEN seen THEN 1 ELSE 0 END,seq LIMIT ?", size);
@@ -6331,6 +6753,15 @@ var app_default = {
         const selectedIds = [...new Set(plan.items.map((item) => item.id))];
         const wordRows = selectedIds.length ? await all("SELECT * FROM word_book WHERE id IN(SELECT value FROM json_each(?))", JSON.stringify(selectedIds)) : [];
         const rowMap = new Map(wordRows.map((w) => [w.id, { ...w, state: json3(w.state, {}), info: json3(w.info, {}) }]));
+        if (wordRows.length && await hasPhonics()) {
+          const keys = [...new Set(wordRows.map((w) => normalizeWord(w.word)))];
+          const segments = await all("SELECT * FROM phonics_segments WHERE status='verified' AND word IN(SELECT value FROM json_each(?)) ORDER BY word,start", JSON.stringify(keys));
+          const map = learnerMapPayload(segments);
+          for (const w of rowMap.values()) {
+            const list = map[normalizeWord(w.word)];
+            if (list && list.length) w.phonics = { segments: list, status: "verified" };
+          }
+        }
         const contexts = selectedIds.length ? await all(`SELECT id,word_id,sentence,kind,translation,options,answer_key FROM word_contexts WHERE status='verified' AND word_id IN(SELECT value FROM json_each(?)) ORDER BY last_used,created,id`, JSON.stringify(selectedIds)) : [];
         for (const c of contexts) {
           const w = rowMap.get(c.word_id);
@@ -6962,9 +7393,20 @@ var app_default = {
             q.mathMs += r.ms;
           }
         }
+        let cursor = 0;
+        const startAt = {};
+        for (const g of grades2) {
+          startAt[g.i] = cursor;
+          cursor += Math.max(0, Number(clock.find((c) => c.i === g.i)?.seconds) || 0);
+        }
         return reply({
           exam: { id: a.id, p: a.p, s: a.s, v: a.v, seconds: a.seconds, created: a.created },
-          questions: grades2.map((g) => ({ i: g.i, seconds: clock.find((c) => c.i === g.i)?.seconds ?? null, status: g.c, earned: g.earned, flagged: !!g.flag, firstAnswer: null, revisions: 0, ...by[g.i] || { acts: 0, edits: 0, flags: 0, jumps: 0, scratch: 0, scratchMs: 0, math: 0, mathMs: 0, first: null, last: null } })).sort((a2, b) => a2.i - b.i),
+          questions: grades2.map((g) => {
+            const q = by[g.i] || { acts: 0, edits: 0, flags: 0, jumps: 0, scratch: 0, scratchMs: 0, math: 0, mathMs: 0, first: null, last: null };
+            const at = q.firstAnswer == null ? null : q.firstAnswer;
+            const firstAnswer = at == null ? null : Math.max(0, at - (startAt[g.i] || 0));
+            return { i: g.i, seconds: clock.find((c) => c.i === g.i)?.seconds ?? null, status: g.c, earned: g.earned, flagged: !!g.flag, revisions: 0, ...q, firstAnswer, firstAnswerAt: at };
+          }).sort((a2, b) => a2.i - b.i),
           events: rows.slice(0, 800)
         });
       }
@@ -7014,7 +7456,7 @@ var app_default = {
       return reply({ error: "\u63A5\u53E3\u4E0D\u5B58\u5728" }, 404);
     } catch (e) {
       if (!e.status || e.status >= 500) console.error("API_ERROR", e?.message || e, e?.stack || "");
-      return reply({ error: e.msg || "\u670D\u52A1\u6682\u4E0D\u53EF\u7528\uFF0C\u8BF7\u91CD\u8BD5", ...e.code ? { code: e.code } : {} }, e.status || 500);
+      return reply({ error: e.msg || "\u670D\u52A1\u6682\u4E0D\u53EF\u7528\uFF0C\u8BF7\u91CD\u8BD5", ...e.code ? { code: e.code } : {}, ...e.field ? { field: e.field } : {}, ...Number.isInteger(e.at) ? { at: e.at } : {} }, e.status || 500);
     }
   }
 };

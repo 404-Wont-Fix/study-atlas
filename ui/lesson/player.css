@@ -2416,3 +2416,76 @@ html.calm .lx .lx-confetti {
     display: none;
   }
 }
+
+/* E01 P20：音素→字母片段与答后对照 */
+.lx .lx-phoneme {
+  margin: 0;
+  text-align: center;
+  font:
+    700 40px/1.1 "PT Serif",
+    Georgia,
+    serif;
+  color: var(--lx-ink);
+  letter-spacing: 0.02em;
+}
+.lx .lx-seg-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.lx .lx-seg-pick {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  min-width: 64px;
+  padding: 8px 14px;
+  border-radius: 14px;
+}
+.lx .lx-seg-pick b {
+  font:
+    700 22px/1 "PT Serif",
+    Georgia,
+    serif;
+}
+.lx .lx-seg-pick small {
+  font-size: 12px;
+  color: var(--lx-ink-soft);
+}
+.lx .lx-phonics-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--lx-ink-soft);
+}
+.lx .lx-phonics-contrast {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--lx-olive) 10%, var(--lx-paper-in));
+  box-shadow: 0 2px 0 color-mix(in oklab, var(--lx-olive-dark) 32%, transparent);
+}
+.lx .lx-phonics-contrast small {
+  font-size: 12px;
+  color: var(--lx-ink-soft);
+}
+.lx .lx-phonics-contrast .lx-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.lx .lx-phonics-contrast .lx-pair span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lx .lx-phonics-contrast .lx-pair i {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--lx-ink-soft);
+}

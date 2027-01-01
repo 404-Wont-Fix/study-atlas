@@ -1,3 +1,16 @@
+export type PhonicSegment = {
+  start: number;
+  end: number;
+  letters: string;
+  phoneme: string;
+  phonemes?: string[];
+  position: number;
+  audio: string;
+  accent: string;
+  silent?: boolean;
+  status: string;
+  audioReady?: boolean;
+};
 export type Word = {
   id: string;
   word: string;
@@ -15,6 +28,7 @@ export type Word = {
     answer_key?: string;
   };
   info?: { parts?: string[][] };
+  phonics?: { segments: PhonicSegment[]; status: string };
 };
 
 export function optionPool(
@@ -79,6 +93,7 @@ export type Mode =
   | "dictation"
   | "context"
   | "sound"
+  | "phoneme"
   | "match"
   | "story";
 export type Draft = {
@@ -98,6 +113,7 @@ export type Step = {
   mode: Mode;
   id: string;
   retry?: boolean;
+  part?: number;
   story?: Story;
   line?: number;
   group?: string[];
@@ -127,6 +143,7 @@ export const kinds = {
   dictation: "听写",
   context: "句中词义",
   sound: "自然拼读",
+  phoneme: "自然拼读",
   match: "听音选词",
   story: "互动故事",
 };
@@ -144,6 +161,7 @@ export const labels: Record<Mode, string> = {
   dictation: "听写",
   context: "句中词义",
   sound: "自然拼读",
+  phoneme: "音素找字母",
   match: "听音配对",
   story: "互动故事",
 };
@@ -161,6 +179,7 @@ export const titles: Record<Mode, string> = {
   dictation: "写出听到的单词",
   context: "理解句中的词",
   sound: "这个字母发什么音？",
+  phoneme: "哪组字母发这个音？",
   match: "先听左边，再选中文",
   story: "互动故事",
 };
@@ -175,6 +194,20 @@ const modes: Record<string, Mode> = {
   context: "context",
   phonics: "sound",
 };
+export function phonicTarget(w: Word): number | undefined {
+  const list = w.phonics?.segments;
+  if (!list?.length) return undefined;
+  const usable: number[] = [];
+  list.forEach((segment, i) => {
+    if (segment.silent) return;
+    if ((segment.phonemes?.length ?? 1) !== 1) return;
+    if (!segment.audioReady) return;
+    usable.push(i);
+  });
+  if (!usable.length) return undefined;
+  const turn = Math.abs(Number(w.tries) || 0) + Math.abs(Number(w.seen) || 0);
+  return usable[turn % usable.length];
+}
 export function shuffle<T>(values: T[]) {
   const a = [...values];
   for (let i = a.length - 1; i > 0; i--) {
@@ -218,10 +251,16 @@ export function course(p: Plan, art: Record<string, unknown>) {
       fresh.push(id);
       steps.push({ id, mode: "learn" });
     } else {
+      const target = phonicTarget(row);
       let mode = modes[ability] || "meaning";
       if (mode === "context" && !row.verifiedContext) mode = "meaning";
-      if (mode === "sound" && !row.info?.parts?.[0]?.[1]) mode = "gap";
-      steps.push({ id, mode });
+      // 未审核、静音、一对多或缺音素录音时降级为整词练习，不猜映射。
+      if (mode === "sound" && target === undefined) mode = "gap";
+      steps.push(
+        (mode === "sound" || mode === "phoneme") && target !== undefined
+          ? { id, mode, part: target }
+          : { id, mode },
+      );
     }
   }
   for (const id of fresh) {
@@ -232,6 +271,16 @@ export function course(p: Plan, art: Record<string, unknown>) {
     if (pictured) steps.push({ id, mode: "picture" });
   }
   for (const id of fresh) steps.push({ id, mode: "listen" });
+  // P20：只对已审核映射出拼读题，先词→音素，再音素→字母片段。
+  for (const id of fresh) {
+    const w = words.find((x) => x.id === id)!;
+    const target = phonicTarget(w);
+    if (target === undefined) continue;
+    if (!steps.some((s) => s.id === id && s.mode === "sound"))
+      steps.push({ id, mode: "sound", part: target });
+    if (!steps.some((s) => s.id === id && s.mode === "phoneme"))
+      steps.push({ id, mode: "phoneme", part: target });
+  }
   // Transfer a shared initial sound only between words already in this batch.
   const initial = (w: Word) =>
     w.info?.parts?.[0] ??
@@ -322,8 +371,9 @@ export function record(
     rev: w.rev,
     kind,
     contextId: s.mode === "context" ? w.verifiedContext?.id : undefined,
-    part: s.mode === "sound" ? 0 : undefined,
-    input: (s.mode === "sound"
+    part:
+      s.mode === "sound" || s.mode === "phoneme" ? (s.part ?? 0) : undefined,
+    input: (s.mode === "sound" || s.mode === "phoneme"
       ? actual
       : ok
         ? w.word
