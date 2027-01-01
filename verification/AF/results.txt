@@ -1,0 +1,38 @@
+PASS scripts/build-api.mjs
+PASS --check api/_worker.js
+PASS tests/ai-providers.mjs
+PASS tests/ai-service.mjs
+PASS tests/ai.mjs
+PASS tests/catalog-contract.mjs
+PASS tests/compile-plan.mjs
+PASS tests/contracts.mjs
+PASS tests/course-planner.mjs
+PASS tests/entry-consistency.mjs
+PASS tests/folio.mjs
+PASS tests/fsrs-intervals.mjs
+PASS tests/independent-judgment.mjs
+PASS tests/learning.mjs
+PASS tests/legacy-migration.mjs
+PASS tests/math-grading.mjs
+PASS tests/math-normalize.mjs
+PASS tests/native-lesson.mjs
+PASS tests/phase3-migration.mjs
+PASS tests/phonics-audio.mjs
+PASS tests/phonics-contract.mjs
+PASS tests/phonics-mapping.mjs
+PASS tests/plan-scheduler.mjs
+PASS tests/plan-targets.mjs
+PASS tests/recovery.mjs
+PASS tests/scale-learning.mjs
+PASS tests/scene-planner.mjs
+PASS tests/simulate-30-days.mjs
+PASS tests/simulate-90-days.mjs
+PASS tests/smart-learning.mjs
+PASS tests/solo-reasons.mjs
+PASS tests/story.mjs
+PASS tests/studio.mjs
+PASS tests/tutor7.mjs
+Real host and isolated worker passed
+Native lesson mobile flow passed
+Sound lab passed
+Lesson layout and interactions passed

@@ -163,6 +163,8 @@ function eventFor(part, input) {
   return record({ mode: 'sound', id: catItem.id, part }, catWord, input, true, false, 2000, plan.date)
 }
 const graded = await call('folio', { batch, round: batch, events: [eventFor(1, 'æ')], route: 'plan' })
+assert.ok((await call("lesson/sounds?q=k")).rows.some(x=>x.word==="cat"&&x.segments[0].phoneme==="k"))
+assert.ok(Array.isArray((await call("lesson/course")).steps))
 assert.ok(graded.ok)
 const good = db.prepare("SELECT ok,solo,ability FROM word_events WHERE entry_id=?").get(catItem.id)
 assert.equal(good.ok, 1, '第二段 /æ/ 判对')

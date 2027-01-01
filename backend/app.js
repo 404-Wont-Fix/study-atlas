@@ -1,3 +1,5 @@
+import {speechRoute} from './ai/speech.js'
+import {scopeOf,evidence} from './learning/scope.js'
 // Study Atlas · Cloudflare Pages Functions (advanced mode)
 import {emit,emitExamPace,emitStudyAbilities,emitExamSummary,emitExamActions,emitAI,emitGame,overview,remoteUsage} from './learning/analytics.js'
 import {processLearningBatch} from './learning/engine.js'
@@ -90,7 +92,7 @@ export default {
     let data;
     if(post){
       check(req.headers.get('content-type')?.startsWith('application/json'));
-      const max=isAI&&path==='publish'?524288:path==='attempt'?2097152:131072;check(Number(req.headers.get('content-length')??0)<=max,'请求体过大',413);
+      const max=!isAI&&path==='speech/play'?10032768:isAI&&path==='publish'?524288:path==='attempt'?2097152:131072;check(Number(req.headers.get('content-length')??0)<=max,'请求体过大',413);
       const bytes=await req.arrayBuffer();check(bytes.byteLength<=max,'请求体过大',413);try {data=JSON.parse(new TextDecoder().decode(bytes))}catch{check(false)}
       check(data && typeof data==='object');
     }
@@ -116,6 +118,7 @@ export default {
       await db.batch(list.map(item=>stmt('INSERT INTO lesson_svg(asset,svg,rev) VALUES(?,?,1) ON CONFLICT(asset) DO UPDATE SET svg=excluded.svg,rev=lesson_svg.rev+1',item.asset,item.svg)))
       return reply({ok:true,assets:await all('SELECT asset,rev FROM lesson_svg WHERE asset IN(SELECT value FROM json_each(?))',JSON.stringify(list.map(x=>x.asset)))})
     }
+    if(!isAI&&['speech/config','speech/play'].includes(path))return speechRoute(db,env,path,post,data,reply)
     if(path==='ai-service/status'&&!post)return reply(await getAIStatus({db,env}))
     if(path==='ai-service/config'&&!post){      return reply({config:await loadAIConfig(db),scope:'app'})
     }
@@ -134,6 +137,19 @@ export default {
       try{
         const started=Date.now();
         let taskInput=data.input;
+        if(['story','scene'].includes(data.task)){
+          const requested=Array.isArray(data.input?.words)?data.input.words.slice(0,10):[]
+          const terms=[...new Set(requested.map(x=>String(x?.word||'').toLowerCase()))]
+          const rows=await all('SELECT word,meaning,seen FROM word_book WHERE lower(word) IN(SELECT value FROM json_each(?))',JSON.stringify(terms))
+          const rules=await first("SELECT 1 FROM sqlite_master WHERE name='lesson_knowledge'")?await all("SELECT kind,key,status FROM lesson_knowledge"):[]
+          const scope=scopeOf(rules,rows.filter(x=>x.seen).map(x=>x.word),terms)
+          const words=terms.flatMap(word=>{
+            const row=rows.find(x=>x.word.toLowerCase()===word)
+            return !row||scope.deny.includes('word:'+word)?[]:[{word,history:!!row.seen,zh:row.meaning.slice(0,80),miss:requested.some(x=>x?.word===word&&x.miss)}]
+          })
+          if(!words.length)return reply({result:null,reason:'没有允许使用的词'})
+          taskInput={...data.input,strict:true,words,structures:scope.test.filter(x=>/^(grammar|phrase):/.test(x)).slice(0,12),blocked:scope.deny.filter(x=>x.startsWith('word:')).map(x=>x.slice(5))}
+        }
         if(data.task==='story'){
           const {templates,plugins}=await activeLessonCatalog()
           if(!templates.some(x=>x.id==='story-node')||!['talk','tiles'].every(id=>plugins.some(x=>x.id===id)))
@@ -145,7 +161,7 @@ export default {
           const plugins=catalog.plugins.filter(x=>supports('plugins',x.id))
           const templates=catalog.templates.filter(x=>supports('templates',x.id)).map(x=>({...x,plugins:x.plugins.filter(id=>plugins.some(p=>p.id===id))})).filter(x=>x.plugins.length)
           if(!templates.length)return reply({result:null,reason:'无可用练习模板'})
-          const requestedWords=Array.isArray(data.input?.words)?data.input.words.slice(0,20):[];
+          const requestedWords=taskInput.words;
           const requestedAssets=Array.isArray(data.input?.assets)?data.input.assets.slice(0,64):[];
           const words=requestedWords.length?await all('SELECT word,meaning FROM word_book WHERE lower(word) IN(SELECT lower(value->>\'word\') FROM json_each(?))',JSON.stringify(requestedWords)):[];
           const ids=requestedAssets.map(x=>typeof x==='string'?x:x?.asset)
@@ -590,6 +606,17 @@ export default {
       const rows=await all('SELECT * FROM phonics_segments WHERE word IN(SELECT value FROM json_each(?)) ORDER BY word,start',JSON.stringify(touched.map(x=>x.word)))
       return reply({ok:true,rows:rows.map(x=>({...x,phonemes:json(x.phonemes,[]),audioReady:knownAudio(x.audio)})),touched})
     }
+    if(path==='lesson/sounds'&&!post&&!isAI){
+      if(!await hasPhonics())return reply({rows:[],migrated:false})
+      const offset=Math.max(0,Math.min(1000000,parseInt(param('offset'))||0))
+      const term=String(param('q')||'').trim().toLowerCase().slice(0,48)
+      const rows=await all(`SELECT DISTINCT v.id,v.word,v.meaning,v.mastery FROM word_book v JOIN phonics_segments p ON p.word=lower(v.word)
+        WHERE v.seen>0 AND p.status='verified' AND p.silent=0 AND (instr(lower(v.word),?) OR instr(p.letters,?) OR p.phoneme=?)
+        ORDER BY v.mastery, v.word,v.id LIMIT 25 OFFSET ?`,term,term,term,offset)
+      const list=rows.slice(0,24)
+      const map=learnerMapPayload((await phonicsRowsFor(list.map(x=>normalizeWord(x.word)))).filter(x=>x.status==='verified'))
+      return reply({migrated:true,more:rows.length>24,rows:list.map(w=>({...w,segments:map[normalizeWord(w.word)]||[]}))})
+    }
     if(path==='lesson/phonics/map'&&!post){
       const ready=await hasPhonics()
       if(!ready)return reply({migrated:false,rows:{}})
@@ -601,7 +628,7 @@ export default {
     if(path==='lesson/course'&&!post){
       const size=Math.max(1,Math.min(100,Number(param('size')||24)||24))
       const rows=await all('SELECT id,word,meaning,seen,mastery FROM word_book ORDER BY CASE WHEN seen THEN 1 ELSE 0 END,seq LIMIT ?',size)
-      const recent=await all('SELECT entry_id,ok,retry FROM word_events WHERE entry_type=\'word\' ORDER BY seq DESC LIMIT 100')
+      const recent=await all('SELECT e.entry_id,e.ok,d.retry,v.word FROM word_events e LEFT JOIN event_evidence d USING(event_key) JOIN word_book v ON v.id=e.entry_id WHERE entry_type=\'word\' ORDER BY e.seq DESC LIMIT 100')
       const knowledge=await first("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lesson_knowledge'")
       const verified=knowledge?await all("SELECT key FROM lesson_knowledge WHERE kind='word' AND status='verified'"):[]
       const verifiedWords=new Set(verified.map(x=>String(x.key).toLowerCase()))
@@ -632,12 +659,15 @@ export default {
       const done=Number(todayNew?.n)||0
       const target=Math.max(0,Math.min(100,Number(settings.dailyNew)||0))
       const freshLimit=Math.max(0,target-done)
-      const fresh=freshLimit?await all("SELECT v.id,v.word,v.meaning,coalesce(m.mastery,0) mastery FROM word_book v LEFT JOIN word_meta m ON m.word_id=v.id WHERE NOT v.seen ORDER BY v.added DESC,v.seq LIMIT ?",freshLimit):[]
+      const knowledgeReady=await first("SELECT 1 FROM sqlite_master WHERE name='lesson_knowledge'")
+      const rules=knowledgeReady?await all("SELECT kind,key,status FROM lesson_knowledge"):[]
+      const retired=JSON.stringify(rules.filter(x=>x.kind==='word'&&x.status==='retired').map(x=>x.key.toLowerCase()))
+      const fresh=freshLimit?await all("SELECT v.id,v.word,v.meaning,coalesce(m.mastery,0) mastery FROM word_book v LEFT JOIN word_meta m ON m.word_id=v.id WHERE NOT v.seen AND lower(v.word) NOT IN(SELECT value FROM json_each(?)) ORDER BY v.added DESC,v.seq LIMIT ?",retired,freshLimit):[]
       const due=await all(`SELECT a.word_id id,v.word,v.meaning,a.ability,a.due,a.retrievability,a.stability,a.difficulty,a.weak,a.lapses,a.errors,a.n,a.streak,a.last_at,a.last_solo_at,a.last_review,coalesce(m.mastery,0) mastery,coalesce(m.exam_weight,1) exam_weight,
         CASE WHEN a.ability='context' AND NOT EXISTS(SELECT 1 FROM word_contexts c WHERE c.word_id=a.word_id AND c.status='verified') THEN 0 ELSE 1 END context_ready
         FROM word_ability a JOIN vocabulary v ON v.id=a.word_id LEFT JOIN word_meta m ON m.word_id=a.word_id
         WHERE a.due>0 AND a.due<=? AND a.ability IN ('meaning_en_zh','meaning_zh_en','context','recall','spelling','dictation','audio_word','audio_meaning','phonics')
-        ORDER BY a.due LIMIT 2000`,now)
+        AND lower(v.word) NOT IN(SELECT value FROM json_each(?)) ORDER BY a.due LIMIT 2000`,now,retired)
       const dueStats=await all("SELECT ability,count(*) count FROM word_ability WHERE due>0 AND due<=? AND ability IN ('meaning_en_zh','meaning_zh_en','context','recall','spelling','dictation','audio_word','audio_meaning','phonics') GROUP BY ability",now)
       const pressure=dueStats.filter(x=>['meaning_en_zh','meaning_zh_en','context'].includes(x.ability)).reduce((t,x)=>t+Number(x.count),0)
       const reviewFirst=param('focus')==='review'
@@ -648,6 +678,11 @@ export default {
       plan.settings={...plan.settings,scope:'owner'}
 
       const selectedIds=[...new Set(plan.items.map(item=>item.id))]
+      const past=await all("SELECT id,word,meaning FROM word_book WHERE seen>0 ORDER BY last DESC LIMIT 32")
+      const scope=scopeOf(rules,past.map(x=>x.word),[])
+      plan.guided=scope.guide.filter(x=>x.startsWith('word:')).map(x=>x.slice(5))
+      plan.history=past.filter(x=>scope.test.includes('word:'+x.word.toLowerCase())).slice(0,8)
+      plan.evidence=evidence(await all("SELECT entry_id,ability,ok,solo,retry FROM word_events LEFT JOIN event_evidence USING(event_key) WHERE entry_type='word' AND kind!='初识' ORDER BY seq DESC LIMIT 240"))
       const wordRows=selectedIds.length?await all('SELECT * FROM word_book WHERE id IN(SELECT value FROM json_each(?))',JSON.stringify(selectedIds)):[]
       const rowMap=new Map(wordRows.map(w=>[w.id,{...w,state:json(w.state,{}),info:json(w.info,{})}]))
       if(wordRows.length&&await hasPhonics()){
@@ -662,6 +697,7 @@ export default {
       const contexts=selectedIds.length?await all(`SELECT id,word_id,sentence,kind,translation,options,answer_key FROM word_contexts WHERE status='verified' AND word_id IN(SELECT value FROM json_each(?)) ORDER BY last_used,created,id`,JSON.stringify(selectedIds)):[]
       for(const c of contexts){const w=rowMap.get(c.word_id);if(w&&!w.verifiedContext&&(' '+c.sentence.toLowerCase().replace(/[^a-z'’]+/g,' ')+' ').includes(' '+w.word.toLowerCase()+' '))w.verifiedContext=c}
       plan.items=plan.items.map(item=>({...item,row:rowMap.get(item.id)||null}))
+      plan.items=plan.items.filter(x=>!scope.deny.includes("word:"+x.row?.word?.toLowerCase()))
       let spend=0
       plan.recommended=plan.items.filter(item=>{if(spend+item.estimateSec>plan.budget.seconds)return false;spend+=item.estimateSec;return true}).map(item=>[item.id,item.ability])
       const masteryRows=await all('SELECT mastery,count(*) n FROM word_book GROUP BY mastery')

@@ -51,6 +51,16 @@ type Feedback = {
   skipped?: boolean;
 };
 type Run = {
+  guided?: string[];
+  history?: Plan["history"];
+  misses?: string[];
+  unit?: { id: string; mode: Mode; ok: boolean }[];
+  resumeId?: string;
+  path?: string[];
+  storyLog?: { line: number; ok: boolean; help: boolean }[];
+  request?: string;
+  fallback?: string;
+
   date: string;
   goal: number;
   words: Word[];
@@ -121,11 +131,15 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
     [saved, finish] = useState(false),
     [burst, pop] = useState(false),
     [shown, setShown] = useState<Mode>();
+  const generation = useRef(0);
   const alive = useRef(true),
     started = useRef(Date.now()),
     main = useRef<HTMLElement>(null);
   function store(r: Run) {
     if (!alive.current || owner !== prefix) return;
+    r.steps = r.steps.map((x) =>
+      x.uid ? x : { ...x, uid: crypto.randomUUID() },
+    );
     try {
       localStorage.setItem(key, JSON.stringify(r));
     } catch {
@@ -194,6 +208,9 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
       store({
         words,
         steps,
+        guided: p.guided,
+        history: p.history,
+        misses: p.evidence?.filter((x) => x.errors > 0).map((x) => x.id),
         date: p.date,
         goal: p.settings.dailyNew,
         index: 0,
@@ -296,6 +313,50 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
         ),
       );
     }
+    if (s.test)
+      r.unit = [...(r.unit ?? []), { id: w.id, mode: s.mode, ok: ok && !help }];
+    if (s.mode === "story" && s.story) {
+      if (s.fork) {
+        const branch = s.story.fork?.find((x) => x.optionId === actual);
+        if (!branch) return;
+        r.path = [...(r.path || []), branch.optionId];
+        const lines = [
+          ...s.story.lines,
+          {
+            who: "B",
+            say: branch.say,
+            zh: branch.zh,
+            prop: "",
+            mode: "read" as const,
+          },
+        ];
+        r.steps.splice(r.index + 1, 0, {
+          id: s.id,
+          mode: "story",
+          story: { ...s.story, lines },
+          line: lines.length - 1,
+        });
+      }
+      if (answer)
+        r.storyLog = [...(r.storyLog || []), { line: s.line!, ok, help }];
+      if (!ok && s.story.lines[s.line!]?.mode === "tiles") {
+        const tokens: string[] =
+          s.story.lines[s.line!].say.toLowerCase().match(/[a-z]+/g) || [];
+        const missing = run.words.filter(
+          (x) =>
+            tokens.includes(x.word.toLowerCase()) &&
+            !actual.toLowerCase().split(" ").includes(x.word.toLowerCase()),
+        );
+        for (const x of missing)
+          r.steps.push({
+            mode: "listen",
+            id: x.id,
+            retry: true,
+            reason: "故事听辨回练",
+          });
+      }
+    } else if (answer && (!ok || help))
+      r.misses = [...new Set([...(r.misses || []), w.id])];
     if (!answer) {
       r.index++;
       if (r.index === r.steps.length) void sync(r);
@@ -306,13 +367,16 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
       r.total++;
       if (ok && !help) r.correct++;
       if ((!ok || help) && s.mode !== "match" && s.mode !== "story")
-        r.steps.splice(r.index + 3, 0, {
+        r.steps.splice(s.test ? r.steps.length : r.index + 3, 0, {
           ...s,
           mode:
             s.mode === "gap" && /^[a-z]{2,12}$/i.test(w.word)
               ? "rebuild"
               : s.mode,
           draft: undefined,
+          uid: undefined,
+          test: false,
+          reason: "错题回练",
           retry: true,
         });
     }
@@ -378,6 +442,10 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
   }
   async function generate(task: "scene" | "story") {
     if (!run || busy || owner !== prefix) return;
+    const serial = ++generation.current,
+      requestId = crypto.randomUUID();
+    const stale = () =>
+      serial !== generation.current || !alive.current || prefix !== owner;
     lock(true);
     notify("正在按本轮表现编排…");
     try {
@@ -389,15 +457,22 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
       const words = recent.map((w) => ({
         word: w.word.toLowerCase(),
         meaning: w.meaning.slice(0, 80),
-        miss: run.events.some(
-          (e) =>
-            e.id === w.id &&
-            (e.help ||
-              (e.kind !== "初识" &&
-                e.kind !== "自然拼读" &&
-                e.input !== w.word)),
-        ),
+        miss: !!run.misses?.includes(w.id),
       }));
+      if (task === "story")
+        for (const x of run.history ?? []) {
+          if (words.length >= 10) break;
+          if (
+            /^[a-z]+$/i.test(x.word) &&
+            !words.some((y) => y.word === x.word.toLowerCase())
+          )
+            words.push({
+              word: x.word.toLowerCase(),
+              meaning: x.meaning.slice(0, 80),
+              miss: !!run.misses?.includes(x.id),
+            });
+        }
+      if (stale()) return;
       const enabled = manifest.plugins.map((x) => x.id);
       const templates = manifest.templates
         .filter((x) =>
@@ -418,8 +493,8 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
           !enabled.includes("tiles"))
       )
         throw Error("故事或词块插件已停用");
-      if (words.length < 2) throw Error("请先练习两个不同的英文单词");
-      if (owner !== prefix || !alive.current) return;
+      if (recent.length < 2) throw Error("请先练习两个不同的英文单词");
+      if (stale()) return;
       const input =
         task === "story"
           ? {
@@ -428,6 +503,7 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
                 zh: meaning,
                 miss,
               })),
+              previous: localStorage.getItem(key + ".story") || "",
               round: run.batch,
             }
           : {
@@ -440,8 +516,9 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
             };
       const res = await api<{ result: Story | Scene; reason?: string }>(
         "ai-service/task",
-        { task, input, requestId: crypto.randomUUID() },
+        { task, input, requestId },
       );
+      if (stale()) return;
       if (!res.result) throw Error(res.reason || "AI 暂不可用");
       const data = res.result;
       const extra: Step[] =
@@ -453,15 +530,39 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
               line,
             }))
           : fromScene(data, recent, art);
+      if ("lines" in data) {
+        if (data.fork?.length === 2)
+          extra.push({
+            mode: "story",
+            id: recent[0].id,
+            story: data,
+            line: data.lines.length,
+            fork: true,
+          });
+        try {
+          localStorage.setItem(key + ".story", data.title);
+        } catch {}
+      } else if (
+        extra.length !== data.nodes.reduce((n, x) => n + x.plugins.length, 0)
+      )
+        throw Error("编排包含不支持的组合");
       if (!extra.length) throw Error("没有适合本轮的题型");
       const steps = [...run.steps];
       steps.splice(run.index + 1, 0, ...extra);
-      store({ ...run, steps, inserted: true });
+      store({
+        ...run,
+        steps,
+        inserted: true,
+        request: requestId,
+        resumeId: run.steps[run.index + 1]?.uid,
+      });
       notify("已加入下一段练习");
     } catch (e) {
+      if (stale()) return;
+      store({ ...run, request: requestId, fallback: message(e) });
       notify(message(e) + "，可继续原计划");
     } finally {
-      lock(false);
+      if (!stale()) lock(false);
     }
   }
   useEffect(() => {
@@ -484,6 +585,22 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
         ?.scrollIntoView({ block: "nearest" });
   }, [f]);
   const fw = run?.words.find((x) => x.id === s?.id);
+  const eligible =
+    run?.words
+      .filter(
+        (w) =>
+          !run.guided?.includes(w.word.toLowerCase()) &&
+          (run.events.some((e) => e.id === w.id && e.kind !== "初识") ||
+            run.history?.some((x) => x.id === w.id)),
+      )
+      .sort(
+        (a, b) =>
+          Number(!!run.misses?.includes(b.id)) -
+          Number(!!run.misses?.includes(a.id)),
+      ) ?? [];
+  const context = eligible.find(
+    (x) => x.verifiedContext?.sentence && !activity(x),
+  );
   const exercise = fw && s?.mode === "context" ? activity(fw) : undefined;
   return (
     <div className="lx-shell">
@@ -542,6 +659,21 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
                     <span>本轮连对</span>
                     <b>{run.combo} 题</b>
                   </div>
+                  {run.storyLog?.length ? (
+                    <div>
+                      <span>故事独立答对</span>
+                      <b>
+                        {run.storyLog.filter((x) => x.ok && !x.help).length} /{" "}
+                        {run.storyLog.length}
+                      </b>
+                    </div>
+                  ) : null}
+                  {run.unit?.map((x) => (
+                    <div key={x.mode}>
+                      <span>检测 · {labels[x.mode]}</span>
+                      <b>{x.ok ? "通过" : "需复习"}</b>
+                    </div>
+                  ))}
                   {run.match && (
                     <>
                       <div>
@@ -607,6 +739,7 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
                   {s.retry ? "错题回练 · " : ""}
                   {em ? labels[em] : ""}
                 </span>
+                <small>{s.test ? "单元检测" : s.reason}</small>
                 <span className="lx-combo">连对 {run.combo}</span>
               </div>
               <h1 className="lx-title">
@@ -628,171 +761,219 @@ function Player({ owner, close }: { owner: string; close: () => void }) {
                       : ""}
               </h1>
               <div className="lx-work">
-              <Task
-                key={run.index}
-                step={s}
-                snapshot={snapshot}
-                words={run.words}
-                art={art}
-                locked={!!f}
-                onMode={setShown}
-                next={
-                  run.steps[run.index + 1] &&
-                  run.steps[run.index + 1].mode !== s.mode
-                    ? labels[run.steps[run.index + 1].mode]
-                    : undefined
-                }
-                submit={submit}
-              />
-              {f && (
-                <div className="lx-fb-dock">
-                  <section
-                    className={f.ok ? "lx-ok" : "lx-no"}
-                    aria-live="polite"
-                  >
-                    <div className="lx-fb-head">
-                      {f.ok ? (
-                        <CheckCircle />
-                      ) : f.skipped ? (
-                        <MinusCircle />
-                      ) : (
-                        <X />
-                      )}
-                      <b>
-                        {f.ok
-                          ? f.help
-                            ? "借助提示完成"
-                            : "答对了"
-                          : f.skipped
-                            ? "先跳过，稍后再练"
-                            : "再记一次"}
-                      </b>
-                      {f.ok && !f.help && (
-                        <span>· 连续答对 {run.combo} 题</span>
-                      )}
-                    </div>
-                    {s.mode === "story" && s.story ? (
-                      <div className="lx-fb-answer">
-                        <div className="lx-fb-answer-main">
-                          <p className="lx-fb-word">
-                            {s.story.options[0]}
-                            <span>正确答案</span>
-                          </p>
-                        </div>
-                        {!f.ok && f.actual && (
-                          <p className="lx-fb-picked">
-                            你选了 <b>{f.actual}</b>
-                          </p>
+                <Task
+                  key={run.index}
+                  step={s}
+                  snapshot={snapshot}
+                  words={run.words}
+                  art={art}
+                  locked={!!f}
+                  onMode={setShown}
+                  next={
+                    run.steps[run.index + 1] &&
+                    run.steps[run.index + 1].mode !== s.mode
+                      ? labels[run.steps[run.index + 1].mode]
+                      : undefined
+                  }
+                  submit={submit}
+                />
+                {f && (
+                  <div className="lx-fb-dock">
+                    <section
+                      className={f.ok ? "lx-ok" : "lx-no"}
+                      aria-live="polite"
+                    >
+                      <div className="lx-fb-head">
+                        {f.ok ? (
+                          <CheckCircle />
+                        ) : f.skipped ? (
+                          <MinusCircle />
+                        ) : (
+                          <X />
                         )}
-                        <p className="lx-fb-why">{s.story.why}</p>
-                      </div>
-                    ) : s.mode === "match" ? (
-                      <div className="lx-fb-answer">
-                        <div className="lx-fb-stats">
-                          <div>
-                            <span>首配正确</span>
-                            <b>{run.match?.ok ?? 0} 组</b>
-                          </div>
-                          <div>
-                            <span>配对纠正</span>
-                            <b>{run.match?.fix ?? 0} 组</b>
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="lx-fb-answer">
-                        <div className="lx-fb-answer-main">
-                          {fw && art[fw.word.toLowerCase()] && (
-                            <div className="lx-fb-art" aria-hidden="true">
-                              <Art
-                                asset={fw.word.toLowerCase()}
-                                art={art}
-                                fallback={fw.word}
-                              />
-                            </div>
-                          )}
-                          <p className="lx-fb-word">
-                            {fw?.word}
-                            <span>{fw?.meaning}</span>
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                    {s.mode !== "match" &&
-                      s.mode !== "story" &&
-                      (!f.ok ? (
-                        <div className="lx-fb-diff">
-                          {!f.skipped && (
-                            <span>
-                              你选了 <b>{f.actual || "（未作答）"}</b>
-                            </span>
-                          )}
-                          <span>
-                            目标是 <b>{f.answer}</b>
-                          </span>
-                        </div>
-                      ) : (
-                        <p className="lx-fb-why">
+                        <b>
                           {f.ok
                             ? f.help
-                              ? "借助提示完成，稍后会再练一次。"
-                              : fw?.info?.parts?.[0]?.[1]
-                                ? `${fw.word} 的开头是 /${fw.info.parts[0][1].replaceAll("/", "")}/。`
-                                : "保持这个节奏。"
-                            : "先跳过这一题，稍后会再练一次。"}
-                        </p>
-                      ))}
-                    <button
-                      type="button"
-                      className="lx-link"
-                      onClick={() => {
-                        const w = run.words.find((x) => x.id === s.id);
-                        if (w)
-                          speak(
-                            s.story?.lines[s.line ?? 0]?.say ??
-                              exercise?.read ??
-                              w.word,
-                          );
-                      }}
-                    >
-                      <Volume2 /> 再听一遍
-                    </button>
-                    {!run.inserted &&
-                      new Set(run.events.map((e) => e.id)).size >= 2 && (
-                        <div className="lx-row lx-fb-extra">
-                          <button
-                            disabled={busy}
-                            onClick={() => generate("story")}
-                          >
-                            生成互动故事
-                          </button>
-                          <button
-                            disabled={busy}
-                            onClick={() => generate("scene")}
-                          >
-                            AI 加练
-                          </button>
+                              ? "借助提示完成"
+                              : "答对了"
+                            : f.skipped
+                              ? "先跳过，稍后再练"
+                              : "再记一次"}
+                        </b>
+                        {f.ok && !f.help && (
+                          <span>· 连续答对 {run.combo} 题</span>
+                        )}
+                      </div>
+                      {s.mode === "story" && s.story ? (
+                        <div className="lx-fb-answer">
+                          <div className="lx-fb-answer-main">
+                            <p className="lx-fb-word">
+                              {s.story.lines[s.line!]?.say ??
+                                s.story.options[0]}
+                              <span>正确答案</span>
+                            </p>
+                          </div>
+                          {!f.ok && f.actual && (
+                            <p className="lx-fb-picked">
+                              你选了 <b>{f.actual}</b>
+                            </p>
+                          )}
+                          <p className="lx-fb-why">
+                            {s.story.lines[s.line!]?.zh ?? s.story.why}{" "}
+                            {s.line === s.story.lines.length &&
+                              s.story.evidence !== undefined &&
+                              " · 依据第" + (s.story.evidence + 1) + "句"}
+                          </p>
+                        </div>
+                      ) : s.mode === "match" ? (
+                        <div className="lx-fb-answer">
+                          <div className="lx-fb-stats">
+                            <div>
+                              <span>首配正确</span>
+                              <b>{run.match?.ok ?? 0} 组</b>
+                            </div>
+                            <div>
+                              <span>配对纠正</span>
+                              <b>{run.match?.fix ?? 0} 组</b>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="lx-fb-answer">
+                          <div className="lx-fb-answer-main">
+                            {fw && art[fw.word.toLowerCase()] && (
+                              <div className="lx-fb-art" aria-hidden="true">
+                                <Art
+                                  asset={fw.word.toLowerCase()}
+                                  art={art}
+                                  fallback={fw.word}
+                                />
+                              </div>
+                            )}
+                            <p className="lx-fb-word">
+                              {fw?.word}
+                              <span>{fw?.meaning}</span>
+                            </p>
+                          </div>
                         </div>
                       )}
-                  </section>
-                  <button
-                    className="lx-go"
-                    disabled={busy}
-                    onClick={() => {
-                      notify("");
-                      const next = {
-                        ...run,
-                        index: run.index + 1,
-                        feedback: undefined,
-                      };
-                      if (next.index === run.steps.length) void sync(next);
-                      else store(next);
-                    }}
-                  >
-                    继续
-                  </button>
-                </div>
-              )}
+                      {s.mode !== "match" &&
+                        s.mode !== "story" &&
+                        (!f.ok ? (
+                          <div className="lx-fb-diff">
+                            {!f.skipped && (
+                              <span>
+                                你选了 <b>{f.actual || "（未作答）"}</b>
+                              </span>
+                            )}
+                            <span>
+                              目标是 <b>{f.answer}</b>
+                            </span>
+                          </div>
+                        ) : (
+                          <p className="lx-fb-why">
+                            {f.ok
+                              ? f.help
+                                ? "借助提示完成，稍后会再练一次。"
+                                : fw?.info?.parts?.[0]?.[1]
+                                  ? `${fw.word} 的开头是 /${fw.info.parts[0][1].replaceAll("/", "")}/。`
+                                  : "保持这个节奏。"
+                              : "先跳过这一题，稍后会再练一次。"}
+                          </p>
+                        ))}
+                      <button
+                        type="button"
+                        className="lx-link"
+                        onClick={() => {
+                          const w = run.words.find((x) => x.id === s.id);
+                          if (w)
+                            speak(
+                              s.story?.lines[s.line ?? 0]?.say ??
+                                exercise?.read ??
+                                w.word,
+                            );
+                        }}
+                      >
+                        <Volume2 /> 再听一遍
+                      </button>
+                      {busy && (
+                        <button
+                          onClick={() => {
+                            generation.current++;
+                            lock(false);
+                            notify("已停止等待，原计划保留");
+                          }}
+                        >
+                          停止等待
+                        </button>
+                      )}
+                      {!busy &&
+                        !run.unit &&
+                        eligible.length >= 3 &&
+                        s.mode !== "story" && (
+                          <button
+                            className="lx-link"
+                            onClick={() => {
+                              const tests: Step[] = [
+                                { id: eligible[0].id, mode: "recall" },
+                                { id: eligible[1].id, mode: "audioMeaning" },
+                                { id: eligible[2].id, mode: "reverse" },
+                              ];
+                              if (context)
+                                tests.push({ id: context.id, mode: "context" });
+                              const steps = [...run.steps];
+                              steps.splice(
+                                run.index + 1,
+                                0,
+                                ...tests.map((x) => ({ ...x, test: true })),
+                              );
+                              store({ ...run, steps, unit: [] });
+                              notify("下一题开始单元检测");
+                            }}
+                          >
+                            单元检测 · 拼写 / 听辨 / 认读
+                            {context ? " / 语境" : ""}
+                          </button>
+                        )}
+                      {!run.inserted &&
+                        !s.test &&
+                        new Set(run.events.map((e) => e.id)).size >= 2 && (
+                          <div className="lx-row lx-fb-extra">
+                            <button
+                              disabled={busy}
+                              onClick={() => generate("story")}
+                            >
+                              {run.history?.length
+                                ? "用学过的词读故事"
+                                : "生成互动故事"}
+                            </button>
+                            <button
+                              disabled={busy}
+                              onClick={() => generate("scene")}
+                            >
+                              AI 加练
+                            </button>
+                          </div>
+                        )}
+                    </section>
+                    <button
+                      className="lx-go"
+                      disabled={busy}
+                      onClick={() => {
+                        notify("");
+                        const next = {
+                          ...run,
+                          index: run.index + 1,
+                          feedback: undefined,
+                        };
+                        if (next.index === run.steps.length) void sync(next);
+                        else store(next);
+                      }}
+                    >
+                      继续
+                    </button>
+                  </div>
+                )}
               </div>
             </>
           )}

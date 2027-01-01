@@ -87,7 +87,7 @@ export function Voice({ m }: { m: AudioModel }) {
         <small>仅此设备</small>
       </div>
       <label>
-        英语音色
+        浏览器英语音色（含回退）
         <select id="voice6" defaultValue={m.uri}>
           <option value="">自动选择 · 优先英音</option>
           {m.choices.map(([k, v], i) => (

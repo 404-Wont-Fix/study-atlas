@@ -1237,7 +1237,10 @@ html.calm .lx .lx-confetti {
   color: var(--lx-ink-soft);
 }
 .lx .lx-fb-stats b {
-  font: 700 26px/1.2 "PT Serif", Georgia, serif;
+  font:
+    700 26px/1.2 "PT Serif",
+    Georgia,
+    serif;
   color: var(--lx-ink);
 }
 .lx .lx-fb-diff {
@@ -2515,4 +2518,97 @@ html.calm .lx .lx-confetti {
 .lx .lx-seg-state.is-none {
   color: var(--lx-ink-soft);
   background: color-mix(in oklab, var(--lx-ink-soft) 14%, var(--lx-paper-in));
+}
+dialog.sound-lab:not([open]) {
+  display: none;
+}
+.lx .sound-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.lx .sound-desk section {
+  background: var(--lx-paper-in);
+  border: 1px solid var(--lx-line);
+  border-radius: 18px;
+  padding: clamp(14px, 2vw, 32px);
+  box-shadow: 0 3px var(--lx-line);
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lx .sound-desk :is(button, input) {
+  min-width: 0;
+  min-height: 46px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px;
+  border: 1px solid var(--lx-line);
+  border-radius: 12px;
+  color: inherit;
+  background: var(--lx-paper);
+  box-shadow: 0 2px var(--lx-line);
+}
+.lx .sound-desk :is(button[aria-pressed="true"], .lx-go) {
+  background: var(--lx-olive);
+  color: var(--lx-olive-ink);
+}
+.lx .sound-desk mark {
+  background: var(--lx-ok-bg);
+  color: var(--lx-ok);
+}
+.lx .sound-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
+  gap: 8px;
+}
+@media (max-width: 759px) {
+  .lx .sound-desk {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .lx .sound-grid {
+    max-height: 30dvh;
+    overflow: auto;
+    padding: 3px;
+    grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+  }
+}
+.lx.sound-lab main {
+  display: block;
+}
+.lx.sound-lab .sound-desk {
+  width: 100%;
+}
+.lx.sound-lab .sound-desk h1,
+.lx.sound-lab .sound-desk h2 {
+  margin: 0;
+  line-height: 1.3;
+}
+.lx.sound-lab .sound-desk h1 {
+  font: 700 clamp(24px, 3vw, 46px)/1.3 var(--hand, serif);
+}
+.lx.sound-lab .sound-desk h2 {
+  font-size: clamp(17px, 2vw, 26px);
+}
+.lx.sound-lab .sound-desk p {
+  margin: 0;
+}
+.lx.sound-lab .sound-desk section:has(mark) {
+  text-align: center;
+}
+@media (min-width: 760px) {
+  .lx.sound-lab .sound-desk section:has(mark) {
+    min-height: 56vh;
+    align-content: center;
+    padding-inline: 12%;
+  }
+  .lx.sound-lab .sound-desk section:has(mark) h1 {
+    font-size: clamp(40px, 6vw, 90px);
+  }
 }

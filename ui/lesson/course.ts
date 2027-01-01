@@ -59,6 +59,16 @@ export function optionPool(
     .slice(0, limit);
 }
 export type Plan = {
+  guided?: string[];
+  history?: Pick<Word, "word" | "id" | "meaning">[];
+  evidence?: {
+    id: string;
+    ability: string;
+    errors: number;
+    assisted: number;
+    first: number;
+  }[];
+
   date: string;
   settings: { dailyNew: number };
   items: { id: string; bucket: string; ability: string; row: Word | null }[];
@@ -71,6 +81,15 @@ export type Line = {
   prop: string;
 };
 export type Story = {
+  fork?: {
+    optionId: string;
+    label: string;
+    say: string;
+    zh: string;
+    next: "resume";
+  }[];
+  evidence?: number;
+
   title: string;
   intro: string;
   lines: Line[];
@@ -109,6 +128,10 @@ export type Draft = {
   hint?: string;
 };
 export type Step = {
+  uid?: string;
+  reason?: string;
+  test?: boolean;
+  fork?: boolean;
   draft?: Draft;
   mode: Mode;
   id: string;
@@ -323,6 +346,19 @@ export function course(p: Plan, art: Record<string, unknown>) {
       id: words[0].id,
       group: distinct.slice(0, 4).map((x) => x.id),
     });
+  for (const step of steps) {
+    const history = p.evidence?.find((e) => e.id === step.id && e.errors);
+    step.reason =
+      step.mode === "learn"
+        ? "今日新词"
+        : history
+          ? "上次有误，换个方向再试"
+          : fresh.includes(step.id)
+            ? "巩固本组新词"
+            : "到期复习";
+    if (step.mode === "gap")
+      step.part = phonicTarget(words.find((x) => x.id === step.id)!);
+  }
   return { words, steps, review };
 }
 export function fromScene(

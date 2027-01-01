@@ -1,4 +1,4 @@
-// Shared preferences. No speech requests leave the app for a separate TTS service.
+// Shared preferences. Browser voice is also the fallback for optional remote speech.
 const voice6=Object.assign({rate:.95,slow:.65,pitch:1,volume:1,effect:.45,uri:'',lang:'en-GB',right:false,wrong:false},(()=>{try{return JSON.parse(localStorage.getItem('atlas.audio6')||'{}')}catch{return {}}})())
 voiceRate=voice6.rate;voiceID=voice6.uri
 function saveAudio6(){localStorage.setItem('atlas.audio6',JSON.stringify(voice6))}

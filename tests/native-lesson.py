@@ -15,7 +15,7 @@ with sync_playwright() as p:
  if(path==='study/plan')return {date:'2026-12-30',settings:{dailyNew:2},items:['cat','cup'].map((word,i)=>({bucket:'new',id:word,ability:'meaning_en_zh',row:{word,meaning:i?'杯子':'猫',rev:1,tries:0}}))}
  if(path==='folio'){window.sent=p;return {ok:true}}
  if(path==='lesson/rewards')return {currentDays:3}
- return {result:{title:"测试",intro:"测试开头",lines:["My cup!","My cat!","My cup?","My cat."].map((say,i)=>({who:i%2?"A":"B",say,zh:"测试行",mode:i===1?"tiles":"read",prop:"cup"})),gloss:{my:"我的",cat:"猫",cup:"杯子"},ask:"测试问题",options:["甲","乙","丙"],why:"说明"}}
+ return {result:{title:"测试",intro:"测试开头",lines:["My cup!","My cat!","My cup?","My cat."].map((say,i)=>({who:i%2?"A":"B",say,zh:"测试行",mode:i===1?"tiles":"read",prop:"cup"})),gloss:{my:"我的",cat:"猫",cup:"杯子"},ask:"测试问题",options:["甲","乙","丙"],why:"说明",fork:[{optionId:'a',label:'选猫',say:'My cat.',zh:'我的猫'},{optionId:'b',label:'选杯子',say:'My cup.',zh:'我的杯子'}]}}
  }
  </script></body>"""))
  page.goto('https://study.test/')
@@ -33,7 +33,7 @@ with sync_playwright() as p:
  for i in range(2):
   click('看看意思')
   if i==0:resume()
-  click('去试一试 →')
+  page.locator('.lx-learn-foot .lx-go').click()
  def answer(text):
   page.locator('.lx-answer').get_by_text(text,exact=True).click()
   click('检查')
@@ -42,8 +42,9 @@ with sync_playwright() as p:
  page.locator('.lx-wrong').wait_for()
  click('生成互动故事');click('继续')
  click('继续');click('My');click('cat');click('检查');click('继续')
- click('继续');click('继续');click('甲');click('继续')
- for word in ['杯子','猫','猫','杯子']:
+ click('继续');click('继续');click('甲');click('检查');click('继续')
+ click('选猫');resume();assert page.evaluate("JSON.parse(localStorage.getItem('testnativeLesson.1')).path[0]==='a'");click('继续')
+ for word in ['cat','杯子','猫','cup','猫','杯子']:
   answer(word);click('继续')
  for i in range(2):
   answer('c');click('继续')
@@ -53,7 +54,7 @@ with sync_playwright() as p:
  assert page.locator('.lx-match-done').count()==2
  click('cup');click('杯子');click('继续')
  page.get_by_text('成绩已同步',exact=False).wait_for()
- assert page.evaluate('sent.events.length===11 && sent.events.filter(e=>e.retry).length===1')
+ assert page.evaluate('sent.events.length===13 && sent.events.filter(e=>e.retry).length===1')
  assert page.evaluate("sent.events.slice(-2).every(e=>e.kind==='英选中' && e.help)")
  assert not errors,errors
  print('Native lesson mobile flow passed')

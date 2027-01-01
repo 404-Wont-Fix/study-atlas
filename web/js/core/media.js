@@ -1,4 +1,4 @@
-// One playback channel. Neither the microphone nor synthesized audio is sent to Pages.
+// One playback channel. Optional remote playback is handled by the TypeScript adapter.
 let speechSeq=0,audioTrack,finishTrack,voiceRate=.92,voiceID='',recorder,mic,clipURL,recordSeq=0,recordStop
 const voices=()=>window.speechSynthesis?.getVoices?.()?.filter(v=>/^en[-_]/i.test(v.lang))||[]
 function feedbackAudio(msg){
@@ -8,6 +8,7 @@ function feedbackAudio(msg){
 }
 function stopSound(){
  speechSeq++
+ Atlas.stopRemote()
  if(audioTrack){audioTrack.pause();audioTrack.onended=audioTrack.onerror=null;audioTrack=null}
  window.speechSynthesis?.cancel()
  finishTrack?.(false);finishTrack=null
@@ -32,6 +33,8 @@ function sound(src,{speech=false,rate=1,loop=false,el,words}={}){
   try{
    el?.classList.add('playing');if($('#soundStatus'))feedbackAudio('播放中')
    if(speech){
+    const browser=()=>{
+    if(seq!==speechSeq)return
     if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return finish(false,'设备不支持语音合成，请换用支持英语语音的浏览器。')
     if(!src.trim())return finish(false,'请先输入英文内容')
     const u=new SpeechSynthesisUtterance(src),list=voices(),voice=list.find(v=>v.voiceURI===voiceID)||list.find(v=>v.lang===voice6.lang&&v.localService)||list.find(v=>v.lang===voice6.lang)||list.find(v=>v.lang==='en-GB'&&v.localService)||list.find(v=>v.lang==='en-GB')||list[0]
@@ -41,6 +44,11 @@ function sound(src,{speech=false,rate=1,loop=false,el,words}={}){
     u.onstart=()=>{if(seq===speechSeq&&finishTrack){tracking?.start();el?.closest('.work4')?.classList.add('receiving')}};u.onend=()=>finish(true);u.onerror=()=>finish(false,'朗读失败，请检查英语语音包、音色及音量。')
     window.speechSynthesis.speak(u)
     timeout=setTimeout(()=>{if(seq===speechSeq){finish(false,'朗读超时，请更换音色');window.speechSynthesis.cancel()}},Math.max(12000,src.length*950))
+    }
+    if(!Atlas.remoteSpeech(src,rate,voice6.volume,{
+     start:()=>{if(words){tracking=follow53(words,rate,el);tracking.start()}},
+     done:()=>finish(true),cancelled:()=>finish(false),fallback:()=>{try{browser()}catch{finish(false,'浏览器朗读失败')}}
+    }))browser()
    }else{
     const t=audioTrack=new Audio(src)
     t.playbackRate=rate;t.onended=()=>finish(true)

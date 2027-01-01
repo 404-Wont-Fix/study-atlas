@@ -1,3 +1,4 @@
+import {SpeechSettings} from "./speech";
 import { Source, Voice, Access, Vault, type Panels } from "./panels";
 import {
   CalendarCheck,
@@ -113,6 +114,7 @@ export function Preferences(m: SettingsPage) {
       <LessonCatalog rows={m.catalog} onRefresh={m.catalogRefresh} onToggle={m.catalogToggle} />
       <PhonicsAudit />
       <Source m={m.connection} />
+      <SpeechSettings />
       <Voice m={m.audio} />
       <Access m={m.ai} />{" "}
       <section className="p-panel p-storage">

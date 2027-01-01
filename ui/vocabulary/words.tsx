@@ -1,3 +1,4 @@
+import {SoundLab} from "../lesson/lab";
 import { course, labels, type Plan as LessonPlan } from "../lesson/course";
 import { artwork } from "../lesson/art";
 import { useState, useEffect } from "react";
@@ -336,6 +337,7 @@ export function WordRoom(m: Plan) {
             </Button>
           </div>
           <div className="home10-routes">
+            <SoundLab/>
             <button data-a="nxRoute:due" disabled={m.paused || !s.due}>
               <Headphones />
               <span>

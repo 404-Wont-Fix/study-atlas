@@ -1,3 +1,4 @@
+export {remoteSpeech,stopRemote} from "./lesson/speech";
 export {openLesson} from "./lesson/player";
 import { Observatory, type Detail } from "./analytics/observatory";
 import { Recall, type RecallModel } from "./vocabulary/recall";

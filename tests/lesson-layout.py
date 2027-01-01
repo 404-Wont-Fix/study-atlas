@@ -22,9 +22,10 @@ with sync_playwright() as p:
   page.wait_for_selector('.lx',state='detached')
   page.evaluate("""([mode,id,data])=>{
     const words=plan.items.map(x=>({...x.row}));
+    if(data.mapped)words[0].phonics={status:'verified',segments:[{start:1,end:3,letters:'pp',phoneme:'p',status:'verified',audioReady:true}]};
     if(data.context)words[0].verifiedContext=data.context;
     const step={mode,id,group:words.slice(0,4).map(x=>x.id),...data};
-    localStorage.setItem('casenativeLesson.1',JSON.stringify({words,steps:[step,...Array(6).fill({mode:'learn',id})],date:plan.date,goal:8,index:0,events:[],batch:crypto.randomUUID(),total:0,correct:0,combo:0}));
+    localStorage.setItem('casenativeLesson.1',JSON.stringify({words,steps:[step,...Array(6).fill({mode:'learn',id})],date:plan.date,goal:8,index:0,events:[],history:data.unit?words.slice(0,3):[],batch:crypto.randomUUID(),total:0,correct:0,combo:0}));
     Atlas.openLesson()
   }""",[mode,id,data])
   page.wait_for_selector('.lx h1')
@@ -58,6 +59,28 @@ with sync_playwright() as p:
     page.locator('.lx-pool button:enabled').first.click()
     page.locator('.lx-answer .lx-go').click()
     page.locator('.lx-ok').wait_for()
+  load('gap',part=0,mapped=True)
+  assert page.locator('.lx-slot').inner_text().replace('\n','')=='a＿le'
+  page.locator('.lx-answer').get_by_text('pp',exact=True).click()
+  page.locator('.lx-answer .lx-go').click()
+  page.locator('.lx-ok').wait_for()
+  load('meaning',mapped=True,unit=True)
+  page.locator('.lx-answer').get_by_text('苹果',exact=True).click()
+  page.locator('.lx-answer .lx-go').click()
+  page.locator('.lx-ok').wait_for()
+  page.get_by_text('单元检测 ·',exact=False).first.click()
+  page.locator('.lx-fb-dock .lx-go').click()
+  page.locator('.lx-answer input').fill('apple')
+  check('unit')
+  assert not page.get_by_text('需要提示').count()
+  page.locator('.lx-answer .lx-go').click()
+  page.locator('.lx-ok').wait_for()
+  for target in ['杯子','milk']:
+   page.locator('.lx-fb-dock .lx-go').click()
+   page.locator('.lx-answer').get_by_text(target,exact=True).click()
+   page.locator('.lx-answer .lx-go').click()
+   page.locator('.lx-ok').wait_for()
+  assert page.evaluate("JSON.parse(localStorage.getItem('casenativeLesson.1')).unit.length===3")
   load('learn','extraordinary');check('no-art')
   load('story',line=3,story=dict(title='午后',intro='两个朋友在休息。',lines=[dict(who='A' if i%2==0 else 'B',say=t,zh='例句',mode='read',prop='cup') for i,t in enumerate(['Hi!','An apple?','Yes, please.'])],gloss={},ask='想要什么？',options=['苹果','面包','水'],why='例题'))
   check('story')

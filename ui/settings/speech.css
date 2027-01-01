@@ -1,0 +1,63 @@
+.voice-design {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.voice-design .tts-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.voice-design label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+.voice-design :is(button, input, select, textarea) {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--m-border, #af976e);
+  border-radius: 12px;
+  padding: 10px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  box-sizing: border-box;
+}
+.voice-design button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  box-shadow: 0 2px var(--m-border, #af976e);
+}
+.voice-design button[aria-pressed="true"],
+.voice-design .tts-save {
+  background: #616d35;
+  color: #fffbea;
+}
+.voice-design small {
+  line-height: 1.65;
+}
+.voice-design textarea {
+  resize: vertical;
+}
+.voice-design svg {
+  width: 18px;
+  height: 18px;
+}
+.voice-design .tts-consent {
+  display: flex;
+  align-items: center;
+}
+.voice-design .tts-consent input {
+  width: 20px;
+  min-height: 20px;
+  flex: none;
+}
+.voice-design input[type="file"] {
+  overflow: hidden;
+}

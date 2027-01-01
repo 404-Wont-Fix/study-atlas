@@ -1,3 +1,4 @@
+import { remoteSpeech, stopRemote, style } from "./speech";
 import { audioPrefs } from "./prefs";
 import {
   assetByFile,
@@ -9,7 +10,8 @@ import {
 } from "./phonemes";
 
 export type Playing = "tts" | "sample" | null;
-export type PlayFailure = "missing" | "empty" | "format" | "blocked" | "unknown";
+export type PlayFailure =
+  "missing" | "empty" | "format" | "blocked" | "unknown";
 
 let generation = 0;
 let sample: HTMLAudioElement | undefined;
@@ -32,6 +34,7 @@ export function subscribe(listener: (state: Playing) => void) {
 
 export function stop() {
   generation++;
+  stopRemote();
   window.speechSynthesis?.cancel();
   if (sample) {
     sample.pause();
@@ -48,21 +51,33 @@ function voice(uri: string) {
     .find((item) => item.voiceURI === uri);
 }
 
-export function speak(word: string, rate?: number, fail = () => {}) {
-  if (!window.speechSynthesis) return fail();
+export function speak(
+  word: string,
+  rate?: number,
+  fail = () => {},
+  report?: (msg: string) => void,
+  config = style(),
+) {
   const busy = current !== null;
   stop();
   const prefs = audioPrefs();
   const ticket = generation;
   const start = () => {
     if (ticket !== generation) return;
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+      notify(null);
+      fail();
+      return;
+    }
     const utterance = new SpeechSynthesisUtterance(word);
-    utterance.lang = "en-US";
+    utterance.lang = config.accent;
     utterance.rate = rate ?? prefs.rate;
     utterance.volume = prefs.volume;
     const picked = voice(prefs.uri);
     if (picked) utterance.voice = picked;
-    utterance.onstart = () => notify("tts");
+    utterance.onstart = () => {
+      if (ticket === generation) notify("tts");
+    };
     utterance.onend = () => {
       if (ticket !== generation) return;
       if (current === "tts") notify(null);
@@ -77,6 +92,36 @@ export function speak(word: string, rate?: number, fail = () => {}) {
   };
   // Chromium drops the new utterance's rate if speak() runs in the same task
   // as cancel(), so let the queue settle first.
+  if (!prefs.volume) {
+    report?.("朗读音量为零");
+    return;
+  }
+  if (
+    remoteSpeech(
+      word,
+      rate ?? prefs.rate,
+      prefs.volume,
+      {
+        start: () => report?.("正在使用 MiMo 朗读"),
+        done: () => {
+          if (ticket === generation) notify(null);
+        },
+        fallback: (reason) => {
+          if (ticket !== generation) return;
+          report?.(reason + "，已回退浏览器");
+          start();
+        },
+        cancelled: () => {
+          if (ticket === generation) notify(null);
+        },
+      },
+      config,
+    )
+  ) {
+    notify("tts");
+    return;
+  }
+  report?.("正在使用浏览器朗读");
   if (busy) window.setTimeout(start, 60);
   else start();
 }

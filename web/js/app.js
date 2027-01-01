@@ -254,6 +254,7 @@ function readRate(){const r=parseFloat(ls.getItem('readRate')||'1');return Numbe
 function speakAny(text,rate){
  const t=String(text||'').replace(/\s+/g,' ').trim().slice(0,1200)
  if(!t)return false
+ if(/^[a-z0-9\s'’.,!?;:()\-–—]+$/i.test(t)){void pronounce(t,{rate:rate||1});return true}
  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){toast('设备不支持语音合成');return false}
  try{
   stopSound()
