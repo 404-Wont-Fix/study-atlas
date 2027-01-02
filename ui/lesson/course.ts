@@ -217,7 +217,7 @@ const modes: Record<string, Mode> = {
   context: "context",
   phonics: "sound",
 };
-export function phonicTarget(w: Word): number | undefined {
+export function phonicTarget(w: Word, turn?: number): number | undefined {
   const list = w.phonics?.segments;
   if (!list?.length) return undefined;
   const usable: number[] = [];
@@ -228,8 +228,93 @@ export function phonicTarget(w: Word): number | undefined {
     usable.push(i);
   });
   if (!usable.length) return undefined;
-  const turn = Math.abs(Number(w.tries) || 0) + Math.abs(Number(w.seen) || 0);
-  return usable[turn % usable.length];
+  const at =
+    turn === undefined
+      ? Math.abs(Number(w.tries) || 0) + Math.abs(Number(w.seen) || 0)
+      : Math.abs(Number(turn) || 0);
+  return usable[at % usable.length];
+}
+export const CONFUSABLE: Record<string, string[]> = {
+  k: ["s", "g", "t"],
+  "æ": ["e", "ʌ", "ɑː"],
+  "ɪ": ["iː", "e", "ə"],
+  "iː": ["ɪ", "eɪ", "e"],
+  "ʃ": ["s", "tʃ", "ʒ"],
+  "θ": ["t", "f", "s"],
+  "ð": ["d", "z", "v"],
+  "ʌ": ["ɒ", "æ", "ə"],
+  "ʊ": ["uː", "ɔː", "ə"],
+  "uː": ["ʊ", "ɔː", "juː"],
+  "ɡ": ["k", "dʒ", "b"],
+};
+export function soundPool(words: Word[]): string[] {
+  const pool = new Set<string>();
+  for (const word of words)
+    for (const segment of word.phonics?.segments ?? []) {
+      if (segment.silent || !segment.audioReady) continue;
+      if ((segment.phonemes?.length ?? 1) !== 1) continue;
+      const text = segment.phoneme.trim().replace(/^\/+|\/+$/g, "");
+      if (text) pool.add(text);
+    }
+  return [...pool];
+}
+export function soundChoices(answer: string, words: Word[]): string[] {
+  const key = (x: string) => x.trim().toLowerCase().replace(/g/g, "ɡ");
+  const pool = soundPool(words).filter((x) => key(x) !== key(answer));
+  const extra = (CONFUSABLE[key(answer)] || []).filter(
+    (x) => key(x) !== key(answer),
+  );
+  return [...new Set([...pool, ...extra])];
+}
+export function gapTarget(w: Word): number | undefined {
+  const list = w.phonics?.segments;
+  if (!list?.length) return undefined;
+  const usable: number[] = [];
+  list.forEach((segment, i) => {
+    if (segment.silent) return;
+    if ((segment.phonemes?.length ?? 1) !== 1) return;
+    if (!segment.audioReady) return;
+    usable.push(i);
+  });
+  if (!usable.length) return undefined;
+  // 先挖辅音组合（ship 的 sh），没有组合再挖最后一段（book 的 k）。
+  const digraph = usable.find((i) =>
+    ["sh", "ch", "th", "ck", "ph", "wh"].includes(
+      list[i].letters.toLowerCase(),
+    ),
+  );
+  return digraph ?? usable[usable.length - 1];
+}
+export function gapChoices(w: Word, words: Word[]): string[] {
+  const list = w.phonics?.segments ?? [];
+  const target = gapTarget(w);
+  const answer = target === undefined ? "" : list[target].letters.toLowerCase();
+  const pool = new Set<string>();
+  for (const word of words)
+    for (const segment of word.phonics?.segments ?? []) {
+      const text = segment.letters.toLowerCase();
+      if (text && text !== answer) pool.add(text);
+    }
+  if (answer.length > 1) {
+    for (const text of ["sh", "ch", "th", "ck", "ph"]) if (text !== answer) pool.add(text);
+  } else {
+    for (const text of ["b", "c", "k", "m", "p", "s", "t"]) if (text !== answer) pool.add(text);
+  }
+  return [...pool];
+}
+export function phonicPlaylist(
+  units: { file?: string }[],
+  mode: "split" | "blend" | "repeat",
+  last: "split" | "blend" = "blend",
+) {
+  const chosen = mode === "repeat" ? last : mode;
+  return {
+    mode: chosen,
+    indices: units
+      .map((unit, i) => (unit.file ? i : -1))
+      .filter((i) => i >= 0),
+    word: chosen === "blend",
+  };
 }
 export function shuffle<T>(values: T[]) {
   const a = [...values];
@@ -245,7 +330,15 @@ export function course(p: Plan, art: Record<string, unknown>) {
   const words: Word[] = [],
     steps: Step[] = [],
     seen = new Set<string>(),
-    fresh: string[] = [];
+    fresh: string[] = [],
+    turns = new Map<string, number>();
+  const nextPart = (w: Word) => {
+    const turn = turns.get(w.id) ?? 0;
+    turns.set(w.id, turn + 1);
+    const base =
+      Math.abs(Number(w.tries) || 0) + Math.abs(Number(w.seen) || 0);
+    return phonicTarget(w, base + turn);
+  };
   // Reserve up to two places for due reviews in a large intake.
   const due = p.items.filter((x) => x.bucket !== "new");
   const items = [
@@ -274,7 +367,7 @@ export function course(p: Plan, art: Record<string, unknown>) {
       fresh.push(id);
       steps.push({ id, mode: "learn" });
     } else {
-      const target = phonicTarget(row);
+      const target = nextPart(row);
       let mode = modes[ability] || "meaning";
       if (mode === "context" && !row.verifiedContext) mode = "meaning";
       // 未审核、静音、一对多或缺音素录音时降级为整词练习，不猜映射。
@@ -297,7 +390,7 @@ export function course(p: Plan, art: Record<string, unknown>) {
   // P20：只对已审核映射出拼读题，先词→音素，再音素→字母片段。
   for (const id of fresh) {
     const w = words.find((x) => x.id === id)!;
-    const target = phonicTarget(w);
+    const target = nextPart(w);
     if (target === undefined) continue;
     if (!steps.some((s) => s.id === id && s.mode === "sound"))
       steps.push({ id, mode: "sound", part: target });
@@ -305,11 +398,12 @@ export function course(p: Plan, art: Record<string, unknown>) {
       steps.push({ id, mode: "phoneme", part: target });
   }
   // Transfer a shared initial sound only between words already in this batch.
-  const initial = (w: Word) =>
-    w.info?.parts?.[0] ??
-    (["cat", "cup", "cake", "coffee"].includes(w.word.toLowerCase())
-      ? ["c", "k"]
-      : undefined);
+  const initial = (w: Word) => {
+    const segment = w.phonics?.segments?.find(
+      (x) => x.start === 0 && !x.silent && x.audioReady,
+    );
+    return segment ? [segment.letters, segment.phoneme] : undefined;
+  };
   for (const w of words) {
     const unit = initial(w);
     if (
@@ -326,7 +420,13 @@ export function course(p: Plan, art: Record<string, unknown>) {
     )
       continue;
     if (!steps.some((s) => s.id === w.id && s.mode === "gap"))
-      steps.push({ id: w.id, mode: "gap" });
+      steps.push({
+        id: w.id,
+        mode: "gap",
+        part: w.phonics?.segments?.findIndex(
+          (x) => x.start === 0 && x.letters === unit[0],
+        ),
+      });
   }
   // D10 单词重组：拼写题后追加一次整词重组，短词不重复拆
   const wordOf = (id: string) => words.find((w) => w.id === id)?.word ?? "";
@@ -356,8 +456,8 @@ export function course(p: Plan, art: Record<string, unknown>) {
           : fresh.includes(step.id)
             ? "巩固本组新词"
             : "到期复习";
-    if (step.mode === "gap")
-      step.part = phonicTarget(words.find((x) => x.id === step.id)!);
+    if (step.mode === "gap" && step.part === undefined)
+      step.part = gapTarget(words.find((x) => x.id === step.id)!);
   }
   return { words, steps, review };
 }
@@ -400,6 +500,8 @@ export function record(
   day: string,
 ) {
   const kind = s.mode === "match" ? kinds.listen : kinds[s.mode];
+  const phonic = w.phonics?.segments?.[s.part ?? 0];
+  const phonics = s.mode === "sound" || s.mode === "phoneme";
   return {
     entryType: "word",
     id: w.id,
@@ -425,6 +527,14 @@ export function record(
     guess: false,
     retry: !!s.retry,
     ability: s.mode === "match" ? "audio_word" : undefined,
+    phonicsPhoneme: phonics ? phonic?.phoneme : undefined,
+    phonicsLetters: phonics ? phonic?.letters : undefined,
+    phonicsStart: phonics ? phonic?.start : undefined,
+    phonicsDirection: phonics
+      ? s.mode === "sound"
+        ? "word_to_sound"
+        : "sound_to_word"
+      : undefined,
     questionId: crypto.randomUUID(),
   };
 }

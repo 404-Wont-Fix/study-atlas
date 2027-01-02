@@ -1237,3 +1237,77 @@ body .studio .phonicsAudit .paAudio .paRows {
     max-height: 62vh;
   }
 }
+
+/* 设置页：标签栏独立，面板双列瀑布流 */
+.prefs {
+  display: block;
+  width: 100%;
+  max-width: 1500px;
+  margin-inline: auto;
+}
+.prefsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.prefsGrid > .p-panel {
+  display: block;
+  width: 100%;
+  margin: 0;
+  break-inside: auto;
+}
+.prefsGrid > .p-wide {
+  grid-column: 1/-1;
+}
+@media (max-width: 899px) {
+  .prefsGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+}
+
+/* 设置页控件：统一下拉与输入框主题 */
+.prefs :is(select, .inkSelect) {
+  appearance: none;
+  min-height: 44px;
+  padding: 10px 40px 10px 12px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background-color: var(--paper10);
+  color: var(--ink);
+  font: inherit;
+  box-shadow: 0 2px var(--line);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236e5c45' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 12px;
+}
+.dark .prefs :is(select, .inkSelect) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23cdbb9c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.prefs :is(select, .inkSelect):focus-visible {
+  outline: 3px solid color-mix(in oklab, var(--m-primary) 45%, transparent);
+  outline-offset: 2px;
+}
+.prefs :is(select, .inkSelect):disabled {
+  opacity: 0.55;
+}
+.prefs select option {
+  background: var(--paper10);
+  color: var(--ink);
+}
+.prefs :is(input:not([type="checkbox"]):not([type="range"]), textarea) {
+  min-height: 44px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper10);
+  color: var(--ink);
+}
+.prefs :is(input:not([type="checkbox"]):not([type="range"]), textarea):focus-visible {
+  outline: 3px solid color-mix(in oklab, var(--m-primary) 45%, transparent);
+  outline-offset: 2px;
+}
+
+
+

@@ -54,7 +54,8 @@ export function Preferences(m: SettingsPage) {
           </Button>
         ))}
       </div>
-      <section className="p-panel p-preferences">
+      <div className="prefsGrid">
+        <section className="p-panel p-preferences">
         <div className="p-title">
           <h2>学习偏好</h2>
           <small>自动保存到本机</small>
@@ -111,9 +112,9 @@ export function Preferences(m: SettingsPage) {
         </div>
         <small>新试卷使用此设置，已有草稿保留上次的答题方式。</small>
       </section>
+      <Source m={m.connection} />
       <LessonCatalog rows={m.catalog} onRefresh={m.catalogRefresh} onToggle={m.catalogToggle} />
       <PhonicsAudit />
-      <Source m={m.connection} />
       <SpeechSettings />
       <Voice m={m.audio} />
       <Access m={m.ai} />{" "}
@@ -144,6 +145,7 @@ export function Preferences(m: SettingsPage) {
           </a>
         ))}
       </section>
+      </div>
     </div>
   );
 }

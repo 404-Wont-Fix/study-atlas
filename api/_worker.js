@@ -9,7 +9,7 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// ../src/node_modules/ts-fsrs/dist/schema-utils-D3LyFZWY.mjs
+// node_modules/ts-fsrs/dist/schema-utils-D3LyFZWY.mjs
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
 }
@@ -26,11 +26,11 @@ function isNumberArray(value) {
   return true;
 }
 var init_schema_utils_D3LyFZWY = __esm({
-  "../src/node_modules/ts-fsrs/dist/schema-utils-D3LyFZWY.mjs"() {
+  "node_modules/ts-fsrs/dist/schema-utils-D3LyFZWY.mjs"() {
   }
 });
 
-// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/schema-DqIdTp8W.js
+// node_modules/@open-spaced-repetition/srs-kit/dist/esm/schema-DqIdTp8W.js
 function isObject2(value) {
   return !!value && !Array.isArray(value) && typeof value === "object";
 }
@@ -174,7 +174,7 @@ function runMiddlewares(handlers, context, terminal) {
 }
 var emptyRecordPrototype, SRSSchemaError, emptyObjectSchema, numberSchema, dateSchema, desiredRetentionSchema, elapsedDaysSchema, scheduledDaysSchema, fractionalDaysConfigSchema;
 var init_schema_DqIdTp8W = __esm({
-  "../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/schema-DqIdTp8W.js"() {
+  "node_modules/@open-spaced-repetition/srs-kit/dist/esm/schema-DqIdTp8W.js"() {
     emptyRecordPrototype = Object.freeze(/* @__PURE__ */ Object.create(null));
     SRSSchemaError = class SRSSchemaError2 extends Error {
       issues;
@@ -203,7 +203,7 @@ var init_schema_DqIdTp8W = __esm({
   }
 });
 
-// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/define-chrono-C3QDeBIF.js
+// node_modules/@open-spaced-repetition/srs-kit/dist/esm/define-chrono-C3QDeBIF.js
 function defineChronoTimeNormalizer(validate) {
   return defineSchema(validate);
 }
@@ -225,15 +225,15 @@ function defineChrono(definition) {
   };
 }
 var init_define_chrono_C3QDeBIF = __esm({
-  "../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/define-chrono-C3QDeBIF.js"() {
+  "node_modules/@open-spaced-repetition/srs-kit/dist/esm/define-chrono-C3QDeBIF.js"() {
     init_schema_DqIdTp8W();
   }
 });
 
-// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/state-NPwq38gs.js
+// node_modules/@open-spaced-repetition/srs-kit/dist/esm/state-NPwq38gs.js
 var Rating, ratings, grades, ratingSchema, gradeSchema, State, states, stateSchema;
 var init_state_NPwq38gs = __esm({
-  "../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/state-NPwq38gs.js"() {
+  "node_modules/@open-spaced-repetition/srs-kit/dist/esm/state-NPwq38gs.js"() {
     init_schema_DqIdTp8W();
     Rating = Object.freeze({
       Manual: 0,
@@ -273,13 +273,13 @@ var init_state_NPwq38gs = __esm({
   }
 });
 
-// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/middleware-DRu8gnqy.js
+// node_modules/@open-spaced-repetition/srs-kit/dist/esm/middleware-DRu8gnqy.js
 function defineMiddleware(definition) {
   return definition;
 }
 var statsConfigSchema, statsFieldsSchema, schedulerStatsMiddleware;
 var init_middleware_DRu8gnqy = __esm({
-  "../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/middleware-DRu8gnqy.js"() {
+  "node_modules/@open-spaced-repetition/srs-kit/dist/esm/middleware-DRu8gnqy.js"() {
     init_state_NPwq38gs();
     init_schema_DqIdTp8W();
     statsConfigSchema = defineSchema((value) => {
@@ -341,19 +341,19 @@ var init_middleware_DRu8gnqy = __esm({
   }
 });
 
-// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/model/index.js
+// node_modules/@open-spaced-repetition/srs-kit/dist/esm/model/index.js
 function defineModel(definition) {
   return definition;
 }
 var init_model = __esm({
-  "../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/model/index.js"() {
+  "node_modules/@open-spaced-repetition/srs-kit/dist/esm/model/index.js"() {
   }
 });
 
-// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/status-aJAVjOeP.js
+// node_modules/@open-spaced-repetition/srs-kit/dist/esm/status-aJAVjOeP.js
 var scheduleStatuses, scheduleStatusSchema;
 var init_status_aJAVjOeP = __esm({
-  "../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/status-aJAVjOeP.js"() {
+  "node_modules/@open-spaced-repetition/srs-kit/dist/esm/status-aJAVjOeP.js"() {
     init_schema_DqIdTp8W();
     scheduleStatuses = Object.freeze([
       "new",
@@ -364,7 +364,7 @@ var init_status_aJAVjOeP = __esm({
   }
 });
 
-// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/scheduler-B7ow3Zw2.js
+// node_modules/@open-spaced-repetition/srs-kit/dist/esm/scheduler-B7ow3Zw2.js
 function getAttachedValue(target, key) {
   return target[key];
 }
@@ -602,7 +602,7 @@ function defineScheduler(definition) {
 }
 var parsedModelConfigSymbol, parsedCardMemoryStateSymbol, DEFAULT_DESIRED_RETENTION, FORWARD_PREPARE_OPTIONS, ReviewInput, BaseScheduler, emptyMiddlewares;
 var init_scheduler_B7ow3Zw2 = __esm({
-  "../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/scheduler-B7ow3Zw2.js"() {
+  "node_modules/@open-spaced-repetition/srs-kit/dist/esm/scheduler-B7ow3Zw2.js"() {
     init_state_NPwq38gs();
     init_status_aJAVjOeP();
     init_schema_DqIdTp8W();
@@ -935,9 +935,9 @@ var init_scheduler_B7ow3Zw2 = __esm({
   }
 });
 
-// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/index.js
+// node_modules/@open-spaced-repetition/srs-kit/dist/esm/index.js
 var init_esm = __esm({
-  "../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/index.js"() {
+  "node_modules/@open-spaced-repetition/srs-kit/dist/esm/index.js"() {
     init_schema_DqIdTp8W();
     init_middleware_DRu8gnqy();
     init_state_NPwq38gs();
@@ -946,10 +946,10 @@ var init_esm = __esm({
   }
 });
 
-// ../src/node_modules/ts-fsrs/dist/schema-BcQtDzN0.mjs
+// node_modules/ts-fsrs/dist/schema-BcQtDzN0.mjs
 var FSRSMemoryStateSchema;
 var init_schema_BcQtDzN0 = __esm({
-  "../src/node_modules/ts-fsrs/dist/schema-BcQtDzN0.mjs"() {
+  "node_modules/ts-fsrs/dist/schema-BcQtDzN0.mjs"() {
     init_schema_utils_D3LyFZWY();
     init_esm();
     FSRSMemoryStateSchema = defineSchema((value) => {
@@ -962,10 +962,10 @@ var init_schema_BcQtDzN0 = __esm({
   }
 });
 
-// ../src/node_modules/ts-fsrs/dist/error.mjs
+// node_modules/ts-fsrs/dist/error.mjs
 var FSRSError, FSRSValidationError;
 var init_error = __esm({
-  "../src/node_modules/ts-fsrs/dist/error.mjs"() {
+  "node_modules/ts-fsrs/dist/error.mjs"() {
     FSRSError = class FSRSError2 extends Error {
       constructor(message = "FSRS Error") {
         super(message);
@@ -983,10 +983,10 @@ var init_error = __esm({
   }
 });
 
-// ../src/node_modules/ts-fsrs/dist/constants-BFd8TK4z.mjs
+// node_modules/ts-fsrs/dist/constants-BFd8TK4z.mjs
 var FSRS5_DECAY, FSRS5_FACTOR, FSRS5_W17_W18_CEILING, FSRS5_MODEL_BOUNDS, FSRS5_DEFAULT_WEIGHTS, FSRS5ParameterBounds;
 var init_constants_BFd8TK4z = __esm({
-  "../src/node_modules/ts-fsrs/dist/constants-BFd8TK4z.mjs"() {
+  "node_modules/ts-fsrs/dist/constants-BFd8TK4z.mjs"() {
     FSRS5_DECAY = 0.5;
     FSRS5_FACTOR = 19 / 81;
     FSRS5_W17_W18_CEILING = 2;
@@ -1041,14 +1041,14 @@ var init_constants_BFd8TK4z = __esm({
   }
 });
 
-// ../src/node_modules/ts-fsrs/dist/fsrs-6-CsW_0HyY.mjs
+// node_modules/ts-fsrs/dist/fsrs-6-CsW_0HyY.mjs
 function forgetting_curve(decayOrParams, elapsed_days, stability) {
   const { decay, factor } = computeDecayFactor(decayOrParams);
   return roundTo(Math.pow(1 + factor * elapsed_days / stability, decay), 8);
 }
 var FSRS6_DECAY, FSRS6_W17_W18_CEILING, FSRS6_MODEL_BOUNDS, FSRS6_DEFAULT_WEIGHTS, FSRS6ParameterBounds, decaySchema, clipFSRS6Parameters, checkFSRS6Parameters, migrateFSRS6Parameters, fsrs6ConfigSchema, computeDecayFactor, FSRS6Algorithm, createFSRS6Model, FSRS6Model;
 var init_fsrs_6_CsW_0HyY = __esm({
-  "../src/node_modules/ts-fsrs/dist/fsrs-6-CsW_0HyY.mjs"() {
+  "node_modules/ts-fsrs/dist/fsrs-6-CsW_0HyY.mjs"() {
     init_error();
     init_schema_utils_D3LyFZWY();
     init_schema_BcQtDzN0();
@@ -1341,7 +1341,7 @@ var init_fsrs_6_CsW_0HyY = __esm({
   }
 });
 
-// ../src/node_modules/ts-fsrs/dist/models/fsrs-3.mjs
+// node_modules/ts-fsrs/dist/models/fsrs-3.mjs
 var fsrs_3_exports = {};
 __export(fsrs_3_exports, {
   FSRS3Algorithm: () => FSRS3Algorithm,
@@ -1360,7 +1360,7 @@ function forgetting_curve2(elapsed_days, stability) {
 }
 var FSRS3Algorithm, FSRS3_MODEL_BOUNDS, FSRS3_DEFAULT_WEIGHTS, FSRS3ParameterBounds, clipFSRS3Parameters, checkFSRS3Parameters, migrateFSRS3Parameters, fsrs3ConfigSchema, createFSRS3Model, FSRS3Model;
 var init_fsrs_3 = __esm({
-  "../src/node_modules/ts-fsrs/dist/models/fsrs-3.mjs"() {
+  "node_modules/ts-fsrs/dist/models/fsrs-3.mjs"() {
     init_error();
     init_schema_utils_D3LyFZWY();
     init_schema_BcQtDzN0();
@@ -1540,7 +1540,7 @@ var init_fsrs_3 = __esm({
   }
 });
 
-// ../src/node_modules/ts-fsrs/dist/models/fsrs-4.mjs
+// node_modules/ts-fsrs/dist/models/fsrs-4.mjs
 var fsrs_4_exports = {};
 __export(fsrs_4_exports, {
   FSRS4Algorithm: () => FSRS4Algorithm,
@@ -1558,7 +1558,7 @@ function forgetting_curve3(elapsed_days, stability) {
 }
 var FSRS4Algorithm, FSRS4_MODEL_BOUNDS, FSRS4_DEFAULT_WEIGHTS, FSRS4ParameterBounds, clipFSRS4Parameters, checkFSRS4Parameters, migrateFSRS4Parameters, fsrs4ConfigSchema, createFSRS4Model, FSRS4Model;
 var init_fsrs_4 = __esm({
-  "../src/node_modules/ts-fsrs/dist/models/fsrs-4.mjs"() {
+  "node_modules/ts-fsrs/dist/models/fsrs-4.mjs"() {
     init_error();
     init_schema_utils_D3LyFZWY();
     init_schema_BcQtDzN0();
@@ -1747,7 +1747,7 @@ var init_fsrs_4 = __esm({
   }
 });
 
-// ../src/node_modules/ts-fsrs/dist/models/fsrs-4dot5.mjs
+// node_modules/ts-fsrs/dist/models/fsrs-4dot5.mjs
 var fsrs_4dot5_exports = {};
 __export(fsrs_4dot5_exports, {
   FSRS4Dot5Algorithm: () => FSRS4Dot5Algorithm,
@@ -1767,7 +1767,7 @@ function forgetting_curve4(elapsed_days, stability) {
 }
 var FSRS4Dot5_DECAY, FSRS4Dot5_FACTOR, FSRS4Dot5_MODEL_BOUNDS, FSRS4Dot5_DEFAULT_WEIGHTS, FSRS4Dot5ParameterBounds, FSRS4Dot5Algorithm, clipFSRS4Dot5Parameters, checkFSRS4Dot5Parameters, migrateFSRS4Dot5Parameters, fsrs4Dot5ConfigSchema, createFSRS4Dot5Model, FSRS4Dot5Model;
 var init_fsrs_4dot5 = __esm({
-  "../src/node_modules/ts-fsrs/dist/models/fsrs-4dot5.mjs"() {
+  "node_modules/ts-fsrs/dist/models/fsrs-4dot5.mjs"() {
     init_error();
     init_schema_utils_D3LyFZWY();
     init_schema_BcQtDzN0();
@@ -1959,7 +1959,7 @@ var init_fsrs_4dot5 = __esm({
   }
 });
 
-// ../src/node_modules/ts-fsrs/dist/models/fsrs-5.mjs
+// node_modules/ts-fsrs/dist/models/fsrs-5.mjs
 var fsrs_5_exports = {};
 __export(fsrs_5_exports, {
   FSRS5Algorithm: () => FSRS5Algorithm,
@@ -1980,7 +1980,7 @@ function forgetting_curve5(elapsed_days, stability) {
 }
 var FSRS5Algorithm, clipFSRS5Parameters, checkFSRS5Parameters, migrateFSRS5Parameters, fsrs5ConfigSchema, createFSRS5Model, FSRS5Model;
 var init_fsrs_5 = __esm({
-  "../src/node_modules/ts-fsrs/dist/models/fsrs-5.mjs"() {
+  "node_modules/ts-fsrs/dist/models/fsrs-5.mjs"() {
     init_error();
     init_schema_utils_D3LyFZWY();
     init_constants_BFd8TK4z();
@@ -2169,7 +2169,7 @@ var init_fsrs_5 = __esm({
   }
 });
 
-// ../src/node_modules/ts-fsrs/dist/models/fsrs-6.mjs
+// node_modules/ts-fsrs/dist/models/fsrs-6.mjs
 var fsrs_6_exports = {};
 __export(fsrs_6_exports, {
   FSRS6Algorithm: () => FSRS6Algorithm,
@@ -2187,12 +2187,12 @@ __export(fsrs_6_exports, {
   migrateFSRS6Parameters: () => migrateFSRS6Parameters
 });
 var init_fsrs_6 = __esm({
-  "../src/node_modules/ts-fsrs/dist/models/fsrs-6.mjs"() {
+  "node_modules/ts-fsrs/dist/models/fsrs-6.mjs"() {
     init_fsrs_6_CsW_0HyY();
   }
 });
 
-// ../src/node_modules/ts-fsrs/dist/models/fsrs-7.mjs
+// node_modules/ts-fsrs/dist/models/fsrs-7.mjs
 var fsrs_7_exports = {};
 __export(fsrs_7_exports, {
   FSRS7Algorithm: () => FSRS7Algorithm,
@@ -2304,7 +2304,7 @@ function createFSRS7Model(config) {
 }
 var FSRS7_MODEL_BOUNDS, sMin, dMin, dMax, FSRS7ParameterBounds, FSRS7_DEFAULT_WEIGHTS, MIN_T, LOG_MIN_T, DR_MIN, DR_MAX, FSRS7Algorithm, decaySchema2, fsrs7ConfigSchema, FSRS7MemoryStateSchema, FSRS7Model;
 var init_fsrs_7 = __esm({
-  "../src/node_modules/ts-fsrs/dist/models/fsrs-7.mjs"() {
+  "node_modules/ts-fsrs/dist/models/fsrs-7.mjs"() {
     init_error();
     init_schema_utils_D3LyFZWY();
     init_esm();
@@ -2591,72 +2591,80 @@ function checkReference(ref) {
 var fail = (message, status = 400) => {
   throw Object.assign(new Error(message), { status, safeSpeech: true });
 };
-var mimo = {
-  async synthesize(key, { text: text2, design, accent, mood, rate, model, voice, reference }) {
-    const audioOptions = { format: "wav" };
-    if (model === preset) {
-      if (!voices.includes(voice)) fail("\u8BF7\u9009\u62E9\u9884\u7F6E\u97F3\u8272");
-      audioOptions.voice = voice;
-    } else if (model === cloneID) {
-      checkReference(reference);
-      audioOptions.voice = reference;
-    } else if (model === designID) {
-      if (typeof design !== "string" || !design.trim() || design.length > 500)
-        fail("\u8BF7\u586B\u5199\u97F3\u8272\u63CF\u8FF0");
-      audioOptions.optimize_text_preview = false;
-    } else fail("\u672A\u77E5\u7684\u8BED\u97F3\u6A21\u578B");
-    const style = [
-      model === designID ? design : "",
-      accent === "en-US" ? "\u7F8E\u5F0F\u82F1\u8BED\u3002" : "\u82F1\u5F0F\u82F1\u8BED\u3002",
-      "\u8BED\u6C14" + mood + "\u3002",
-      rate < 0.8 ? "\u653E\u6162\u901F\u5EA6\uFF0C\u6E05\u6670\u5206\u8BFB\u3002" : rate > 1.15 ? "\u8BED\u901F\u7A0D\u5FEB\u3002" : "\u81EA\u7136\u8BED\u901F\u3002",
-      "\u53EA\u6717\u8BFB\u539F\u6587\uFF0C\u4E0D\u89E3\u91CA\uFF0C\u4E0D\u6DFB\u52A0\u5185\u5BB9\u3002"
-    ].join(" ");
-    const request = await fetch(
-      "https://api.xiaomimimo.com/v1/chat/completions",
-      {
-        method: "POST",
-        redirect: "error",
-        signal: AbortSignal.timeout(13500),
-        headers: {
-          Authorization: "Bearer " + key,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          model,
-          stream: false,
-          messages: [
-            { role: "user", content: style },
-            { role: "assistant", content: text2 }
-          ],
-          audio: audioOptions
-        })
-      }
-    );
-    if (!request.ok)
-      fail(
-        request.status === 429 ? "\u8BED\u97F3\u670D\u52A1\u9650\u6D41\u6216\u989D\u5EA6\u4E0D\u8DB3" : [401, 403].includes(request.status) ? "\u8BED\u97F3\u5BC6\u94A5\u6216\u6A21\u578B\u6743\u9650\u5F02\u5E38" : "\u8BED\u97F3\u670D\u52A1\u6682\u4E0D\u53EF\u7528",
-        502
+function provider(base, keyPattern) {
+  return {
+    async synthesize(key, { text: text2, design, accent, mood, rate, model, voice, reference }) {
+      if (keyPattern && !keyPattern.test(key)) fail("Token Plan Key \u9700\u4EE5 tp- \u6216 ttp- \u5F00\u5934");
+      const audioOptions = { format: "wav" };
+      if (model === preset) {
+        if (!voices.includes(voice)) fail("\u8BF7\u9009\u62E9\u9884\u7F6E\u97F3\u8272");
+        audioOptions.voice = voice;
+      } else if (model === cloneID) {
+        checkReference(reference);
+        audioOptions.voice = reference;
+      } else if (model === designID) {
+        if (typeof design !== "string" || !design.trim() || design.length > 500)
+          fail("\u8BF7\u586B\u5199\u97F3\u8272\u63CF\u8FF0");
+        audioOptions.optimize_text_preview = false;
+      } else fail("\u672A\u77E5\u7684\u8BED\u97F3\u6A21\u578B");
+      const style = [
+        model === designID ? design : "",
+        accent === "en-US" ? "\u7F8E\u5F0F\u82F1\u8BED\u3002" : "\u82F1\u5F0F\u82F1\u8BED\u3002",
+        "\u8BED\u6C14" + mood + "\u3002",
+        rate < 0.8 ? "\u653E\u6162\u901F\u5EA6\uFF0C\u6E05\u6670\u5206\u8BFB\u3002" : rate > 1.15 ? "\u8BED\u901F\u7A0D\u5FEB\u3002" : "\u81EA\u7136\u8BED\u901F\u3002",
+        "\u53EA\u6717\u8BFB\u539F\u6587\uFF0C\u4E0D\u89E3\u91CA\uFF0C\u4E0D\u6DFB\u52A0\u5185\u5BB9\u3002"
+      ].join(" ");
+      const request = await fetch(
+        base + "/chat/completions",
+        {
+          method: "POST",
+          redirect: "error",
+          signal: AbortSignal.timeout(13500),
+          headers: {
+            "api-key": key,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model,
+            stream: false,
+            messages: [
+              { role: "user", content: style },
+              { role: "assistant", content: text2 }
+            ],
+            audio: audioOptions
+          })
+        }
       );
-    const audio = (await request.json()).choices?.[0]?.message?.audio?.data;
-    if (typeof audio !== "string" || audio.length < 60 || audio.length > 16e6 || !audio.startsWith("UklGR"))
-      fail("\u6CA1\u6709\u6536\u5230\u6709\u6548\u7684 WAV \u97F3\u9891", 502);
-    return { audio, mime: "audio/wav" };
-  }
-};
-var providers = /* @__PURE__ */ new Map([["mimo", mimo]]);
+      if (!request.ok)
+        fail(
+          request.status === 429 ? "\u8BED\u97F3\u670D\u52A1\u9650\u6D41\u6216\u989D\u5EA6\u4E0D\u8DB3" : [401, 403].includes(request.status) ? "\u8BED\u97F3\u5BC6\u94A5\u6216\u6A21\u578B\u6743\u9650\u5F02\u5E38" : "\u8BED\u97F3\u670D\u52A1\u6682\u4E0D\u53EF\u7528",
+          502
+        );
+      const audio = (await request.json()).choices?.[0]?.message?.audio?.data;
+      if (typeof audio !== "string" || audio.length < 60 || audio.length > 16e6 || !audio.startsWith("UklGR"))
+        fail("\u6CA1\u6709\u6536\u5230\u6709\u6548\u7684 WAV \u97F3\u9891", 502);
+      return { audio, mime: "audio/wav" };
+    }
+  };
+}
+var providers = /* @__PURE__ */ new Map([
+  ["mimo", provider("https://api.xiaomimimo.com/v1")],
+  ["mimoToken", provider("https://token-plan-cn.xiaomimimo.com/v1", /^(tp|ttp)-/)]
+]);
 async function speechRoute(db, env, path, post, data, reply) {
   try {
     const id = post ? data.provider : "mimo";
-    const provider = providers.get(id);
-    if (!provider) fail("\u672A\u77E5\u7684\u8BED\u97F3\u670D\u52A1");
+    const provider2 = providers.get(id);
+    if (!provider2) fail("\u672A\u77E5\u7684\u8BED\u97F3\u670D\u52A1");
     const config = path === "speech/config";
     if (!post && !config) fail("\u8BF7\u4F7F\u7528 POST", 405);
-    if (config && post) {
+    if (config && post && !data.check) {
       if (!data.remove && (!env.AI_SECRET || env.AI_SECRET.length < 16))
         fail("\u8BF7\u5728\u540E\u7AEF\u914D\u7F6E\u81F3\u5C11 16 \u4F4D AI_SECRET", 503);
       if (!data.remove && (typeof data.key !== "string" || !/^[!-~]{8,512}$/.test(data.key)))
         fail("\u8BF7\u68C0\u67E5 API Key");
+      if (!data.remove && id === "mimoToken" && !/^(tp|ttp)-/.test(data.key))
+        fail("Token Plan \u7684 Key \u9700\u4EE5 tp- \u6216 ttp- \u5F00\u5934");
       await db.prepare(
         "CREATE TABLE IF NOT EXISTS speech_keys(provider TEXT PRIMARY KEY, encrypted TEXT NOT NULL)"
       ).run();
@@ -2682,7 +2690,7 @@ async function speechRoute(db, env, path, post, data, reply) {
     if (![text2, mood].every((v) => typeof v === "string" && v.trim()) || text2.length > 1200 || mood.length > 40 || !["en-US", "en-GB"].includes(accent) || !Number.isFinite(rate) || rate < 0.2 || rate > 2)
       fail("\u8BF7\u68C0\u67E5\u6717\u8BFB\u5185\u5BB9\u548C\u97F3\u8272\u8BBE\u7F6E");
     const key = await decryptSecret(row.encrypted, env.AI_SECRET);
-    return reply(await provider.synthesize(key, data));
+    return reply(await provider2.synthesize(key, data));
   } catch (e) {
     return reply(
       {
@@ -3068,7 +3076,7 @@ var REASON_LABELS = {
   legacy_unknown: "\u65E7\u8BB0\u5F55"
 };
 
-// ../src/node_modules/ts-fsrs/dist/middlewares-BTDACQpv.mjs
+// node_modules/ts-fsrs/dist/middlewares-BTDACQpv.mjs
 init_schema_utils_D3LyFZWY();
 init_schema_BcQtDzN0();
 init_error();
@@ -3688,12 +3696,12 @@ var schedulerScheduledDaysMiddleware = defineMiddleware({
   }
 });
 
-// ../src/node_modules/ts-fsrs/dist/index.mjs
+// node_modules/ts-fsrs/dist/index.mjs
 init_error();
 init_fsrs_6_CsW_0HyY();
 init_esm();
 
-// ../src/node_modules/@open-spaced-repetition/srs-kit/dist/esm/chrono/date/index.js
+// node_modules/@open-spaced-repetition/srs-kit/dist/esm/chrono/date/index.js
 init_define_chrono_C3QDeBIF();
 init_schema_DqIdTp8W();
 var MS_PER_DAY = 864e5;
@@ -3795,7 +3803,7 @@ function dateDiffInDays(last, cur) {
   return Math.floor((utc2 - utc1) / MS_PER_DAY);
 }
 
-// ../src/node_modules/ts-fsrs/dist/index.mjs
+// node_modules/ts-fsrs/dist/index.mjs
 var Grades = Object.freeze([
   Rating.Again,
   Rating.Hard,
@@ -4244,6 +4252,10 @@ async function processLearningBatch({ events, entries, abilities, desiredRetenti
       question_id: event.questionId || null,
       context_id: event.contextId || null,
       input_len: String(event.input ?? "").length,
+      phonics_phoneme: ability === "phonics" ? event.phonicsPhoneme || null : null,
+      phonics_letters: ability === "phonics" ? event.phonicsLetters || null : null,
+      phonics_start: ability === "phonics" && Number.isInteger(event.phonicsStart) ? event.phonicsStart : null,
+      phonics_direction: ability === "phonics" ? event.phonicsDirection || null : null,
       seconds: Math.max(0, Math.min(600, Number(event.seconds) || 0)),
       duration_ms: durationMs,
       gap_seconds: prev?.last_at ? at - Number(prev.last_at) : null,
@@ -5288,34 +5300,34 @@ async function listProviderModels({ db, env, config, id }) {
     const row = await recordProvider(db, id);
     if (row.kind === "gemini") return { provider: row.id, reserved: true, models: [] };
   }
-  const provider = id ? await providerFromRow(await recordProvider(db, id), env, { requirePricing: false }) : await resolveProvider({ db, env, config });
-  if (provider.kind === "workers") return { provider: provider.id, models: DEFAULT_ALLOWED_MODELS.filter(isPriced) };
-  if (provider.kind === "gemini") return { provider: provider.id, reserved: true, models: [] };
-  const response = await safeFetch(provider.baseUrl + "/models", { headers: { Authorization: "Bearer " + provider.apiKey } }, Number(config.timeoutMs) || 12e3);
+  const provider2 = id ? await providerFromRow(await recordProvider(db, id), env, { requirePricing: false }) : await resolveProvider({ db, env, config });
+  if (provider2.kind === "workers") return { provider: provider2.id, models: DEFAULT_ALLOWED_MODELS.filter(isPriced) };
+  if (provider2.kind === "gemini") return { provider: provider2.id, reserved: true, models: [] };
+  const response = await safeFetch(provider2.baseUrl + "/models", { headers: { Authorization: "Bearer " + provider2.apiKey } }, Number(config.timeoutMs) || 12e3);
   if (!response.ok) throw fail3("\u670D\u52A1\u5546\u6A21\u578B\u5217\u8868\u8BF7\u6C42\u5931\u8D25\uFF1AHTTP " + response.status, 502, "AI_PROVIDER_HTTP");
   const data = await response.json().catch(() => null);
   const models = Array.isArray(data?.data) ? data.data.map((item) => String(item?.id || "")).filter(Boolean).slice(0, 200) : [];
-  return { provider: provider.id, models };
+  return { provider: provider2.id, models };
 }
 async function testProvider({ db, env, config, id }) {
   if (id) {
     const row = await recordProvider(db, id);
     if (row.kind === "gemini") return { ok: false, reserved: true, provider: row.id, kind: "gemini" };
   }
-  const provider = id ? await providerFromRow(await recordProvider(db, id), env, { requirePricing: false }) : await resolveProvider({ db, env, config });
-  if (provider.kind === "workers") return { ok: !!env.AI, provider: provider.id, kind: "workers", models: DEFAULT_ALLOWED_MODELS.filter(isPriced) };
-  if (provider.kind === "gemini") return { ok: false, reserved: true, provider: provider.id, kind: "gemini" };
-  const response = await safeFetch(provider.baseUrl + "/models", { headers: { Authorization: "Bearer " + provider.apiKey } }, Number(config.timeoutMs) || 12e3);
+  const provider2 = id ? await providerFromRow(await recordProvider(db, id), env, { requirePricing: false }) : await resolveProvider({ db, env, config });
+  if (provider2.kind === "workers") return { ok: !!env.AI, provider: provider2.id, kind: "workers", models: DEFAULT_ALLOWED_MODELS.filter(isPriced) };
+  if (provider2.kind === "gemini") return { ok: false, reserved: true, provider: provider2.id, kind: "gemini" };
+  const response = await safeFetch(provider2.baseUrl + "/models", { headers: { Authorization: "Bearer " + provider2.apiKey } }, Number(config.timeoutMs) || 12e3);
   if (!response.ok) throw fail3("\u670D\u52A1\u5546\u8FDE\u63A5\u5931\u8D25\uFF1AHTTP " + response.status, 502, "AI_PROVIDER_HTTP");
-  return { ok: true, provider: provider.id, kind: "openai" };
+  return { ok: true, provider: provider2.id, kind: "openai" };
 }
-async function chatProvider({ env, provider, messages, maxTokens, timeoutMs, params = {} }) {
-  if (provider.kind === "gemini") throw fail3("Gemini \u539F\u751F\u534F\u8BAE\u5DF2\u9884\u7559\uFF0C\u5F53\u524D\u672A\u542F\u7528", 503, "AI_GEMINI_RESERVED");
-  if (provider.kind === "openai") {
-    const body = { model: provider.model, messages, max_tokens: maxTokens, ...params };
-    const response = await safeFetch(provider.baseUrl + "/chat/completions", {
+async function chatProvider({ env, provider: provider2, messages, maxTokens, timeoutMs, params = {} }) {
+  if (provider2.kind === "gemini") throw fail3("Gemini \u539F\u751F\u534F\u8BAE\u5DF2\u9884\u7559\uFF0C\u5F53\u524D\u672A\u542F\u7528", 503, "AI_GEMINI_RESERVED");
+  if (provider2.kind === "openai") {
+    const body = { model: provider2.model, messages, max_tokens: maxTokens, ...params };
+    const response = await safeFetch(provider2.baseUrl + "/chat/completions", {
       method: "POST",
-      headers: { Authorization: "Bearer " + provider.apiKey, "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + provider2.apiKey, "Content-Type": "application/json" },
       body: JSON.stringify(body)
     }, timeoutMs);
     const data = await response.json().catch(() => null);
@@ -5330,7 +5342,7 @@ async function chatProvider({ env, provider, messages, maxTokens, timeoutMs, par
     timer = setTimeout(() => reject(fail3("AI \u8D85\u65F6", 408, "AI_TIMEOUT")), timeoutMs);
   });
   try {
-    return await Promise.race([env.AI.run(provider.model, { messages, max_tokens: maxTokens, ...params }), timeout]);
+    return await Promise.race([env.AI.run(provider2.model, { messages, max_tokens: maxTokens, ...params }), timeout]);
   } finally {
     clearTimeout(timer);
   }
@@ -5412,21 +5424,21 @@ async function ensureBudgetView(db, scope, userKey, period, limit, concurrency, 
 async function costBudgetRow(db, providerId, period) {
   return first2(db, "SELECT * FROM ai_cost_budget WHERE provider_id=? AND period=?", providerId, period);
 }
-async function getCostBudget(db, provider, period, config) {
-  const row = await costBudgetRow(db, provider.id, period);
-  const limit = Number(provider.dailyCostLimit) || 0;
+async function getCostBudget(db, provider2, period, config) {
+  const row = await costBudgetRow(db, provider2.id, period);
+  const limit = Number(provider2.dailyCostLimit) || 0;
   return {
     scope: "provider",
-    providerId: provider.id,
-    currency: provider.currency,
+    providerId: provider2.id,
+    currency: provider2.currency,
     period,
     limitCost: limit,
-    free: !!provider.freeConfirmed,
+    free: !!provider2.freeConfirmed,
     reservedCost: Number(row?.reserved_cost) || 0,
     spentCost: Number(row?.spent_cost) || 0,
     calls: Number(row?.calls) || 0,
     inFlight: Number(row?.in_flight) || 0,
-    remainingCost: limit > 0 ? Math.max(0, limit - (Number(row?.reserved_cost) || 0) - (Number(row?.spent_cost) || 0)) : provider.freeConfirmed ? null : 0,
+    remainingCost: limit > 0 ? Math.max(0, limit - (Number(row?.reserved_cost) || 0) - (Number(row?.spent_cost) || 0)) : provider2.freeConfirmed ? null : 0,
     callLimit: config.maxCallsPerApp
   };
 }
@@ -5436,9 +5448,9 @@ async function costUsageRow(db, providerId, period, currency, allPeriods = false
   return first2(db, `SELECT count(*) calls,coalesce(sum(input_tokens),0) input_tokens,coalesce(sum(output_tokens),0) output_tokens,
     coalesce(sum(cached_tokens),0) cached_tokens,coalesce(sum(cost),0) cost FROM ai_cost_usage WHERE ${where}`, ...args);
 }
-async function getCostUsage(db, provider, period) {
+async function getCostUsage(db, provider2, period) {
   const make = (row) => ({
-    currency: provider.currency,
+    currency: provider2.currency,
     calls: Number(row?.calls) || 0,
     inputTokens: Number(row?.input_tokens) || 0,
     outputTokens: Number(row?.output_tokens) || 0,
@@ -5446,9 +5458,9 @@ async function getCostUsage(db, provider, period) {
     cost: Number(row?.cost) || 0
   });
   return {
-    byCurrency: (await db.prepare("SELECT currency,sum(cost) cost,count(*) calls FROM ai_cost_usage WHERE provider_id=? GROUP BY currency").bind(provider.id).all()).results,
-    period: { period, ...make(await costUsageRow(db, provider.id, period, provider.currency)) },
-    total: make(await costUsageRow(db, provider.id, period, provider.currency, true))
+    byCurrency: (await db.prepare("SELECT currency,sum(cost) cost,count(*) calls FROM ai_cost_usage WHERE provider_id=? GROUP BY currency").bind(provider2.id).all()).results,
+    period: { period, ...make(await costUsageRow(db, provider2.id, period, provider2.currency)) },
+    total: make(await costUsageRow(db, provider2.id, period, provider2.currency, true))
   };
 }
 async function recover(db, now2) {
@@ -5472,21 +5484,21 @@ async function hold(db, key, p, period, amount, c, now2, billing) {
     throw e;
   }
 }
-function costFor(provider, { promptTokens, completionTokens, cachedTokens = 0 }) {
+function costFor(provider2, { promptTokens, completionTokens, cachedTokens = 0 }) {
   const input = Math.max(0, Number(promptTokens) || 0);
   const cached = Math.min(input, Math.max(0, Number(cachedTokens) || 0));
   const output = Math.max(0, Number(completionTokens) || 0);
-  const inputPrice = Number(provider.inputPricePerM) || 0;
-  const cachedPrice = provider.cachedInputPricePerM === null || provider.cachedInputPricePerM === void 0 ? inputPrice : Number(provider.cachedInputPricePerM) || 0;
-  const outputPrice = Number(provider.outputPricePerM) || 0;
+  const inputPrice = Number(provider2.inputPricePerM) || 0;
+  const cachedPrice = provider2.cachedInputPricePerM === null || provider2.cachedInputPricePerM === void 0 ? inputPrice : Number(provider2.cachedInputPricePerM) || 0;
+  const outputPrice = Number(provider2.outputPricePerM) || 0;
   return Math.max(0, ((input - cached) * inputPrice + cached * cachedPrice + output * outputPrice) / 1e6);
 }
 function cachedTokenCount(usage) {
   const value = usage?.cached_tokens ?? usage?.prompt_tokens_details?.cached_tokens ?? usage?.prompt_cache_hit_tokens;
   return Math.max(0, Number(value) || 0);
 }
-function conservativeCost(provider, { inputTokens, maxOutputTokens }) {
-  return Math.max(0, (Math.max(0, Number(inputTokens) || 0) * (Number(provider.inputPricePerM) || 0) + Math.max(0, Number(maxOutputTokens) || 0) * (Number(provider.outputPricePerM) || 0)) / 1e6);
+function conservativeCost(provider2, { inputTokens, maxOutputTokens }) {
+  return Math.max(0, (Math.max(0, Number(inputTokens) || 0) * (Number(provider2.inputPricePerM) || 0) + Math.max(0, Number(maxOutputTokens) || 0) * (Number(provider2.outputPricePerM) || 0)) / 1e6);
 }
 function parseJSONResponse(raw) {
   const src = raw?.result ?? raw;
@@ -5527,13 +5539,13 @@ async function getAIStatus({ db, env, now: now2 = Math.floor(Date.now() / 1e3) }
   await recover(db, now2);
   const app = await getBudget(db, period, config);
   const providers2 = await listProviders(db, config.defaultProviderId);
-  let provider = null;
+  let provider2 = null;
   let providerError = "";
   let providerBudget = null;
   let providerUsage = null;
   try {
     const active = await resolveProvider({ db, env, config });
-    provider = { id: active.id, name: active.name, kind: active.kind, model: active.model, billingType: active.billingType, currency: active.currency, pricingKnown: active.billingType === "neurons" || active.inputPricePerM !== null && active.outputPricePerM !== null, freeConfirmed: !!active.freeConfirmed, dailyCostLimit: active.dailyCostLimit || 0 };
+    provider2 = { id: active.id, name: active.name, kind: active.kind, model: active.model, billingType: active.billingType, currency: active.currency, pricingKnown: active.billingType === "neurons" || active.inputPricePerM !== null && active.outputPricePerM !== null, freeConfirmed: !!active.freeConfirmed, dailyCostLimit: active.dailyCostLimit || 0 };
     if (active.billingType === "cost") {
       providerBudget = await getCostBudget(db, active, period, config);
       providerUsage = await getCostUsage(db, active, period);
@@ -5542,11 +5554,11 @@ async function getAIStatus({ db, env, now: now2 = Math.floor(Date.now() / 1e3) }
     providerError = error.code || error.message;
   }
   return {
-    enabled: isAIReady(env, config) && !!provider,
+    enabled: isAIReady(env, config) && !!provider2,
     binding: !!env?.AI,
     envEnabled: env?.AI_ENABLED === "true",
-    model: provider?.model || config.model,
-    provider,
+    model: provider2?.model || config.model,
+    provider: provider2,
     providerBudget,
     providerUsage,
     providers: providers2,
@@ -5593,26 +5605,26 @@ async function runAITask({ db, env, task, input, requestId = "", now: now2 = Mat
   const clean = cleanTaskInput(task, input);
   if (JSON.stringify(clean).length > config.maxInputChars) throw Object.assign(new Error("AI \u8F93\u5165\u8FC7\u957F"), { status: 400, code: "AI_INPUT" });
   if (!isAIReady(env, config)) return fallback("disabled");
-  let provider;
+  let provider2;
   try {
-    provider = await resolveProvider({ db, env, config });
+    provider2 = await resolveProvider({ db, env, config });
   } catch (error) {
     const reason2 = error.code === "AI_GEMINI_RESERVED" ? "provider_reserved" : error.code === "AI_PRICE_UNKNOWN" ? "price_unknown" : error.code === "AI_PRICE_LIMIT" ? "price_limit" : "provider_error";
     return fallback(reason2, { providerError: error.code || error.message });
   }
   await recover(db, now2);
-  const model = provider.model;
+  const model = provider2.model;
   const prompt = buildMessages(task, clean, config);
   const cacheJSON = stable(cacheInput(task, clean));
   const inputJSON = stable(clean);
-  const cacheKey = await hash([task, provider.id, model, TASKS[task].version, cacheJSON].join("\n"));
+  const cacheKey = await hash([task, provider2.id, model, TASKS[task].version, cacheJSON].join("\n"));
   const cached = await first2(db, "SELECT result_json,expires FROM ai_cache WHERE cache_key=?", cacheKey);
   if (cached && Number(cached.expires) > now2) {
     await run3(db, "UPDATE ai_cache SET hits=hits+1 WHERE cache_key=?", cacheKey);
     return { ok: true, degraded: false, cached: true, result: json2(cached.result_json, null), model };
   }
   const safeRequestId = typeof requestId === "string" && /^[A-Za-z0-9._:-]{1,96}$/.test(requestId) ? requestId : await hash("auto|owner|" + task + "|" + cacheKey);
-  const requestKey = await hash(["request", "owner", provider.id, model, task, safeRequestId, cacheKey].join("|"));
+  const requestKey = await hash(["request", "owner", provider2.id, model, task, safeRequestId, cacheKey].join("|"));
   const existing = await first2(db, "SELECT * FROM ai_requests WHERE request_key=?", requestKey);
   if (existing) {
     if (existing.status === "success" && existing.result_json && Number(existing.expires) > now2) return { ok: true, degraded: false, cached: true, result: json2(existing.result_json, null), model };
@@ -5622,14 +5634,14 @@ async function runAITask({ db, env, task, input, requestId = "", now: now2 = Mat
   const inserted = await run3(db, "INSERT OR IGNORE INTO ai_requests(request_key,user_key,task,status,model,expires) VALUES(?,?,?,'pending',?,?)", requestKey, "owner", task, model, now2 + Math.max(3600, config.cacheTtlDays * 86400));
   if (Number(inserted.meta?.changes) !== 1) return fallback("duplicate_pending");
   const inputTokens = estimateTokens(prompt.messages.map((x) => x.content).join("\n")) + estimateTokens(inputJSON);
-  const billing = provider.billingType === "cost" ? "cost" : "neurons";
-  const reserve = billing === "neurons" ? conservativeNeurons(model, { inputTokens, maxOutputTokens: prompt.max_tokens }) : conservativeCost(provider, { inputTokens, maxOutputTokens: prompt.max_tokens });
+  const billing = provider2.billingType === "cost" ? "cost" : "neurons";
+  const reserve = billing === "neurons" ? conservativeNeurons(model, { inputTokens, maxOutputTokens: prompt.max_tokens }) : conservativeCost(provider2, { inputTokens, maxOutputTokens: prompt.max_tokens });
   if (reserve === null || billing === "neurons" && !reserve) {
     await run3(db, "UPDATE ai_requests SET status='error',error='unpriceable',updated=CURRENT_TIMESTAMP WHERE request_key=?", requestKey);
     return fallback("unpriceable");
   }
   const period = utcDay(now2);
-  const budgetOk = await hold(db, requestKey, provider, period, reserve, config, now2, billing);
+  const budgetOk = await hold(db, requestKey, provider2, period, reserve, config, now2, billing);
   if (!budgetOk) {
     const error = billing === "neurons" ? "app_budget" : "provider_budget";
     await run3(db, "UPDATE ai_requests SET status='error',error=?,updated=CURRENT_TIMESTAMP WHERE request_key=?", error, requestKey);
@@ -5644,10 +5656,10 @@ async function runAITask({ db, env, task, input, requestId = "", now: now2 = Mat
   let result = null;
   let reason = "", detail = "";
   try {
-    raw = await chatProvider({ env, provider, messages: prompt.messages, maxTokens: prompt.max_tokens, timeoutMs: config.timeoutMs, params: provider.params });
+    raw = await chatProvider({ env, provider: provider2, messages: prompt.messages, maxTokens: prompt.max_tokens, timeoutMs: config.timeoutMs, params: provider2.params });
     usage = raw?.usage || raw?.result?.usage || null;
     if (usage && Number.isFinite(Number(usage.prompt_tokens)) && Number.isFinite(Number(usage.completion_tokens))) {
-      actual = billing === "neurons" ? actualNeurons(model, { promptTokens: usage.prompt_tokens, completionTokens: usage.completion_tokens }) || reserve : costFor(provider, { promptTokens: usage.prompt_tokens, completionTokens: usage.completion_tokens, cachedTokens: cachedTokenCount(usage) });
+      actual = billing === "neurons" ? actualNeurons(model, { promptTokens: usage.prompt_tokens, completionTokens: usage.completion_tokens }) || reserve : costFor(provider2, { promptTokens: usage.prompt_tokens, completionTokens: usage.completion_tokens, cachedTokens: cachedTokenCount(usage) });
       if (billing === "neurons" && !actual) actual = reserve;
     }
     const parsed = parseJSONResponse(raw);
@@ -5665,7 +5677,7 @@ async function runAITask({ db, env, task, input, requestId = "", now: now2 = Mat
   if (billing === "neurons") {
     add2("INSERT INTO ai_usage(request_key,user_key,task,model,period,input_tokens,output_tokens,neurons,status) VALUES(?,?,?,?,?,?,?,?,?)", requestKey, "owner", task, model, period, Number(usage?.prompt_tokens) || inputTokens, Number(usage?.completion_tokens) || 0, actual, status);
   } else {
-    add2("INSERT INTO ai_cost_usage(request_key,provider_id,task,currency,period,input_tokens,output_tokens,cached_tokens,input_price_per_m,output_price_per_m,cached_input_price_per_m,cost,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", requestKey, provider.id, task, provider.currency, period, Number(usage?.prompt_tokens) || inputTokens, Number(usage?.completion_tokens) || 0, cachedTokenCount(usage), provider.inputPricePerM, provider.outputPricePerM, provider.cachedInputPricePerM, actual, status);
+    add2("INSERT INTO ai_cost_usage(request_key,provider_id,task,currency,period,input_tokens,output_tokens,cached_tokens,input_price_per_m,output_price_per_m,cached_input_price_per_m,cost,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", requestKey, provider2.id, task, provider2.currency, period, Number(usage?.prompt_tokens) || inputTokens, Number(usage?.completion_tokens) || 0, cachedTokenCount(usage), provider2.inputPricePerM, provider2.outputPricePerM, provider2.cachedInputPricePerM, actual, status);
   }
   await db.batch(writes2);
   if (status === "success") {
@@ -5674,9 +5686,9 @@ async function runAITask({ db, env, task, input, requestId = "", now: now2 = Mat
       ON CONFLICT(cache_key) DO UPDATE SET result_json=excluded.result_json,expires=excluded.expires`, cacheKey, task, model, TASKS[task].version, JSON.stringify(result), now2 + ttl);
     await run3(db, "DELETE FROM ai_cache WHERE expires<=?", now2);
     await run3(db, "DELETE FROM ai_cache WHERE cache_key IN (SELECT cache_key FROM ai_cache ORDER BY created DESC LIMIT -1 OFFSET ?)", Math.max(10, Number(config.cacheMaxEntries) || 200));
-    return { ok: true, degraded: false, cached: false, result, model, usage: { prompt_tokens: Number(usage?.prompt_tokens) || inputTokens, completion_tokens: Number(usage?.completion_tokens) || 0, ...billing === "neurons" ? { neurons: actual } : { cost: actual, currency: provider.currency } }, billingType: billing, provider: { id: provider.id, kind: provider.kind, model } };
+    return { ok: true, degraded: false, cached: false, result, model, usage: { prompt_tokens: Number(usage?.prompt_tokens) || inputTokens, completion_tokens: Number(usage?.completion_tokens) || 0, ...billing === "neurons" ? { neurons: actual } : { cost: actual, currency: provider2.currency } }, billingType: billing, provider: { id: provider2.id, kind: provider2.kind, model } };
   }
-  return fallback(reason || "provider_error", { detail, estimated: !usage, usage: billing === "neurons" ? { neurons: actual } : { cost: actual, currency: provider.currency }, billingType: billing });
+  return fallback(reason || "provider_error", { detail, estimated: !usage, usage: billing === "neurons" ? { neurons: actual } : { cost: actual, currency: provider2.currency }, billingType: billing });
 }
 
 // backend/learning/course.js
@@ -5804,6 +5816,51 @@ function normalizeWord(value) {
 }
 function knownAudio(id) {
   return AUDIO_IDS.has(String(id ?? "").trim());
+}
+function normalizePhoneme(value) {
+  return String(value ?? "").trim().replace(/^\/+|\/+$/g, "").replace(/[[\]]/g, "").replace(/[\sˈˌ.]/g, "").replace(/:/g, "\u02D0").replace(/g/g, "\u0261").toLowerCase();
+}
+function searchPhonics(entries = [], { term = "", mode = "auto", review = false } = {}) {
+  const raw = String(term ?? "").trim().toLowerCase();
+  const key = normalizePhoneme(raw);
+  const rows = [];
+  const counts = {};
+  if (!raw) return { rows, counts };
+  const add2 = (reason) => {
+    counts[reason] = Number(counts[reason] || 0) + 1;
+  };
+  for (const entry of entries) {
+    const word2 = normalizeWord(entry.word);
+    const segments = (entry.segments || []).map(rowSegment);
+    const valid = segments.filter((x) => x.status === "verified" && !x.silent && x.phonemes.length === 1 && knownAudio(x.audio));
+    const matched = valid.filter((segment) => {
+      if (mode === "phoneme") return normalizePhoneme(segment.phoneme) === key || String(segment.audio || "").toLowerCase() === raw;
+      if (mode === "letters") return segment.letters.toLowerCase().includes(raw);
+      if (mode === "word") return word2.includes(raw);
+      return normalizePhoneme(segment.phoneme) === key || String(segment.audio || "").toLowerCase() === raw || segment.letters.toLowerCase().includes(raw);
+    });
+    const reasons = [];
+    if (!segments.length) reasons.push("\u672A\u6620\u5C04");
+    else if (!segments.some((x) => x.status === "verified")) reasons.push("\u672A\u5BA1\u6838");
+    if (segments.some((x) => x.silent)) reasons.push("\u9759\u97F3\u7247\u6BB5");
+    if (segments.some((x) => x.status === "verified" && x.phonemes.length > 1)) reasons.push("\u4E00\u5BF9\u591A");
+    if (segments.some((x) => x.status === "verified" && !knownAudio(x.audio))) reasons.push("\u65E0\u5F55\u97F3");
+    if (!entry.seen) reasons.push("\u672A\u5B66");
+    if (!matched.length && !reasons.length) reasons.push(mode === "phoneme" ? "\u97F3\u7D20\u4E0D\u7B26" : mode === "letters" ? "\u5199\u6CD5\u4E0D\u7B26" : "\u8BCD\u4E0D\u7B26");
+    const included = !!matched.length && (!review || !!entry.seen);
+    if (!included) for (const reason of new Set(reasons)) add2(reason);
+    rows.push({
+      id: String(entry.id || ""),
+      word: word2,
+      meaning: String(entry.meaning || ""),
+      seen: !!entry.seen,
+      segments: matched.length ? matched : valid,
+      included,
+      reasons: included ? [] : [...new Set(reasons)],
+      reviewBlocked: review && !entry.seen
+    });
+  }
+  return { rows, counts };
 }
 function phonemeText(value) {
   return String(value ?? "").trim().replace(/^\/+|\/+$/g, "").replace(/[[\]]/g, "").toLowerCase();
@@ -6245,9 +6302,10 @@ function abilityUpsert(table, idColumn) {
   const sets = ABILITY_COLUMNS.map((c) => c + "=excluded." + c).join(",");
   return `INSERT INTO ${table}(${idColumn},ability,form,${ABILITY_COLUMNS.join(",")}) SELECT value->>'${idColumn}',value->>'ability',coalesce(value->>'form',''),${ABILITY_COLUMNS.map((c) => `value->>'${c}'`).join(",")} FROM json_each(?) WHERE true ON CONFLICT(${idColumn},ability,form) DO UPDATE SET ${sets},updated=CURRENT_TIMESTAMP`;
 }
-var EVENT_COLUMNS = ["event_key", "batch", "session_id", "round_id", "entry_type", "entry_id", "word_id", "ability", "kind", "form", "fresh", "day", "at", "ok", "solo", "reason", "stage", "question_id", "context_id", "input_len", "seconds", "duration_ms", "gap_seconds", "error_type", "bad_positions", "mastery_before", "mastery_after", "client_reason", "source"];
-function eventInsert() {
-  return `INSERT INTO word_events(${EVENT_COLUMNS.join(",")}) SELECT ${EVENT_COLUMNS.map((c) => `value->>'${c}'`).join(",")} FROM json_each(?)`;
+var EVENT_COLUMNS = ["event_key", "batch", "session_id", "round_id", "entry_type", "entry_id", "word_id", "ability", "kind", "form", "fresh", "day", "at", "ok", "solo", "reason", "stage", "question_id", "context_id", "input_len", "seconds", "duration_ms", "gap_seconds", "error_type", "bad_positions", "mastery_before", "mastery_after", "client_reason", "source", "phonics_phoneme", "phonics_letters", "phonics_start", "phonics_direction"];
+var PHONICS_EVENT_COLUMNS = /* @__PURE__ */ new Set(["phonics_phoneme", "phonics_letters", "phonics_start", "phonics_direction"]);
+function eventInsert(columns = EVENT_COLUMNS) {
+  return `INSERT INTO word_events(${columns.join(",")}) SELECT ${columns.map((c) => `value->>'${c}'`).join(",")} FROM json_each(?)`;
 }
 var tables = ["subjects", "points", "attempts", "responses", "tasks", "audit", "system_meta", "doubts", "vocabulary", "exam_clock", "exam_plans", "exam_pin", "learning_batches", "day_marks", "lesson_notes", "word_path", "study_receipt", "papers", "reviews", "corrections", "word_ability", "word_meta", "word_events", "learning_sessions", "learner_settings", "phrases", "phrase_ability", "word_forms", "word_contexts", "vocabulary_occurrences", "event_evidence", "game_attempts", "repair_events", "response_clock", "exam_actions"];
 var app_default = {
@@ -6258,6 +6316,11 @@ var app_default = {
     const reply = (obj, status = 200) => Response.json(obj, { status, headers });
     const db = env.DB, stmt = (sql, ...args) => args.length ? db.prepare(sql).bind(...args) : db.prepare(sql);
     const first3 = (...args) => stmt(...args).first(), all = async (...args) => (await stmt(...args).all()).results;
+    let eventColsPromise;
+    const eventColumns = () => eventColsPromise || (eventColsPromise = all("PRAGMA table_info(word_events)").then((rows) => {
+      const have = new Set(rows.map((x) => x.name));
+      return EVENT_COLUMNS.filter((c) => !PHONICS_EVENT_COLUMNS.has(c) || have.has(c));
+    }).catch(() => EVENT_COLUMNS.filter((c) => !PHONICS_EVENT_COLUMNS.has(c))));
     const hasPhonics = async () => !!await first3("SELECT 1 FROM sqlite_master WHERE type='table' AND name='phonics_segments'");
     const phonicsRowsFor = async (words) => {
       const keys = [...new Set((words || []).map(normalizeWord).filter(Boolean))].slice(0, 200);
@@ -6686,7 +6749,7 @@ var app_default = {
         SELECT j.value->>'id',c.value,'',? FROM json_each(?) j CROSS JOIN json_each('["meaning_en_zh","meaning_zh_en"]') c WHERE true
         ON CONFLICT(word_id,ability,form) DO UPDATE SET due=excluded.due WHERE word_ability.due=0 AND word_ability.n=0`, now2 + 600, JSON.stringify(wordChanges)));
         if (phraseUpdates.length) ops.push(stmt(abilityUpsert("phrase_ability", "phrase_id"), JSON.stringify(result.abilityRows.filter((a) => a.phrase_id))));
-        if (result.logs.length) ops.push(stmt(eventInsert(), JSON.stringify(result.logs)));
+        if (result.logs.length) ops.push(stmt(eventInsert(await eventColumns()), JSON.stringify(result.logs)));
         const evidence2 = result.logs.map((log, i) => {
           const e = events[i];
           check(!e.actionId || /^[a-f0-9-]{36}$/.test(e.actionId), "\u4E8B\u4EF6\u7F16\u53F7\u9519\u8BEF");
@@ -6908,13 +6971,87 @@ var app_default = {
       if (path === "lesson/sounds" && !post && !isAI) {
         if (!await hasPhonics()) return reply({ rows: [], migrated: false });
         const offset = Math.max(0, Math.min(1e6, parseInt(param("offset")) || 0));
-        const term2 = String(param("q") || "").trim().toLowerCase().slice(0, 48);
-        const rows = await all(`SELECT DISTINCT v.id,v.word,v.meaning,v.mastery FROM word_book v JOIN phonics_segments p ON p.word=lower(v.word)
-        WHERE v.seen>0 AND p.status='verified' AND p.silent=0 AND (instr(lower(v.word),?) OR instr(p.letters,?) OR p.phoneme=?)
-        ORDER BY v.mastery, v.word,v.id LIMIT 25 OFFSET ?`, term2, term2, term2, offset);
-        const list = rows.slice(0, 24);
-        const map = learnerMapPayload((await phonicsRowsFor(list.map((x) => normalizeWord(x.word)))).filter((x) => x.status === "verified"));
-        return reply({ migrated: true, more: rows.length > 24, rows: list.map((w) => ({ ...w, segments: map[normalizeWord(w.word)] || [] })) });
+        const term2 = String(param("q") || "").trim().slice(0, 48);
+        const mode = ["phoneme", "letters", "word", "auto"].includes(param("mode")) ? param("mode") : "auto";
+        const review = param("review") === "1";
+        const words = await all("SELECT id,word,meaning,seen,mastery FROM word_book ORDER BY seen DESC,mastery,word,id LIMIT 5000");
+        const keys = words.map((x) => normalizeWord(x.word));
+        const segments = keys.length ? await all("SELECT * FROM phonics_segments WHERE word IN(SELECT value FROM json_each(?)) ORDER BY word,start", JSON.stringify([...new Set(keys)])) : [];
+        const byWord = /* @__PURE__ */ new Map();
+        for (const row of segments) {
+          const key = normalizeWord(row.word);
+          if (!byWord.has(key)) byWord.set(key, []);
+          byWord.get(key).push(row);
+        }
+        const entries = words.map((w) => ({ ...w, segments: byWord.get(normalizeWord(w.word)) || [] }));
+        const found = searchPhonics(entries, { term: term2, mode, review });
+        const included = found.rows.filter((x) => x.included).map((x) => ({
+          id: x.id,
+          word: x.word,
+          meaning: x.meaning,
+          mastery: Number(words.find((w) => w.id === x.id)?.mastery) || 0,
+          seen: true,
+          segments: (() => {
+            const seen = /* @__PURE__ */ new Set();
+            return x.segments.filter((s) => {
+              const k = s.start + ":" + s.end;
+              if (seen.has(k)) return false;
+              seen.add(k);
+              return true;
+            }).map((s, i) => ({ ...s, position: i }));
+          })()
+        }));
+        const list = included.slice(offset, offset + 24);
+        const samples = found.rows.filter((x) => !x.included).slice(0, 6).map((x) => ({
+          word: x.word,
+          reasons: x.reasons,
+          segments: x.segments.slice(0, 3).map((s) => ({ start: s.start, end: s.end, letters: s.letters, phoneme: s.phoneme }))
+        }));
+        return reply({ migrated: true, more: included.length > offset + 24, rows: list, samples, counts: found.counts, mode, review });
+      }
+      if (path === "lesson/phonics/search" && !post && !isAI) {
+        if (!await hasPhonics()) return reply({ rows: [], migrated: false });
+        const offset = Math.max(0, Math.min(1e6, parseInt(param("offset")) || 0));
+        const term2 = String(param("q") || "").trim().slice(0, 48);
+        const mode = ["phoneme", "letters", "word", "auto"].includes(param("mode")) ? param("mode") : "auto";
+        const review = param("review") === "1";
+        const words = await all("SELECT id,word,meaning,seen,mastery FROM word_book ORDER BY seen DESC,mastery,word,id LIMIT 5000");
+        const keys = words.map((x) => normalizeWord(x.word));
+        const segments = keys.length ? await all("SELECT * FROM phonics_segments WHERE word IN(SELECT value FROM json_each(?)) ORDER BY word,start", JSON.stringify([...new Set(keys)])) : [];
+        const byWord = /* @__PURE__ */ new Map();
+        for (const row of segments) {
+          const key = normalizeWord(row.word);
+          if (!byWord.has(key)) byWord.set(key, []);
+          byWord.get(key).push(row);
+        }
+        const found = searchPhonics(words.map((w) => ({ ...w, segments: byWord.get(normalizeWord(w.word)) || [] })), { term: term2, mode, review });
+        return reply({
+          migrated: true,
+          mode,
+          review,
+          counts: found.counts,
+          more: found.rows.length > offset + 24,
+          rows: found.rows.slice(offset, offset + 24).map((x) => ({ ...x, segments: x.segments.map((s, i) => ({ ...s, position: s.position ?? i })) }))
+        });
+      }
+      if (path === "lesson/phonics/report" && !post && !isAI) {
+        const has = await first3("SELECT 1 FROM pragma_table_info('word_events') WHERE name='phonics_phoneme'");
+        if (!has) return reply({ migrated: false, rows: [], detail: [] });
+        const days = Math.max(1, Math.min(365, parseInt(param("days")) || 90));
+        const start = new Date(Date.now() + 288e5 - (days - 1) * 864e5).toISOString().slice(0, 10);
+        const rows = await all(`SELECT phonics_phoneme phoneme,coalesce(phonics_letters,'') letters,coalesce(phonics_direction,'') direction,
+        count(*) n,sum(CASE WHEN coalesce(e.retry,0)=0 THEN 1 ELSE 0 END) first_n,sum(CASE WHEN coalesce(e.retry,0)=0 AND ok=1 THEN 1 ELSE 0 END) first_ok,
+        sum(CASE WHEN ok=0 THEN 1 ELSE 0 END) errors,sum(CASE WHEN e.helped=1 THEN 1 ELSE 0 END) helped,
+        count(DISTINCT day) days
+        FROM word_events w LEFT JOIN event_evidence e USING(event_key)
+        WHERE w.ability='phonics' AND w.day>=? AND phonics_phoneme IS NOT NULL
+        GROUP BY phonics_phoneme,phonics_letters,phonics_direction ORDER BY n DESC,phoneme LIMIT 200`, start);
+        const detail = await all(`SELECT w.entry_id id,v.word,w.phonics_phoneme phoneme,w.phonics_letters letters,w.phonics_direction direction,
+        w.ok,coalesce(e.retry,0) retry,w.day,w.kind FROM word_events w LEFT JOIN word_book v ON v.id=w.entry_id
+        LEFT JOIN event_evidence e USING(event_key)
+        WHERE w.ability='phonics' AND w.day>=? AND w.phonics_phoneme IS NOT NULL
+        ORDER BY w.at DESC LIMIT 200`, start);
+        return reply({ migrated: true, days, start, rows, detail });
       }
       if (path === "lesson/phonics/map" && !post) {
         const ready = await hasPhonics();
@@ -7331,7 +7468,7 @@ var app_default = {
           rows.find((w) => w.id === c.word_id).due
         ));
         try {
-          await db.batch([edit, record(batch, "\u62FC\u5199", log), stmt(eventInsert(), JSON.stringify(compat)), ...abilityOps, pathEdit, ...stateOps]);
+          await db.batch([edit, record(batch, "\u62FC\u5199", log), stmt(eventInsert(await eventColumns()), JSON.stringify(compat)), ...abilityOps, pathEdit, ...stateOps]);
         } catch (e) {
           if (!await first3("SELECT 1 FROM learning_batches WHERE batch=?", batch)) check(false, "\u8FDB\u5EA6\u51B2\u7A81\uFF0C\u8BF7\u5237\u65B0", 409);
         }

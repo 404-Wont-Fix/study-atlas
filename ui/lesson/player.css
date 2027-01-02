@@ -2612,3 +2612,125 @@ dialog.sound-lab:not([open]) {
     font-size: clamp(40px, 6vw, 90px);
   }
 }
+
+/* E04 逐音点读：三按钮与字母/音标配色 */
+.lx .lx-three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+.lx .lx-three > button {
+  width: 100%;
+  min-height: 44px;
+  font-size: 13px;
+}
+.lx .lx-seg { border-top-width: 4px; }
+.lx .lx-seg.lx-c0 { border-top-color: var(--lx-olive); }
+.lx .lx-seg.lx-c1 { border-top-color: var(--lx-clay); }
+.lx .lx-seg.lx-c2 { border-top-color: #6f7f4a; }
+.lx .lx-seg.lx-c3 { border-top-color: #a8843f; }
+.lx .lx-seg[aria-pressed="true"] {
+  transform: translateY(-2px);
+  font-weight: 700;
+}
+.lx .lx-seg[aria-pressed="true"] b,
+.lx .lx-seg[aria-pressed="true"] span {
+  font-weight: 800;
+}
+
+/* E04 桌面：舞台居中，学习页用满宽度，避免整体左歪与右侧空洞 */
+@media (min-width: 760px) {
+  .lx main {
+    align-items: center;
+    justify-content: flex-start;
+  }
+  .lx .lx-stage {
+    margin-inline: auto;
+  }
+  .lx main .lx-stage.lx-mode-learn {
+    width: 100%;
+    max-width: min(1680px, 100%);
+  }
+  .lx .lx-stage.lx-mode-learn .lx-learn {
+    width: 100%;
+  }
+  .lx .lx-stage.lx-mode-learn .lx-learn-main,
+  .lx .lx-stage.lx-mode-learn .lx-learn-side {
+    min-width: 0;
+  }
+}
+
+/* 桌面全屏练习：让舞台真正铺满，左右对称 */
+@media (min-width: 760px) {
+  dialog.lx .lx-shell {
+    width: 100%;
+    max-width: none;
+  }
+  dialog.lx main {
+    width: 100%;
+    max-width: none;
+    padding: 18px clamp(24px, 3vw, 64px) 24px;
+  }
+  dialog.lx .lx-stage,
+  dialog.lx .lx-stage.lx-mode-learn {
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
+    align-self: stretch;
+  }
+}
+
+/* E04 播放顺序，填补右栏空白并给出连读次序 */
+.lx .lx-order {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+.lx .lx-order > small {
+  color: var(--lx-ink-soft);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+.lx .lx-order > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lx .lx-order-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--lx-line);
+  border-radius: 999px;
+  background: var(--lx-paper);
+  font-size: 13px;
+}
+.lx .lx-order-step.lx-c0 { border-left: 4px solid var(--lx-olive); }
+.lx .lx-order-step.lx-c1 { border-left: 4px solid var(--lx-clay); }
+.lx .lx-order-step.lx-c2 { border-left: 4px solid #6f7f4a; }
+.lx .lx-order-step.lx-c3 { border-left: 4px solid #a8843f; }
+.lx .lx-order-step[aria-current="step"] {
+  font-weight: 800;
+  border-color: var(--lx-olive);
+  background: color-mix(in oklab, var(--lx-olive) 14%, var(--lx-paper-in));
+}
+
+@media (max-width: 759px) {
+  .lx .lx-three {
+    gap: 6px;
+  }
+  .lx .lx-three > button {
+    padding: 0 4px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .lx .lx-three > button svg {
+    width: 14px;
+    height: 14px;
+    flex: none;
+  }
+}

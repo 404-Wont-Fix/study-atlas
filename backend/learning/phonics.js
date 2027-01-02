@@ -73,6 +73,64 @@ export function audioIds() {
   return [...AUDIO_IDS]
 }
 
+/** 音素归一：/k/、[k]、i:、g 与 ɡ 都落到同一个比较键。 */
+export function normalizePhoneme(value) {
+  return String(value ?? '')
+    .trim()
+    .replace(/^\/+|\/+$/g, '')
+    .replace(/[[\]]/g, '')
+    .replace(/[\sˈˌ.]/g, '')
+    .replace(/:/g, 'ː')
+    .replace(/g/g, 'ɡ')
+    .toLowerCase()
+}
+
+/**
+ * E03 同音检索：按音素、字母组合或整词查已审片段。
+ * entries 为 [{id, word, meaning, seen, segments}]，片段可用 rowSegment 归一。
+ * 返回每条词的命中片段、是否入选与排除原因，供实验室样本表与接口共用。
+ */
+export function searchPhonics(entries = [], {term = '', mode = 'auto', review = false} = {}) {
+  const raw = String(term ?? '').trim().toLowerCase()
+  const key = normalizePhoneme(raw)
+  const rows = []
+  const counts = {}
+  if (!raw) return {rows, counts}
+  const add = reason => { counts[reason] = Number(counts[reason] || 0) + 1 }
+  for (const entry of entries) {
+    const word = normalizeWord(entry.word)
+    const segments = (entry.segments || []).map(rowSegment)
+    const valid = segments.filter(x => x.status === 'verified' && !x.silent && x.phonemes.length === 1 && knownAudio(x.audio))
+    const matched = valid.filter(segment => {
+      if (mode === 'phoneme') return normalizePhoneme(segment.phoneme) === key || String(segment.audio || '').toLowerCase() === raw
+      if (mode === 'letters') return segment.letters.toLowerCase().includes(raw)
+      if (mode === 'word') return word.includes(raw)
+      return normalizePhoneme(segment.phoneme) === key || String(segment.audio || '').toLowerCase() === raw || segment.letters.toLowerCase().includes(raw)
+    })
+    const reasons = []
+    if (!segments.length) reasons.push('未映射')
+    else if (!segments.some(x => x.status === 'verified')) reasons.push('未审核')
+    if (segments.some(x => x.silent)) reasons.push('静音片段')
+    if (segments.some(x => x.status === 'verified' && x.phonemes.length > 1)) reasons.push('一对多')
+    if (segments.some(x => x.status === 'verified' && !knownAudio(x.audio))) reasons.push('无录音')
+    if (!entry.seen) reasons.push('未学')
+    if (!matched.length && !reasons.length) reasons.push(mode === 'phoneme' ? '音素不符' : mode === 'letters' ? '写法不符' : '词不符')
+    const included = !!matched.length && (!review || !!entry.seen)
+    if (!included) for (const reason of new Set(reasons)) add(reason)
+    rows.push({
+      id: String(entry.id || ''),
+      word,
+      meaning: String(entry.meaning || ''),
+      seen: !!entry.seen,
+      segments: matched.length ? matched : valid,
+      included,
+      reasons: included ? [] : [...new Set(reasons)],
+      reviewBlocked: review && !entry.seen,
+    })
+  }
+  return {rows, counts}
+}
+
 function phonemeText(value) {
   return String(value ?? '')
     .trim()

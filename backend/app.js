@@ -14,7 +14,7 @@ import {pluginManifest} from './learning/plugins.js'
 import {composeCourse} from './learning/course.js'
 import {deterministicScenePlan,sceneManifest,validateScenePlan,SCENE_TEMPLATES} from './learning/scenes.js'
 import {LESSON_PLUGINS} from './learning/plugins.js'
-import {PHONICS_FIELDS,auditRows,knownAudio,learnerMapPayload,legacySegments,normalizeWord,validateSegments,verifyGate} from './learning/phonics.js'
+import {PHONICS_FIELDS,auditRows,knownAudio,learnerMapPayload,legacySegments,normalizeWord,searchPhonics,validateSegments,verifyGate} from './learning/phonics.js'
 import {sameAnswer} from './math/answer.js'
 const rates = new Map();
 function allow(ip) {
@@ -41,9 +41,10 @@ function abilityUpsert(table,idColumn){
   const sets=ABILITY_COLUMNS.map(c=>c+'=excluded.'+c).join(',')
   return `INSERT INTO ${table}(${idColumn},ability,form,${ABILITY_COLUMNS.join(',')}) SELECT value->>'${idColumn}',value->>'ability',coalesce(value->>'form',''),${ABILITY_COLUMNS.map(c=>`value->>'${c}'`).join(',')} FROM json_each(?) WHERE true ON CONFLICT(${idColumn},ability,form) DO UPDATE SET ${sets},updated=CURRENT_TIMESTAMP`
 }
-const EVENT_COLUMNS=['event_key','batch','session_id','round_id','entry_type','entry_id','word_id','ability','kind','form','fresh','day','at','ok','solo','reason','stage','question_id','context_id','input_len','seconds','duration_ms','gap_seconds','error_type','bad_positions','mastery_before','mastery_after','client_reason','source']
-function eventInsert(){
-  return `INSERT INTO word_events(${EVENT_COLUMNS.join(',')}) SELECT ${EVENT_COLUMNS.map(c=>`value->>'${c}'`).join(',')} FROM json_each(?)`
+const EVENT_COLUMNS=['event_key','batch','session_id','round_id','entry_type','entry_id','word_id','ability','kind','form','fresh','day','at','ok','solo','reason','stage','question_id','context_id','input_len','seconds','duration_ms','gap_seconds','error_type','bad_positions','mastery_before','mastery_after','client_reason','source','phonics_phoneme','phonics_letters','phonics_start','phonics_direction']
+const PHONICS_EVENT_COLUMNS=new Set(['phonics_phoneme','phonics_letters','phonics_start','phonics_direction'])
+function eventInsert(columns=EVENT_COLUMNS){
+  return `INSERT INTO word_events(${columns.join(',')}) SELECT ${columns.map(c=>`value->>'${c}'`).join(',')} FROM json_each(?)`
 }
 const tables=['subjects','points','attempts','responses','tasks','audit','system_meta','doubts','vocabulary','exam_clock','exam_plans','exam_pin','learning_batches','day_marks','lesson_notes','word_path','study_receipt','papers','reviews','corrections','word_ability','word_meta','word_events','learning_sessions','learner_settings','phrases','phrase_ability','word_forms','word_contexts','vocabulary_occurrences','event_evidence','game_attempts','repair_events','response_clock','exam_actions'];
 export default {
@@ -52,7 +53,12 @@ export default {
   const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Vary':'Origin'};
   const reply=(obj,status=200)=>Response.json(obj,{status,headers});
   const db=env.DB, stmt=(sql,...args)=>args.length?db.prepare(sql).bind(...args):db.prepare(sql);
-  const first=(...args)=>stmt(...args).first(), all=async(...args)=>(await stmt(...args).all()).results;
+    const first=(...args)=>stmt(...args).first(), all=async(...args)=>(await stmt(...args).all()).results;
+    let eventColsPromise
+    const eventColumns=()=>eventColsPromise||(eventColsPromise=all('PRAGMA table_info(word_events)').then(rows=>{
+      const have=new Set(rows.map(x=>x.name))
+      return EVENT_COLUMNS.filter(c=>!PHONICS_EVENT_COLUMNS.has(c)||have.has(c))
+    }).catch(()=>EVENT_COLUMNS.filter(c=>!PHONICS_EVENT_COLUMNS.has(c))))
   const hasPhonics=async()=>!!(await first("SELECT 1 FROM sqlite_master WHERE type='table' AND name='phonics_segments'"));
   const phonicsRowsFor=async(words)=>{
     const keys=[...new Set((words||[]).map(normalizeWord).filter(Boolean))].slice(0,200);
@@ -420,7 +426,7 @@ export default {
         SELECT j.value->>'id',c.value,'',? FROM json_each(?) j CROSS JOIN json_each('["meaning_en_zh","meaning_zh_en"]') c WHERE true
         ON CONFLICT(word_id,ability,form) DO UPDATE SET due=excluded.due WHERE word_ability.due=0 AND word_ability.n=0`,now+600,JSON.stringify(wordChanges)))
       if(phraseUpdates.length)ops.push(stmt(abilityUpsert('phrase_ability','phrase_id'),JSON.stringify(result.abilityRows.filter(a=>a.phrase_id))))
-      if(result.logs.length)ops.push(stmt(eventInsert(),JSON.stringify(result.logs)))
+      if(result.logs.length)ops.push(stmt(eventInsert(await eventColumns()),JSON.stringify(result.logs)))
       const evidence=result.logs.map((log,i)=>{
         const e=events[i]
         check(!e.actionId||/^[a-f0-9-]{36}$/.test(e.actionId),'事件编号错误')
@@ -609,13 +615,69 @@ export default {
     if(path==='lesson/sounds'&&!post&&!isAI){
       if(!await hasPhonics())return reply({rows:[],migrated:false})
       const offset=Math.max(0,Math.min(1000000,parseInt(param('offset'))||0))
-      const term=String(param('q')||'').trim().toLowerCase().slice(0,48)
-      const rows=await all(`SELECT DISTINCT v.id,v.word,v.meaning,v.mastery FROM word_book v JOIN phonics_segments p ON p.word=lower(v.word)
-        WHERE v.seen>0 AND p.status='verified' AND p.silent=0 AND (instr(lower(v.word),?) OR instr(p.letters,?) OR p.phoneme=?)
-        ORDER BY v.mastery, v.word,v.id LIMIT 25 OFFSET ?`,term,term,term,offset)
-      const list=rows.slice(0,24)
-      const map=learnerMapPayload((await phonicsRowsFor(list.map(x=>normalizeWord(x.word)))).filter(x=>x.status==='verified'))
-      return reply({migrated:true,more:rows.length>24,rows:list.map(w=>({...w,segments:map[normalizeWord(w.word)]||[]}))})
+      const term=String(param('q')||'').trim().slice(0,48)
+      const mode=['phoneme','letters','word','auto'].includes(param('mode'))?param('mode'):'auto'
+      const review=param('review')==='1'
+      const words=await all('SELECT id,word,meaning,seen,mastery FROM word_book ORDER BY seen DESC,mastery,word,id LIMIT 5000')
+      const keys=words.map(x=>normalizeWord(x.word))
+      const segments=keys.length?await all('SELECT * FROM phonics_segments WHERE word IN(SELECT value FROM json_each(?)) ORDER BY word,start',JSON.stringify([...new Set(keys)])):[]
+      const byWord=new Map()
+      for(const row of segments){
+        const key=normalizeWord(row.word)
+        if(!byWord.has(key))byWord.set(key,[])
+        byWord.get(key).push(row)
+      }
+      const entries=words.map(w=>({...w,segments:byWord.get(normalizeWord(w.word))||[]}))
+      const found=searchPhonics(entries,{term,mode,review})
+      const included=found.rows.filter(x=>x.included).map(x=>({
+        id:x.id,word:x.word,meaning:x.meaning,mastery:Number(words.find(w=>w.id===x.id)?.mastery)||0,
+        seen:true,
+        segments:(()=>{const seen=new Set();return x.segments.filter(s=>{const k=s.start+':'+s.end;if(seen.has(k))return false;seen.add(k);return true}).map((s,i)=>({...s,position:i}))})(),
+      }))
+      const list=included.slice(offset,offset+24)
+      const samples=found.rows.filter(x=>!x.included).slice(0,6).map(x=>({
+        word:x.word,reasons:x.reasons,
+        segments:x.segments.slice(0,3).map(s=>({start:s.start,end:s.end,letters:s.letters,phoneme:s.phoneme})),
+      }))
+      return reply({migrated:true,more:included.length>offset+24,rows:list,samples,counts:found.counts,mode,review})
+    }
+    if(path==='lesson/phonics/search'&&!post&&!isAI){
+      if(!await hasPhonics())return reply({rows:[],migrated:false})
+      const offset=Math.max(0,Math.min(1000000,parseInt(param('offset'))||0))
+      const term=String(param('q')||'').trim().slice(0,48)
+      const mode=['phoneme','letters','word','auto'].includes(param('mode'))?param('mode'):'auto'
+      const review=param('review')==='1'
+      const words=await all('SELECT id,word,meaning,seen,mastery FROM word_book ORDER BY seen DESC,mastery,word,id LIMIT 5000')
+      const keys=words.map(x=>normalizeWord(x.word))
+      const segments=keys.length?await all('SELECT * FROM phonics_segments WHERE word IN(SELECT value FROM json_each(?)) ORDER BY word,start',JSON.stringify([...new Set(keys)])):[]
+      const byWord=new Map()
+      for(const row of segments){
+        const key=normalizeWord(row.word)
+        if(!byWord.has(key))byWord.set(key,[])
+        byWord.get(key).push(row)
+      }
+      const found=searchPhonics(words.map(w=>({...w,segments:byWord.get(normalizeWord(w.word))||[]})),{term,mode,review})
+      return reply({migrated:true,mode,review,counts:found.counts,more:found.rows.length>offset+24,
+        rows:found.rows.slice(offset,offset+24).map(x=>({...x,segments:x.segments.map((s,i)=>({...s,position:s.position??i}))}))})
+    }
+    if(path==='lesson/phonics/report'&&!post&&!isAI){
+      const has=await first("SELECT 1 FROM pragma_table_info('word_events') WHERE name='phonics_phoneme'")
+      if(!has)return reply({migrated:false,rows:[],detail:[]})
+      const days=Math.max(1,Math.min(365,parseInt(param('days'))||90))
+      const start=new Date(Date.now()+28800000-(days-1)*86400000).toISOString().slice(0,10)
+      const rows=await all(`SELECT phonics_phoneme phoneme,coalesce(phonics_letters,'') letters,coalesce(phonics_direction,'') direction,
+        count(*) n,sum(CASE WHEN coalesce(e.retry,0)=0 THEN 1 ELSE 0 END) first_n,sum(CASE WHEN coalesce(e.retry,0)=0 AND ok=1 THEN 1 ELSE 0 END) first_ok,
+        sum(CASE WHEN ok=0 THEN 1 ELSE 0 END) errors,sum(CASE WHEN e.helped=1 THEN 1 ELSE 0 END) helped,
+        count(DISTINCT day) days
+        FROM word_events w LEFT JOIN event_evidence e USING(event_key)
+        WHERE w.ability='phonics' AND w.day>=? AND phonics_phoneme IS NOT NULL
+        GROUP BY phonics_phoneme,phonics_letters,phonics_direction ORDER BY n DESC,phoneme LIMIT 200`,start)
+      const detail=await all(`SELECT w.entry_id id,v.word,w.phonics_phoneme phoneme,w.phonics_letters letters,w.phonics_direction direction,
+        w.ok,coalesce(e.retry,0) retry,w.day,w.kind FROM word_events w LEFT JOIN word_book v ON v.id=w.entry_id
+        LEFT JOIN event_evidence e USING(event_key)
+        WHERE w.ability='phonics' AND w.day>=? AND w.phonics_phoneme IS NOT NULL
+        ORDER BY w.at DESC LIMIT 200`,start)
+      return reply({migrated:true,days,start,rows,detail})
     }
     if(path==='lesson/phonics/map'&&!post){
       const ready=await hasPhonics()
@@ -988,7 +1050,7 @@ export default {
       VALUES(?,'spelling','',1,?,?,?,?,?,?,?,?,?,?,?,1)
       ON CONFLICT(word_id,ability,form) DO UPDATE SET n=word_ability.n+1,good=word_ability.good+excluded.good,errors=word_ability.errors+excluded.errors,first_result=CASE WHEN word_ability.first_result IS NULL THEN excluded.first_result ELSE word_ability.first_result END,solo=word_ability.solo+excluded.solo,streak=CASE WHEN excluded.solo=1 THEN word_ability.streak+1 ELSE 0 END,best_streak=max(word_ability.best_streak,CASE WHEN excluded.solo=1 THEN word_ability.streak+1 ELSE word_ability.streak END),last_at=excluded.last_at,last_solo_at=CASE WHEN excluded.solo=1 THEN excluded.last_solo_at ELSE word_ability.last_solo_at END,last_round=excluded.last_round,weak=CASE WHEN excluded.good=0 THEN 1 WHEN excluded.solo=1 THEN 0 ELSE word_ability.weak END,due=excluded.due,legacy=1,updated=CURRENT_TIMESTAMP`,
         c.word_id,c.ok,c.ok?0:1,c.ok,c.solo,c.solo,c.solo,c.at,c.solo?c.at:null,c.batch,c.ok&&c.solo?0:1,rows.find(w=>w.id===c.word_id).due))
-      try{await db.batch([edit,record(batch,'拼写',log),stmt(eventInsert(),JSON.stringify(compat)),...abilityOps,pathEdit,...stateOps])}catch(e){
+      try{await db.batch([edit,record(batch,'拼写',log),stmt(eventInsert(await eventColumns()),JSON.stringify(compat)),...abilityOps,pathEdit,...stateOps])}catch(e){
         if(!await first('SELECT 1 FROM learning_batches WHERE batch=?',batch))check(false,'进度冲突，请刷新',409)
       }
       return reply({ok:true})
@@ -1328,3 +1390,4 @@ function gradeWord(w,event,now){
 
 function dayAt(at){return new Date((Number(at)+28800)*1000).toISOString().slice(0,10)}
 function cnDay(){return dayAt(Math.floor(Date.now()/1000))}
+

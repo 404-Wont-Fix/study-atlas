@@ -3,7 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { AudioLines, ArrowRight, X, Volume2 } from "lucide-react";
 import { playAudioFile, speak, stop } from "./audio";
 import { PHONEMES, phonemeOf } from "./phonemes";
-import { shuffle, type PhonicSegment } from "./course";
+import type { PhonicSegment } from "./course";
+import {
+  buildDrill,
+  type DrillHit as Hit,
+  type DrillTurn as Turn,
+} from "./drill";
 declare const prefix: string;
 declare function api<T>(path: string): Promise<T>;
 type Row = {
@@ -11,12 +16,6 @@ type Row = {
   word: string;
   meaning: string;
   segments: PhonicSegment[];
-};
-type Hit = { w: Row; s: PhonicSegment };
-type Turn = Hit & {
-  kind: "示范" | "听写" | "辨音" | "找字母";
-  options: string[];
-  answer: string;
 };
 type Log = {
   day: string;
@@ -27,49 +26,21 @@ type Log = {
   help: boolean;
   again: boolean;
 };
-function build(hits: Hit[]) {
-  const out: Turn[] = [];
-  function add(h: Hit, kind: Turn["kind"]) {
-    const sound = kind === "辨音",
-      answer = sound ? h.s.phoneme : h.s.letters;
-    const pool = sound
-      ? PHONEMES.map((x) => x.symbol)
-      : [
-          ...h.w.segments.map((x) => x.letters),
-          ...(answer.length > 1
-            ? ["ch", "sh", "th", "ck", "ph"]
-            : ["b", "p", "c", "s", "m", "t"]),
-        ];
-    out.push({
-      ...h,
-      kind,
-      answer,
-      options: shuffle([
-        answer,
-        ...shuffle([...new Set(pool)].filter((x) => x !== answer)).slice(0, 3),
-      ]),
-    });
-  }
-  const a = hits[0];
-  if (!a) return out;
-  add(a, "示范");
-  const group = [
-    a,
-    ...hits
-      .slice(1)
-      .sort(
-        (x, y) =>
-          Number(x.s.start === a.s.start) - Number(y.s.start === a.s.start),
-      ),
-  ].slice(0, 5);
-  for (const h of group) add(h, "听写");
-  add(group.at(-1)!, "辨音");
-  add(a, "找字母");
-  add(a, "听写");
-  return out;
-}
+type ReportRow = {
+  phoneme: string;
+  letters: string;
+  direction: string;
+  n: number;
+  first_n: number;
+  first_ok: number;
+  errors: number;
+  helped: number;
+  days: number;
+};
 export function SoundLab() {
   const dialog = useRef<HTMLDialogElement>(null),
+    desk = useRef<HTMLElement>(null),
+    keep = useRef(0),
     key = prefix + "sounds.1";
   const [open, setOpen] = useState(false),
     [tab, setTab] = useState("音素"),
@@ -78,6 +49,13 @@ export function SoundLab() {
     [page, go] = useState(0),
     [more, next] = useState(false),
     [msg, note] = useState(""),
+    [samples, setSamples] = useState<
+      {
+        word: string;
+        reasons: string[];
+        segments: { letters: string; phoneme: string; start: number; end: number }[];
+      }[]
+    >([]),
     [symbol, choose] = useState("k"),
     [round, start] = useState<Turn[]>([]),
     [idx, move] = useState(0),
@@ -89,33 +67,56 @@ export function SoundLab() {
       } catch {
         return [];
       }
-    });
+    }),
+    [report, setReport] = useState<ReportRow[] | null>(null),
+    [letterRows, setLetterRows] = useState<Row[]>([]);
   const a = phonemeOf(symbol),
     t = round[idx],
-    term = tab === "音素" || tab === "档案" ? symbol : q.trim();
+    term =
+      tab === "音素" || tab === "档案"
+        ? symbol
+        : tab === "已学词"
+          ? q.trim()
+          : q.trim(),
+    mode =
+      tab === "字母组合" ? "letters" : tab === "已学词" ? "word" : "phoneme",
+    review = new Date(Date.now() + 28800000).getUTCDay() === 0;
   useEffect(() => {
     if (!open) return;
     let alive = true;
     list([]);
     next(false);
+    setSamples([]);
     note("正在查找已学词…");
     const timer = setTimeout(
       () =>
-        api<{ rows: Row[]; more: boolean; migrated: boolean }>(
+        api<{
+          rows: Row[];
+          more: boolean;
+          migrated: boolean;
+          samples?: typeof samples;
+        }>(
           "lesson/sounds?offset=" +
             page * 24 +
             "&q=" +
-            encodeURIComponent(term),
+            encodeURIComponent(term) +
+            "&mode=" +
+            mode +
+            "&review=" +
+            (review ? 1 : 0),
         )
           .then((r) => {
             if (alive) {
               list(r.rows);
               next(!!r.more);
+              setSamples(r.samples || []);
               note(
                 !r.migrated
                   ? "尚未安装拼读映射表，仍可试听。"
                   : !r.rows.length
-                    ? "没有可用的已学例词，试试其他音。"
+                    ? tab === "已学词" && !q.trim()
+                      ? "输入一个已学词，或回到音素入口。"
+                      : "没有可用的已学例词，试试其他音。"
                     : "",
               );
             }
@@ -129,9 +130,10 @@ export function SoundLab() {
       alive = false;
       clearTimeout(timer);
     };
-  }, [open, term, page, tab]);
+  }, [open, term, page, tab, mode, review]);
   useEffect(() => {
-    dialog.current?.querySelector("main")?.scrollTo(0, 0);
+    const main = dialog.current?.querySelector("main");
+    main?.scrollTo(0, t ? 0 : keep.current);
   }, [idx, open, tab, !!t]);
   const hits = rows.flatMap((w) =>
     w.segments
@@ -157,13 +159,54 @@ export function SoundLab() {
   function begin(h: Hit) {
     stop();
     start(
-      build([h, ...hits.filter((x) => x !== h && x.s.phoneme === h.s.phoneme)]),
+      buildDrill([
+        h,
+        ...hits.filter((x) => x !== h && x.s.phoneme === h.s.phoneme),
+      ]),
     );
     move(0);
     pick("");
     hint(false);
     note("");
   }
+  useEffect(() => {
+    if (!open || tab !== "档案") return;
+    let live = true;
+    api<{ migrated: boolean; rows: ReportRow[] }>(
+      "lesson/phonics/report?days=90",
+    )
+      .then((r) => {
+        if (live) setReport(r.migrated ? r.rows : null);
+      })
+      .catch(() => {
+        if (live) setReport(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [open, tab]);
+  useEffect(() => {
+    const letter = hits[0]?.s.letters;
+    if (!open || tab !== "音素" || !letter) {
+      setLetterRows([]);
+      return;
+    }
+    let live = true;
+    api<{ rows: Row[] }>(
+      "lesson/sounds?q=" +
+        encodeURIComponent(letter) +
+        "&mode=letters&offset=0",
+    )
+      .then((r) => {
+        if (live) setLetterRows(r.rows);
+      })
+      .catch(() => {
+        if (live) setLetterRows([]);
+      });
+    return () => {
+      live = false;
+    };
+  }, [open, tab, hits[0]?.s.letters]);
   function play(file?: string) {
     if (file)
       playAudioFile(
@@ -199,8 +242,30 @@ export function SoundLab() {
     }
     pick(v);
     speak(t.w.word);
+    if (v !== t.answer) {
+      const alt = hits.find(
+        (h) =>
+          h.s.phoneme === t.s.phoneme &&
+          h.w.id !== t.w.id &&
+          !round.some((x) => x.w.id === h.w.id),
+      );
+      if (alt) start([...round, ...buildDrill([alt]).slice(0, 1)]);
+    }
   }
   const groups = [...new Set(logs.map((x) => x.symbol + " · " + x.letters))];
+  const variants = [...new Set(hits.map((h) => h.s.letters))];
+  const confusing = [...rows, ...letterRows]
+    .flatMap((w) => w.segments)
+    .filter(
+      (s) =>
+        variants.includes(s.letters) &&
+        s.phoneme !== symbol &&
+        s.status === "verified" &&
+        s.audioReady,
+    );
+  const otherSounds = [
+    ...new Set(confusing.map((s) => s.letters + " → /" + s.phoneme + "/")),
+  ];
   return (
     <>
       <button
@@ -236,12 +301,12 @@ export function SoundLab() {
               >
                 <X />
               </button>
-              <b>自由拼读</b>
+              <b>{round[0] ? `今天练 /${round[0].s.phoneme}/` : "自由拼读"}</b>
               <small>
                 {t ? idx + 1 + " / " + round.length : "本机练习档案"}
               </small>
             </header>
-            <main>
+            <main ref={desk}>
               <div className="sound-desk">
                 {t ? (
                   <>
@@ -391,7 +456,73 @@ export function SoundLab() {
                       {tab === "档案" && (
                         <>
                           <p>最近 2000 条 · 不改变正式成绩</p>
-                          {!groups.length && "完成练习后会在这里显示。"}
+                          {!!report?.length && (
+                            <>
+                              {[...new Set(report.map((x) => x.phoneme))].map(
+                                (ph) => {
+                                  const rows = report.filter(
+                                    (x) => x.phoneme === ph,
+                                  );
+                                  const label = (d: string) =>
+                                    d === "word_to_sound" ? "听辨" : "写法";
+                                  const shown = rows
+                                    .filter((x) => x.first_n > 0)
+                                    .map(
+                                      (x) =>
+                                        label(x.direction) +
+                                        " " +
+                                        x.first_ok +
+                                        "/" +
+                                        x.first_n,
+                                    );
+                                  const demo = logs.filter(
+                                    (x) =>
+                                      x.symbol === ph && x.kind === "示范",
+                                  ).length;
+                                  return (
+                                    <button
+                                      key={ph}
+                                      onClick={() => {
+                                        choose(ph);
+                                        go(0);
+                                        setTab("音素");
+                                      }}
+                                    >
+                                      <b>/{ph}/</b>
+                                      <small>
+                                        {shown.join(" · ") || "暂无数据"}
+                                      </small>
+                                      <small>
+                                        提示{" "}
+                                        {rows.reduce(
+                                          (n, x) => n + Number(x.helped || 0),
+                                          0,
+                                        )}{" "}
+                                        · 错{" "}
+                                        {rows.reduce(
+                                          (n, x) => n + Number(x.errors || 0),
+                                          0,
+                                        )}{" "}
+                                        · 示范 {demo} ·{" "}
+                                        {Math.max(
+                                          ...rows.map((x) => Number(x.days) || 0),
+                                          0,
+                                        )}{" "}
+                                        天 · 去专项 →
+                                      </small>
+                                    </button>
+                                  );
+                                },
+                              )}
+                              <p>以上读自正式学习记录；下方为本机自由练。</p>
+                            </>
+                          )}
+                          {!report?.length && (
+                            <p>
+                              暂无正式归档，完成主课拼读题后显示；以下是本机自由练记录。
+                            </p>
+                          )}
+                          {!groups.length && !report?.length && "完成练习后会在这里显示。"}
                           {groups.map((k) => {
                             const g = logs.filter(
                               (x) => x.symbol + " · " + x.letters === k,
@@ -436,7 +567,22 @@ export function SoundLab() {
                           <button onClick={() => play(a?.file)}>
                             <Volume2 /> /{symbol}/　{a?.example}
                           </button>
-                          <p>{a?.tip}</p>
+                          {a?.review === "ok" ? (
+                            <p>{a.tip}</p>
+                          ) : (
+                            <p className="sound-pending">口型说明待核验</p>
+                          )}
+                          {variants.length > 1 && (
+                            <p>
+                              同音不同写法：
+                              {variants
+                                .map((x) => `${x} /${symbol}/`)
+                                .join("、")}
+                            </p>
+                          )}
+                          {!!otherSounds.length && (
+                            <p>同写法也发：{otherSounds.join("、")}</p>
+                          )}
                         </>
                       )}
                       <h2>从已学词开始</h2>
@@ -452,12 +598,33 @@ export function SoundLab() {
                               : h.s.end === h.w.word.length
                                 ? "词尾"
                                 : "词中"}{" "}
-                            · {h.w.meaning}　开始练习 →
+                            [{h.s.start},{h.s.end}) · {h.w.meaning}　开始练习
+                            →
                           </small>
                         </button>
                       ))}
                       {!msg && !hits.length && (
                         <p>本页没有匹配的已审核片段。</p>
+                      )}
+                      {!!samples.length && (
+                        <details className="sound-samples">
+                          <summary>检索样本 · 排除原因</summary>
+                          {samples.map((x) => (
+                            <p key={x.word}>
+                              <b>{x.word}</b>{" "}
+                              {x.reasons.join("、")}
+                              {x.segments.length
+                                ? " · " +
+                                  x.segments
+                                    .map(
+                                      (s) =>
+                                        `${s.letters}[${s.start},${s.end}) /${s.phoneme}/`,
+                                    )
+                                    .join(" ")
+                                : ""}
+                            </p>
+                          ))}
+                        </details>
                       )}
                       {page > 0 && (
                         <button onClick={() => go(page - 1)}>上一页</button>
@@ -478,3 +645,6 @@ export function SoundLab() {
     </>
   );
 }
+
+
+

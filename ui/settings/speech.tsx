@@ -21,7 +21,14 @@ export function SpeechSettings() {
     [note, message] = useState("");
   useEffect(() => {
     let live = true;
-    api<Status>("speech/config")
+    const check =
+      config.provider === "browser"
+        ? api<Status>("speech/config")
+        : api<Status>("speech/config", {
+            provider: config.provider,
+            check: true,
+          });
+    check
       .then((r) => {
         if (live) info(r);
       })
@@ -32,7 +39,7 @@ export function SpeechSettings() {
       live = false;
       stop();
     };
-  }, []);
+  }, [config.provider]);
   const [refName, refLabel] = useState(
     hasReference() ? "本页已加载参考音频" : "",
   );
@@ -60,7 +67,7 @@ export function SpeechSettings() {
         throw Error("请填写音色和语气。");
       if (remove || (cloud && key.trim())) {
         const r = await api<Status>("speech/config", {
-          provider: "mimo",
+          provider: remove ? config.provider : next.provider,
           ...(remove ? { remove: true } : { key: key.trim() }),
         });
         info(r);
@@ -89,7 +96,7 @@ export function SpeechSettings() {
     }
   }
   return (
-    <section className="p-panel voice-design">
+    <section className="p-panel voice-design p-wide">
       <div className="p-title">
         <h2>朗读服务</h2>
         <small>{status?.configured ? "密钥已配置" : "默认使用浏览器"}</small>
@@ -97,7 +104,8 @@ export function SpeechSettings() {
       <div className="tts-options">
         {[
           ["browser", "浏览器语音"],
-          ["mimo", "小米 MiMo"],
+          ["mimo", "MiMo API"],
+          ["mimoToken", "MiMo Token Plan"],
         ].map(([provider, name]) => (
           <button
             key={provider}
@@ -240,11 +248,29 @@ export function SpeechSettings() {
               placeholder={
                 status?.configured
                   ? "已加密保存，留空保持原密钥"
-                  : "输入小米开放平台密钥"
+                  : config.provider === "mimoToken"
+                    ? "输入 tp- 或 ttp- 开头的 Token Plan Key"
+                    : "输入 sk- 开头的普通 API Key"
               }
             />
           </label>
-          {status && !status.ready && <small>请先在后端设置 AI_SECRET。</small>}
+          {config.provider === "mimoToken" && (
+            <small>
+              Token Plan 走独立地址
+              `https://token-plan-cn.xiaomimimo.com/v1`，与普通 API 的 Key
+              不能混用。
+            </small>
+          )}
+          {status && !status.ready && (
+            <div className="tts-warn" role="alert">
+              <b>后端还缺少 AI_SECRET，密钥暂时无法保存</b>
+              <small>
+                在部署环境执行 <code>wrangler secret put AI_SECRET</code>
+                （至少 16 位随机字符），重新部署后再回来保存。这个值只用于加密第三方
+                Key，不会发到浏览器。
+              </small>
+            </div>
+          )}
           <div className="tts-options">
             <label>
               口音偏好
@@ -292,8 +318,14 @@ export function SpeechSettings() {
       <small>
         朗读来源和音色偏好保存在本机。正常语速、慢速和音量沿用下方设置。
       </small>
-      <button className="tts-save" disabled={busy} onClick={() => save()}>
-        保存朗读设置
+      <button
+        className="tts-save"
+        disabled={busy || (cloud && status?.ready === false)}
+        onClick={() => save()}
+      >
+        {cloud && status?.ready === false
+          ? "配置 AI_SECRET 后才能保存"
+          : "保存朗读设置"}
       </button>
       <label>
         试听内容
@@ -353,3 +385,4 @@ export function SpeechSettings() {
     </section>
   );
 }
+

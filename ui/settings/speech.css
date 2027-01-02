@@ -61,3 +61,30 @@
 .voice-design input[type="file"] {
   overflow: hidden;
 }
+
+.voice-design .tts-warn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1.5px solid color-mix(in oklab, var(--lx-clay, #964320) 40%, transparent);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--lx-clay, #964320) 8%, transparent);
+  color: var(--ink, #4a3a28);
+}
+.voice-design .tts-warn b {
+  font-size: 13px;
+}
+.voice-design .tts-warn code {
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: color-mix(in oklab, currentColor 10%, transparent);
+}
+
+/* 朗读面板：模型 id 说明另起一行，避免与正文粘连 */
+.voice-design > small {
+  display: block;
+}
+.prefs .inkSelect::after {
+  display: none;
+}

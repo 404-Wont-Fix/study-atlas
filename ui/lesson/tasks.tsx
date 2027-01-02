@@ -5,7 +5,10 @@ import { BookOpen, Volume2, Turtle, Play, Ear } from "lucide-react";
 import {
   shuffle,
   optionPool,
+  phonicPlaylist,
   phonicTarget,
+  gapChoices,
+  soundChoices,
   type Mode,
   type Word,
   type Step,
@@ -142,8 +145,10 @@ function Learn({ step, snapshot, words, art, submit, next }: Props) {
   const [active, set] = useState(-1),
     [note, setNote] = useState(""),
     [probes, setProbes] = useState<Record<number, ProbeResult | "loading">>({}),
+    [lastPlay, setLastPlay] = useState<"split" | "blend" | null>(null),
     [shown, reveal] = useState(!!step.draft?.revealed);
   useEffect(() => snapshot({ revealed: shown }), [shown]);
+  useEffect(() => () => stop(), []);
   useEffect(() => {
     let live = true;
     const loading: Record<number, ProbeResult | "loading"> = {};
@@ -191,10 +196,10 @@ function Learn({ step, snapshot, words, art, submit, next }: Props) {
     ? (w.phonics?.segments?.[active]?.start ??
       units.slice(0, active).reduce((n, u) => n + u.letters.length, 0))
     : -1;
-  function play(i: number, all = false) {
+  function play(i: number, all = false, word = false) {
     if (i >= units.length) {
       set(-1);
-      if (all) speak(w.word);
+      if (all && word) speak(w.word);
       return;
     }
     const unit = units[i];
@@ -205,7 +210,7 @@ function Learn({ step, snapshot, words, art, submit, next }: Props) {
           ? failureText(probe.state)
           : "这一段暂无录音，先听整词",
       );
-      if (all) play(i + 1, true);
+      if (all) play(i + 1, true, word);
       return;
     }
     set(i);
@@ -213,15 +218,21 @@ function Learn({ step, snapshot, words, art, submit, next }: Props) {
     playAudioFile(
       unit.file,
       () => {
-        if (all) play(i + 1, true);
+        if (all) play(i + 1, true, word);
         else set(-1);
       },
       (reason) => {
         set(-1);
         setNote(failureText(reason));
-        if (all) play(i + 1, true);
+        if (all) play(i + 1, true, word);
       },
     );
+  }
+  function playAll(mode: "split" | "blend" | "repeat") {
+    const list = phonicPlaylist(units, mode, lastPlay ?? "blend");
+    const chosen = list.mode;
+    setLastPlay(chosen);
+    play(0, true, list.word);
   }
   return (
     <div className="lx-learn">
@@ -279,7 +290,7 @@ function Learn({ step, snapshot, words, art, submit, next }: Props) {
                   return (
                     <button
                       key={i}
-                      className="lx-seg"
+                      className={"lx-seg lx-c" + (i % 4)}
                       aria-pressed={i === active}
                       onClick={() => play(i)}
                       aria-label={
@@ -314,20 +325,19 @@ function Learn({ step, snapshot, words, art, submit, next }: Props) {
                 <Volume2 /> 正在听第 {active + 1} 个音
               </p>
             )}
-            <div className="lx-row lx-two">
-              {units.length > 0 && (
-                <button className="lx-outline" onClick={() => play(0, true)}>
-                  <Play /> 拆开听
-                </button>
-              )}
+            <div className="lx-row lx-three">
+              <button className="lx-outline" onClick={() => playAll("split")}>
+                <Play /> 拆开听
+              </button>
+              <button className="lx-outline" onClick={() => playAll("blend")}>
+                <Play /> 连起来听
+              </button>
               <button
                 className="lx-outline"
-                onClick={() => {
-                  set(-1);
-                  speak(w.word);
-                }}
+                disabled={!lastPlay}
+                onClick={() => playAll("repeat")}
               >
-                <Volume2 /> 听整词
+                <Play /> 再来一次
               </button>
             </div>
             {note && <small className="lx-phonics-note">{note}</small>}
@@ -335,6 +345,23 @@ function Learn({ step, snapshot, words, art, submit, next }: Props) {
               <small className="lx-phonics-note">
                 “待核验”表示这段录音可用但还没确认，先以整词读音为准。
               </small>
+            )}
+            {units.length > 0 && (
+              <div className="lx-order">
+                <small>播放顺序</small>
+                <div>
+                  {units.map((unit, i) => (
+                    <span
+                      key={i}
+                      className={"lx-order-step lx-c" + (i % 4)}
+                      aria-current={i === active ? "step" : undefined}
+                    >
+                      {i + 1} · {unit.letters} /{unit.phoneme}/
+                    </span>
+                  ))}
+                  <span className="lx-order-step">整词 {w.word}</span>
+                </div>
+              </div>
             )}
             {units.length > 0 && (
               <div className="lx-hint">
@@ -864,11 +891,8 @@ function firstUnit(w: Word) {
     : w.word[0];
 }
 function poolFor(mode: Mode, w: Word, words: Word[], art: ArtMap): string[] {
-  if (mode === "gap")
-    return firstUnit(w).length > 1
-      ? ["sh", "ch", "th", "ph"]
-      : ["b", "m", "t", "c", "p"];
-  if (mode === "sound") return ["k", "s", "p", "t"];
+  if (mode === "gap") return gapChoices(w, words).slice(0, 8);
+  if (mode === "sound") return soundChoices("", words).slice(0, 8);
   const zhMode = ["image", "meaning", "audioMeaning", "context"].includes(mode);
   const list = optionPool(w, words, zhMode ? "zh" : "en");
   return mode === "image"
@@ -1159,7 +1183,9 @@ function Question({
         <AudioCard text={w.word} />
         <div className="lx-slot">
           <b>{w.word.slice(0, phonic?.start ?? 0)}</b>
-          <span className="lx-blank">{locked ? answer : "＿"}</span>
+          <span className="lx-blank">
+            {locked ? answer : picked !== null ? choices[picked]?.text : "＿"}
+          </span>
           <b>{w.word.slice(phonic?.end ?? firstUnit(w).length)}</b>
         </div>
         <small className="lx-slot-hint">空位可以放下一组字母</small>

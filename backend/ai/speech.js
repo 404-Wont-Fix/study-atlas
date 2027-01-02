@@ -38,11 +38,13 @@ function checkReference(ref) {
 const fail = (message, status = 400) => {
   throw Object.assign(new Error(message), { status, safeSpeech: true });
 };
-const mimo = {
+function provider(base, keyPattern) {
+  return {
   async synthesize(
     key,
     { text, design, accent, mood, rate, model, voice, reference },
   ) {
+    if (keyPattern && !keyPattern.test(key)) fail("Token Plan Key 需以 tp- 或 ttp- 开头");
     const audioOptions = { format: "wav" };
     if (model === preset) {
       if (!voices.includes(voice)) fail("请选择预置音色");
@@ -67,13 +69,13 @@ const mimo = {
       "只朗读原文，不解释，不添加内容。",
     ].join(" ");
     const request = await fetch(
-      "https://api.xiaomimimo.com/v1/chat/completions",
+      base + "/chat/completions",
       {
         method: "POST",
         redirect: "error",
         signal: AbortSignal.timeout(13500),
         headers: {
-          Authorization: "Bearer " + key,
+          "api-key": key,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
@@ -106,8 +108,12 @@ const mimo = {
       fail("没有收到有效的 WAV 音频", 502);
     return { audio, mime: "audio/wav" };
   },
-};
-const providers = new Map([["mimo", mimo]]);
+  };
+}
+const providers = new Map([
+  ["mimo", provider("https://api.xiaomimimo.com/v1")],
+  ["mimoToken", provider("https://token-plan-cn.xiaomimimo.com/v1", /^(tp|ttp)-/)],
+]);
 export async function speechRoute(db, env, path, post, data, reply) {
   try {
     const id = post ? data.provider : "mimo";
@@ -115,7 +121,7 @@ export async function speechRoute(db, env, path, post, data, reply) {
     if (!provider) fail("未知的语音服务");
     const config = path === "speech/config";
     if (!post && !config) fail("请使用 POST", 405);
-    if (config && post) {
+    if (config && post && !data.check) {
       if (!data.remove && (!env.AI_SECRET || env.AI_SECRET.length < 16))
         fail("请在后端配置至少 16 位 AI_SECRET", 503);
       if (
@@ -123,6 +129,8 @@ export async function speechRoute(db, env, path, post, data, reply) {
         (typeof data.key !== "string" || !/^[!-~]{8,512}$/.test(data.key))
       )
         fail("请检查 API Key");
+      if (!data.remove && id === "mimoToken" && !/^(tp|ttp)-/.test(data.key))
+        fail("Token Plan 的 Key 需以 tp- 或 ttp- 开头");
       await db
         .prepare(
           "CREATE TABLE IF NOT EXISTS speech_keys(provider TEXT PRIMARY KEY, encrypted TEXT NOT NULL)",

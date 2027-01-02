@@ -90,7 +90,7 @@ let request;
 const wav = Buffer.from("RIFF1234WAVE" + "a".repeat(40)).toString("base64");
 const mock = async (url, init) => {
   assert.equal(url, "https://api.xiaomimimo.com/v1/chat/completions");
-  assert.equal(init.headers.Authorization, "Bearer " + secret);
+  assert.equal(init.headers["api-key"], secret);
   request = JSON.parse(init.body);
   return Response.json({ choices: [{ message: { audio: { data: wav } } }] });
 };
@@ -133,6 +133,31 @@ for (const item of [
 ]) {
   assert.equal((await call("speech/play", { ...base, ...item })).status, 400);
 }
+// Token Plan：独立地址与 tp- Key，不能与普通 API 混用
+const tpKey = "tp-" + randomBytes(16).toString("hex");
+let tpURL = "";
+globalThis.fetch = async (url, init) => {
+  tpURL = url;
+  assert.equal(init.headers["api-key"], tpKey);
+  return Response.json({ choices: [{ message: { audio: { data: wav } } }] });
+};
+const tpConfig = await call("speech/config", { provider: "mimoToken", key: tpKey });
+assert.equal(tpConfig.json.configured, true, "Token Plan 密钥应单独保存");
+const tpPlay = await call("speech/play", {
+  ...base,
+  provider: "mimoToken",
+  model: preset,
+  voice: "Milo",
+});
+assert.equal(tpPlay.status, 200);
+assert.equal(tpURL, "https://token-plan-cn.xiaomimimo.com/v1/chat/completions");
+assert.equal(
+  (await call("speech/config", { provider: "mimoToken", key: "sk-wrong-key-1234" })).status,
+  400,
+  "Token Plan 不接受 sk- Key",
+);
+await call("speech/config", { provider: "mimoToken", remove: true });
+
 globalThis.fetch = async () => new Response(secret, { status: 429 });
 const err = await call("speech/play", {
   ...base,

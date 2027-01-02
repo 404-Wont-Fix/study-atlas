@@ -493,7 +493,7 @@ export function PhonicsAudit() {
   }, []);
 
   return (
-    <section className="p-panel phonicsAudit" data-lab="phonicsAudit" ref={box}>
+    <section className="p-panel phonicsAudit p-wide" ref={box}>
       <div className="p-title paHead">
         <div>
           <h2>知识与拼读审核</h2>
@@ -824,4 +824,5 @@ export function PhonicsAudit() {
     </section>
   );
 }
+
 
